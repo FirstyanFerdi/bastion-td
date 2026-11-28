@@ -5,22 +5,20 @@
    PATH
    ============================================================ */
 /* ============================================================
-   MAP SECTORS & EXPEDITIONS (7 DISTINCT BIOMES)
+   MAP SECTORS & EXPEDITIONS (17 DISTINCT TACTICAL BIOMES)
    ============================================================ */
 const MAP_SECTORS = {
   foundry: {
-    id: 'foundry',
-    num: '01',
-    name: 'The Iron Foundry',
-    shortName: 'FOUNDRY',
-    subtitle: 'Industrial Smelting Facility',
+    id: 'foundry', num: '01', act: 'frontier',
+    name: 'The Iron Foundry', shortName: 'FOUNDRY', subtitle: 'Industrial Smelting Facility',
     biome: 'Basalt Magma & Smelting Vents',
-    color: '#f97316',
-    border: '#c2410c',
-    bg: '#171d1b',
+    color: '#f97316', border: '#c2410c', bg: '#171d1b',
     topology: 'Serpentine Gauntlet (Narrow Funnel)',
     hazardDesc: 'High-Pressure Fuel Cells (450 AoE + 100% Armor Shred)',
     climateDesc: 'Heat Vents: Periodic lava bursts ignite hostiles with Thermite Burn.',
+    breachWave: 8, uniqueMonster: 'slag_forger',
+    spawnLabels: { gate0: 'GATE 1', gate1: '! BREACH !' },
+    particle: { color: 'rgba(249,115,22,0.35)', dirY: -1, speed: 18 },
     wp0: [[0, 1], [5, 1], [5, 4], [2, 4], [2, 7], [8, 7], [8, 3], [11, 3], [11, 8], [14, 8], [14, 2], [15, 2]],
     wp1: [[7, 0], [7, 1], [11, 1], [11, 3], [11, 8], [14, 8], [14, 2], [15, 2]],
     start0: { x: -TILE * 0.6, y: 1 * TILE + TILE / 2 },
@@ -35,27 +33,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'fuel_cell', name: 'FUEL CELL', color: '#f97316', c: 6, row: 3, r: 16, hp: 60, dead: false },
       { id: 2, type: 'fuel_cell', name: 'FUEL CELL', color: '#f97316', c: 12, row: 7, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [27, 35, 32],
-      road: [42, 47, 51],
-      curb: '#566068',
-      lane: 'rgba(226,167,46,0.5)',
-      accent: '#f97316'
-    }
+    palette: { ground: [27, 35, 32], road: [42, 47, 51], curb: '#566068', lane: 'rgba(226,167,46,0.5)', accent: '#f97316' }
   },
   abyss: {
-    id: 'abyss',
-    num: '02',
-    name: 'Sub-Zero Abyss',
-    shortName: 'ABYSS',
-    subtitle: 'Cryogenic Permafrost Trench',
+    id: 'abyss', num: '02', act: 'frontier',
+    name: 'Sub-Zero Abyss', shortName: 'ABYSS', subtitle: 'Cryogenic Permafrost Trench',
     biome: 'Glacial Permafrost & Ice Rift',
-    color: '#38bdf8',
-    border: '#0284c7',
-    bg: '#0c1a24',
+    color: '#38bdf8', border: '#0284c7', bg: '#0c1a24',
     topology: 'Dual-Front Convergence (West & North Entries)',
     hazardDesc: 'Cryo Nitrogen Tanks (Instant 4.0s AoE Freeze)',
     climateDesc: 'Frozen Slipstream: +15% enemy speed, but +50% Brittle/Shatter damage taken.',
+    dualFront: true, breachWave: 1, uniqueMonster: 'cryo_wraith',
+    spawnLabels: { gate0: 'WEST', gate1: 'NORTH' },
+    particle: { color: 'rgba(224,242,254,0.45)', dirY: 1, speed: 24 },
     wp0: [[0, 2], [4, 2], [4, 5], [8, 5], [11, 5], [11, 2], [14, 2], [15, 2]],
     wp1: [[8, 0], [8, 3], [6, 3], [6, 5], [8, 5], [11, 5], [11, 2], [14, 2], [15, 2]],
     start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
@@ -70,27 +60,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'cryo_tank', name: 'CRYO NITROGEN TANK', color: '#38bdf8', c: 7, row: 4, r: 16, hp: 60, dead: false },
       { id: 2, type: 'cryo_tank', name: 'CRYO NITROGEN TANK', color: '#38bdf8', c: 10, row: 4, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [15, 28, 42],
-      road: [28, 45, 65],
-      curb: '#7dd3fc',
-      lane: 'rgba(56,189,248,0.6)',
-      accent: '#38bdf8'
-    }
+    palette: { ground: [15, 28, 42], road: [28, 45, 65], curb: '#7dd3fc', lane: 'rgba(56,189,248,0.6)', accent: '#38bdf8' }
   },
   quarantine: {
-    id: 'quarantine',
-    num: '03',
-    name: 'Toxic Bio-Quarantine',
-    shortName: 'QUARANTINE',
-    subtitle: 'Contaminated Biochemical Vault',
+    id: 'quarantine', num: '03', act: 'frontier',
+    name: 'Toxic Bio-Quarantine', shortName: 'QUARANTINE', subtitle: 'Contaminated Biochemical Vault',
     biome: 'Acidic Sludge & Fungal Spores',
-    color: '#a3e635',
-    border: '#65a30d',
-    bg: '#181220',
+    color: '#a3e635', border: '#65a30d', bg: '#181220',
     topology: 'The Split Switchback (Parit Zig-Zag & Bio-Flank)',
     hazardDesc: 'Unstable Spore Pods (2.5s Hostile Reverse Confusion + Acid)',
     climateDesc: 'Corrosive Acid Runoffs: Hostiles continuously lose 15% armor/sec in sludge.',
+    breachWave: 6, uniqueMonster: 'spore_bloater',
+    spawnLabels: { gate0: 'GATE 1', gate1: 'FLANK' },
+    particle: { color: 'rgba(163,230,53,0.35)', dirY: -0.5, speed: 12 },
     wp0: [[0, 7], [3, 7], [3, 1], [7, 1], [7, 8], [11, 8], [11, 2], [14, 2], [14, 7], [15, 7]],
     wp1: [[3, 4], [7, 4], [11, 4], [14, 4], [14, 7], [15, 7]],
     start0: { x: -TILE * 0.6, y: 7 * TILE + TILE / 2 },
@@ -105,27 +87,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'spore_pod', name: 'SPORE POD', color: '#a3e635', c: 5, row: 5, r: 16, hp: 60, dead: false },
       { id: 2, type: 'spore_pod', name: 'SPORE POD', color: '#a3e635', c: 12, row: 6, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [26, 20, 34],
-      road: [38, 32, 46],
-      curb: '#4d7c0f',
-      lane: 'rgba(163,230,53,0.6)',
-      accent: '#a3e635'
-    }
+    palette: { ground: [26, 20, 34], road: [38, 32, 46], curb: '#4d7c0f', lane: 'rgba(163,230,53,0.6)', accent: '#a3e635' }
   },
   skyspire: {
-    id: 'skyspire',
-    num: '04',
-    name: 'Orbital Sky-Spire',
-    shortName: 'SKY-SPIRE',
-    subtitle: 'High-Orbit Citadel Platform',
+    id: 'skyspire', num: '04', act: 'frontier',
+    name: 'Orbital Sky-Spire', shortName: 'SKY-SPIRE', subtitle: 'High-Orbit Citadel Platform',
     biome: 'Deep Space Void & Titanium Hex',
-    color: '#818cf8',
-    border: '#4f46e5',
-    bg: '#080b14',
+    color: '#818cf8', border: '#4f46e5', bg: '#080b14',
     topology: 'Concentric Spiral (Pusaran Luar Menuju Inti Pusat)',
     hazardDesc: 'Overcharged Tesla Pylons (350 Chain AoE + Shield Drain)',
     climateDesc: 'Void Gravity: Heavy kinetic & railgun hits have 20% chance to blast hostiles off edge.',
+    breachWave: 7, uniqueMonster: 'void_stalker',
+    spawnLabels: { gate0: 'ORBIT', gate1: 'DROP POD' },
+    particle: { color: 'rgba(165,180,252,0.45)', dirY: -0.2, speed: 8 },
     wp0: [[0, 1], [14, 1], [14, 8], [1, 8], [1, 3], [12, 3], [12, 6], [4, 6], [4, 4], [8, 4]],
     wp1: [[8, 9], [8, 6], [4, 6], [4, 4], [8, 4]],
     start0: { x: -TILE * 0.6, y: 1 * TILE + TILE / 2 },
@@ -140,27 +114,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'tesla_pylon', name: 'TESLA PYLON', color: '#facc15', c: 6, row: 2, r: 16, hp: 60, dead: false },
       { id: 2, type: 'tesla_pylon', name: 'TESLA PYLON', color: '#facc15', c: 10, row: 5, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [20, 24, 38],
-      road: [35, 40, 60],
-      curb: '#6366f1',
-      lane: 'rgba(129,140,248,0.6)',
-      accent: '#818cf8'
-    }
+    palette: { ground: [20, 24, 38], road: [35, 40, 60], curb: '#6366f1', lane: 'rgba(129,140,248,0.6)', accent: '#818cf8' }
   },
   dunes: {
-    id: 'dunes',
-    num: '05',
-    name: 'Sunken Dunes',
-    shortName: 'DUNES',
-    subtitle: 'Ancient Monolith Canyon',
+    id: 'dunes', num: '05', act: 'frontier',
+    name: 'Sunken Dunes', shortName: 'DUNES', subtitle: 'Ancient Monolith Canyon',
     biome: 'Golden Desert Sands & Sandstone Ruins',
-    color: '#eab308',
-    border: '#ca8a04',
-    bg: '#251c12',
+    color: '#eab308', border: '#ca8a04', bg: '#251c12',
     topology: 'Canyon Double-Fork (Split Around Sunken Relic)',
     hazardDesc: 'Relic Sun Monoliths (Concentrated 400 Solar Ray Beam)',
-    climateDesc: 'Quicksand Drift: Enemies slowed 20% on sand; dust cuts tower range 10% unless on Sensor.',
+    climateDesc: 'Quicksand Drift: Enemies slowed 15% on sand; dust cuts tower range 10% unless on Sensor.',
+    breachWave: 4, uniqueMonster: 'sand_burrower',
+    spawnLabels: { gate0: 'CANYON', gate1: 'MESA' },
+    particle: { color: 'rgba(234,179,8,0.35)', dirY: 0.4, speed: 30 },
     wp0: [[0, 4], [3, 4], [3, 7], [7, 7], [7, 8], [11, 8], [11, 5], [14, 5], [15, 5]],
     wp1: [[0, 4], [3, 4], [3, 1], [8, 1], [8, 3], [11, 3], [11, 5], [14, 5], [15, 5]],
     start0: { x: -TILE * 0.6, y: 4 * TILE + TILE / 2 },
@@ -175,27 +141,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'sun_monolith', name: 'SUN MONOLITH', color: '#fbbf24', c: 6, row: 4, r: 16, hp: 60, dead: false },
       { id: 2, type: 'sun_monolith', name: 'SUN MONOLITH', color: '#fbbf24', c: 10, row: 6, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [48, 38, 24],
-      road: [62, 48, 32],
-      curb: '#a16207',
-      lane: 'rgba(234,179,8,0.6)',
-      accent: '#eab308'
-    }
+    palette: { ground: [48, 38, 24], road: [62, 48, 32], curb: '#a16207', lane: 'rgba(234,179,8,0.6)', accent: '#eab308' }
   },
   metropolis: {
-    id: 'metropolis',
-    num: '06',
-    name: 'Neon Cyber-Metropolis',
-    shortName: 'METROPOLIS',
-    subtitle: 'Sector 07 Data Haven Highway',
+    id: 'metropolis', num: '06', act: 'frontier',
+    name: 'Neon Cyber-Metropolis', shortName: 'METROPOLIS', subtitle: 'Sector 06 Data Haven Highway',
     biome: 'Cyberpunk Skyway & Neon Grid',
-    color: '#06b6d4',
-    border: '#0891b2',
-    bg: '#0e131d',
+    color: '#06b6d4', border: '#0891b2', bg: '#0e131d',
     topology: 'Multi-Lane Skyway & Express Overpass',
     hazardDesc: 'EMP Security Terminals (3.5s Stun + Total Shield Strip)',
     climateDesc: 'Overclocked Grid: +15 MW Grid Power capacity, Commander Skills charge +15% faster.',
+    breachWave: 6, uniqueMonster: 'cyber_leecher',
+    spawnLabels: { gate0: 'HIGHWAY', gate1: 'EXPRESS' },
+    particle: { color: 'rgba(34,211,238,0.4)', dirY: -1, speed: 22 },
     wp0: [[0, 2], [6, 2], [6, 6], [2, 6], [2, 8], [13, 8], [13, 5], [9, 5], [9, 2], [15, 2]],
     wp1: [[0, 2], [6, 2], [9, 2], [15, 2]],
     start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
@@ -210,27 +168,19 @@ const MAP_SECTORS = {
       { id: 1, type: 'emp_terminal', name: 'EMP TERMINAL', color: '#22d3ee', c: 4, row: 3, r: 16, hp: 60, dead: false },
       { id: 2, type: 'emp_terminal', name: 'EMP TERMINAL', color: '#22d3ee', c: 11, row: 6, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [16, 20, 28],
-      road: [24, 28, 38],
-      curb: '#06b6d4',
-      lane: 'rgba(34,211,238,0.7)',
-      accent: '#06b6d4'
-    }
+    palette: { ground: [16, 20, 28], road: [24, 28, 38], curb: '#06b6d4', lane: 'rgba(34,211,238,0.7)', accent: '#06b6d4' }
   },
   abyssal: {
-    id: 'abyssal',
-    num: '07',
-    name: 'Abyssal Trench',
-    shortName: 'ABYSSAL',
-    subtitle: 'Deep Oceanic Geothermal Rift',
+    id: 'abyssal', num: '07', act: 'frontier',
+    name: 'Abyssal Trench', shortName: 'ABYSSAL', subtitle: 'Deep Oceanic Geothermal Rift',
     biome: 'Bioluminescent Abyss & Thermal Reef',
-    color: '#2dd4bf',
-    border: '#0d9488',
-    bg: '#08141e',
+    color: '#2dd4bf', border: '#0d9488', bg: '#08141e',
     topology: 'Submerged Trench Chasm (Aquatic Labyrinth)',
     hazardDesc: 'Hydrothermal Geysers (300 Dmg + 2.0s Knockup + Slow Puddles)',
     climateDesc: 'Depth Pressure: Enemies +10% base armor; Tesla jumps +2 targets and deals +25% dmg.',
+    breachWave: 5, uniqueMonster: 'tide_carapace',
+    spawnLabels: { gate0: 'TRENCH', gate1: 'RIFT' },
+    particle: { color: 'rgba(45,212,191,0.45)', dirY: -1.2, speed: 16 },
     wp0: [[0, 5], [3, 5], [3, 1], [7, 1], [7, 7], [11, 7], [11, 3], [14, 3], [14, 6], [15, 6]],
     wp1: [[0, 5], [5, 5], [5, 8], [11, 8], [11, 3], [14, 3], [14, 6], [15, 6]],
     start0: { x: -TILE * 0.6, y: 5 * TILE + TILE / 2 },
@@ -245,13 +195,279 @@ const MAP_SECTORS = {
       { id: 1, type: 'hydro_geyser', name: 'HYDRO GEYSER', color: '#2dd4bf', c: 5, row: 3, r: 16, hp: 60, dead: false },
       { id: 2, type: 'hydro_geyser', name: 'HYDRO GEYSER', color: '#2dd4bf', c: 9, row: 5, r: 16, hp: 60, dead: false }
     ],
-    palette: {
-      ground: [10, 22, 32],
-      road: [18, 34, 46],
-      curb: '#0d9488',
-      lane: 'rgba(45,212,191,0.6)',
-      accent: '#2dd4bf'
-    }
+    palette: { ground: [10, 22, 32], road: [18, 34, 46], curb: '#0d9488', lane: 'rgba(45,212,191,0.6)', accent: '#2dd4bf' }
+  },
+  // === CRUCIBLE ACT: EXPANSION SECTORS 08-12 ===
+  caldera: {
+    id: 'caldera', num: '08', act: 'crucible',
+    name: 'Obsidian Caldera', shortName: 'CALDERA', subtitle: 'Intersecting Magma Crossroads',
+    biome: 'Volcanic Glass & Ash Basins',
+    color: '#ef4444', border: '#b91c1c', bg: '#1a0e0e',
+    topology: 'Figure-8 Crossroads (Central X-Convergence at [7,4])',
+    hazardDesc: 'Magma Vent Cores (380 Plasma AoE + Burning Lava Ash)',
+    climateDesc: 'Caldera Surge: Plasma explosions +15% splash radius; crossroads invite Crossfire Pins.',
+    breachWave: 3, uniqueMonster: 'magma_elemental',
+    spawnLabels: { gate0: 'NORTH-W', gate1: 'SOUTH-W' },
+    particle: { color: 'rgba(239,68,68,0.42)', dirY: -1.4, speed: 22 },
+    wp0: [[0, 2], [7, 2], [7, 7], [12, 7], [12, 4], [15, 4]],
+    wp1: [[0, 7], [4, 7], [4, 4], [12, 4], [15, 4]],
+    start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 7 * TILE + TILE / 2 },
+    base: { x: 15 * TILE + TILE / 2, y: 4 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 5, r: 5, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 9, r: 2, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 2, r: 5, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'magma_vent', name: 'MAGMA VENT', color: '#ef4444', c: 6, row: 3, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'magma_vent', name: 'MAGMA VENT', color: '#ef4444', c: 10, row: 6, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [34, 18, 18], road: [52, 28, 28], curb: '#b91c1c', lane: 'rgba(239,68,68,0.55)', accent: '#ef4444' }
+  },
+  solaris: {
+    id: 'solaris', num: '09', act: 'crucible',
+    name: 'Solaris Mirror Array', shortName: 'SOLARIS', subtitle: 'Orbital Lens Calibration Deck',
+    biome: 'Refractive Quartz & Helios Glass',
+    color: '#fde047', border: '#ca8a04', bg: '#161622',
+    topology: 'Twin Optical Wing Corridors Flanking Center Island',
+    hazardDesc: 'Prism Obelisks (4-Way Optical Laser Volley + Brittle Refract)',
+    climateDesc: 'Solar Focusing: Photon Prisms gain +1 max bounce capacity and +15% crystal refract dmg.',
+    dualFront: true, breachWave: 1, uniqueMonster: 'mirror_sentinel',
+    spawnLabels: { gate0: 'UPPER', gate1: 'LOWER' },
+    particle: { color: 'rgba(253,224,71,0.38)', dirY: 0.3, speed: 14 },
+    wp0: [[0, 1], [13, 1], [13, 4], [15, 4]],
+    wp1: [[0, 8], [13, 8], [13, 4], [15, 4]],
+    start0: { x: -TILE * 0.6, y: 1 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 8 * TILE + TILE / 2 },
+    base: { x: 15 * TILE + TILE / 2, y: 4 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 5, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 8, r: 4, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 11, r: 4, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'prism_obelisk', name: 'PRISM OBELISK', color: '#fde047', c: 6, row: 2, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'prism_obelisk', name: 'PRISM OBELISK', color: '#fde047', c: 6, row: 7, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [28, 28, 42], road: [44, 44, 62], curb: '#eab308', lane: 'rgba(253,224,71,0.6)', accent: '#fde047' }
+  },
+  cryovault: {
+    id: 'cryovault', num: '10', act: 'crucible',
+    name: 'Sub-Glacial Reactor', shortName: 'CRYOVAULT', subtitle: 'Cryo-Stasis Coolant Chamber',
+    biome: 'Deep Ice Vault & Liquid Helium Pipes',
+    color: '#67e8f9', border: '#0891b2', bg: '#091822',
+    topology: 'Perimeter Shell Wrap Into Inner Core [8,5]',
+    hazardDesc: 'Cryo Nitrogen Tanks (4.0s Deep Freeze + Brittle)',
+    climateDesc: 'Absolute Stasis: Ice-Tomb corpses persist +35% longer; frozen targets suffer +20% kinetic dmg.',
+    breachWave: 4, uniqueMonster: 'permafrost_titan',
+    spawnLabels: { gate0: 'UPPER', gate1: 'LOWER' },
+    particle: { color: 'rgba(103,232,249,0.45)', dirY: 1.1, speed: 20 },
+    wp0: [[0, 1], [14, 1], [14, 8], [3, 8], [3, 5], [8, 5]],
+    wp1: [[0, 8], [3, 8], [3, 5], [8, 5]],
+    start0: { x: -TILE * 0.6, y: 1 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 8 * TILE + TILE / 2 },
+    base: { x: 8 * TILE + TILE / 2, y: 5 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 6, r: 3, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 10, r: 4, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 6, r: 7, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'cryo_tank', name: 'CRYO NITROGEN TANK', color: '#67e8f9', c: 11, row: 2, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'cryo_tank', name: 'CRYO NITROGEN TANK', color: '#67e8f9', c: 5, row: 6, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [12, 30, 44], road: [24, 52, 70], curb: '#22d3ee', lane: 'rgba(103,232,249,0.6)', accent: '#67e8f9' }
+  },
+  nexus: {
+    id: 'nexus', num: '11', act: 'crucible',
+    name: 'Rift Pincer Nexus', shortName: 'NEXUS', subtitle: 'Bilateral Warp Gate Arena',
+    biome: 'Dimensional Void Crystals & Warp Slate',
+    color: '#c084fc', border: '#9333ea', bg: '#120d1e',
+    topology: 'East-West Opposing Pincer Assault on Center Citadel',
+    hazardDesc: 'Chrono Stasis Pylons (3.0s Time Freeze + Path Pushback)',
+    climateDesc: 'Temporal Shear: Dual-wing flanking triggers frequent Crossfire angles on center citadel.',
+    dualFront: true, breachWave: 1, uniqueMonster: 'rift_conduit',
+    spawnLabels: { gate0: 'WEST RIFT', gate1: 'EAST RIFT' },
+    particle: { color: 'rgba(192,132,252,0.42)', dirY: -0.6, speed: 14 },
+    wp0: [[0, 4], [3, 4], [3, 2], [6, 2], [6, 4], [8, 4]],
+    wp1: [[15, 5], [12, 5], [12, 7], [9, 7], [9, 4], [8, 4]],
+    start0: { x: -TILE * 0.6, y: 4 * TILE + TILE / 2 },
+    start1: { x: W + TILE * 0.6, y: 5 * TILE + TILE / 2 },
+    base: { x: 8 * TILE + TILE / 2, y: 4 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 4, r: 5, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 8, r: 2, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 11, r: 3, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'chrono_pylon', name: 'CHRONO PYLON', color: '#c084fc', c: 5, row: 5, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'chrono_pylon', name: 'CHRONO PYLON', color: '#c084fc', c: 10, row: 6, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [22, 16, 36], road: [38, 28, 56], curb: '#a855f7', lane: 'rgba(192,132,252,0.6)', accent: '#c084fc' }
+  },
+  necropolis: {
+    id: 'necropolis', num: '12', act: 'crucible',
+    name: 'Bio-Crypt Catacombs', shortName: 'NECROPOLIS', subtitle: 'Sunken Charnel Ossuary',
+    biome: 'Cursed Granite & Ossuary Dust',
+    color: '#94a3b8', border: '#475569', bg: '#111519',
+    topology: 'Compact Choke Crypts + North Vault Breach',
+    hazardDesc: 'Volatile Spore Pods (Confusion + Armor Shred)',
+    climateDesc: 'Necrotic Miasma: Fallen corpses linger +4.0s longer; Corpse Shrapnel radius +20%.',
+    breachWave: 5, uniqueMonster: 'bone_weaver',
+    spawnLabels: { gate0: 'CRYPT', gate1: 'VAULT' },
+    particle: { color: 'rgba(148,163,184,0.35)', dirY: -0.4, speed: 10 },
+    wp0: [[0, 2], [3, 2], [3, 7], [6, 7], [6, 2], [9, 2], [9, 7], [13, 7], [13, 4], [15, 4]],
+    wp1: [[6, 0], [6, 2], [9, 2], [9, 7], [13, 7], [13, 4], [15, 4]],
+    start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    start1: { x: 6 * TILE + TILE / 2, y: -TILE * 0.6 },
+    base: { x: 15 * TILE + TILE / 2, y: 4 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 4, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 7, r: 5, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 11, r: 5, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'spore_pod', name: 'SPORE POD', color: '#a3e635', c: 4, row: 5, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'spore_pod', name: 'SPORE POD', color: '#a3e635', c: 11, row: 3, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [22, 26, 30], road: [36, 40, 46], curb: '#64748b', lane: 'rgba(148,163,184,0.55)', accent: '#94a3b8' }
+  },
+  // === OMEGA ACT: EXPANSION SECTORS 13-17 ===
+  pulsar: {
+    id: 'pulsar', num: '13', act: 'omega',
+    name: 'Pulsar Rail-Yard', shortName: 'PULSAR', subtitle: 'Maglev High-Voltage Depot',
+    biome: 'Magnetic Rails & Arc Conduits',
+    color: '#0ea5e9', border: '#0369a1', bg: '#09101c',
+    topology: 'Dual Maglev Express Lanes With Cross-Bridge Hub',
+    hazardDesc: 'EMP Terminals (3.5s Stun + Shield Wipe)',
+    climateDesc: 'Maglev Induction: +10 MW Grid Capacity & +30% Grid Spillover Arc damage.',
+    dualFront: true, breachWave: 1, uniqueMonster: 'volt_sprinter',
+    spawnLabels: { gate0: 'TRACK A', gate1: 'TRACK B' },
+    particle: { color: 'rgba(14,165,233,0.42)', dirY: -1.3, speed: 26 },
+    wp0: [[0, 2], [11, 2], [11, 5], [15, 5]],
+    wp1: [[0, 8], [8, 8], [8, 5], [15, 5]],
+    start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 8 * TILE + TILE / 2 },
+    base: { x: 15 * TILE + TILE / 2, y: 5 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 5, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 9, r: 4, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 4, r: 6, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'emp_terminal', name: 'EMP TERMINAL', color: '#22d3ee', c: 7, row: 3, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'emp_terminal', name: 'EMP TERMINAL', color: '#22d3ee', c: 6, row: 7, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [14, 22, 36], road: [24, 34, 52], curb: '#0284c7', lane: 'rgba(56,189,248,0.65)', accent: '#0ea5e9' }
+  },
+  verdigris: {
+    id: 'verdigris', num: '14', act: 'omega',
+    name: 'Verdigris Overgrowth', shortName: 'VERDIGRIS', subtitle: 'Botanical Reactor Ruins',
+    biome: 'Overgrown Ruins & Luminescent Moss',
+    color: '#22c55e', border: '#15803d', bg: '#0d1a12',
+    topology: 'Verdant S-Curve + Upper Root Canopy Shortcut',
+    hazardDesc: 'Volatile Spore Pods (2.5s Reverse + Acid Erosion)',
+    climateDesc: 'Living Canopy: Barricades recover +15 HP/s automatically & soil zones last +30% longer.',
+    breachWave: 5, uniqueMonster: 'briar_behemoth',
+    spawnLabels: { gate0: 'GROVE', gate1: 'CANOPY' },
+    particle: { color: 'rgba(34,197,94,0.4)', dirY: -0.7, speed: 14 },
+    wp0: [[0, 6], [4, 6], [4, 2], [9, 2], [9, 7], [13, 7], [13, 3], [15, 3]],
+    wp1: [[0, 2], [4, 2], [9, 2], [9, 7], [13, 7], [13, 3], [15, 3]],
+    start0: { x: -TILE * 0.6, y: 6 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    base: { x: 15 * TILE + TILE / 2, y: 3 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 6, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 11, r: 4, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 2, r: 4, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'spore_pod', name: 'SPORE POD', color: '#22c55e', c: 7, row: 5, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'spore_pod', name: 'SPORE POD', color: '#22c55e', c: 11, row: 5, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [16, 32, 22], road: [28, 48, 34], curb: '#16a34a', lane: 'rgba(34,197,94,0.6)', accent: '#22c55e' }
+  },
+  magnetar: {
+    id: 'magnetar', num: '15', act: 'omega',
+    name: 'Magnetar Observatory', shortName: 'MAGNETAR', subtitle: 'Polar Gauss Dish Array',
+    biome: 'Ferrite Alloy & Ionized Fields',
+    color: '#f59e0b', border: '#b45309', bg: '#161310',
+    topology: 'North-South Polar Convergence Into East Funnel',
+    hazardDesc: 'Overcharged Tesla Pylons (Chain Lightning + Shield Drain)',
+    climateDesc: 'Ferrite Vortex: Overkill Debris seek radius +35% & Tesla surges amplify stun +25%.',
+    dualFront: true, breachWave: 1, uniqueMonster: 'flux_polaris',
+    spawnLabels: { gate0: 'N-POLE', gate1: 'S-POLE' },
+    particle: { color: 'rgba(245,158,11,0.4)', dirY: -0.9, speed: 20 },
+    wp0: [[7, 0], [7, 2], [2, 2], [2, 7], [12, 7], [12, 4], [15, 4]],
+    wp1: [[7, 9], [7, 7], [12, 7], [12, 4], [15, 4]],
+    start0: { x: 7 * TILE + TILE / 2, y: -TILE * 0.6 },
+    start1: { x: 7 * TILE + TILE / 2, y: H + TILE * 0.6 },
+    base: { x: 15 * TILE + TILE / 2, y: 4 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 5, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 9, r: 4, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 4, r: 5, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'tesla_pylon', name: 'TESLA PYLON', color: '#facc15', c: 8, row: 5, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'tesla_pylon', name: 'TESLA PYLON', color: '#facc15', c: 10, row: 3, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [30, 26, 20], road: [46, 40, 32], curb: '#d97706', lane: 'rgba(245,158,11,0.6)', accent: '#f59e0b' }
+  },
+  fracture: {
+    id: 'fracture', num: '16', act: 'omega',
+    name: 'Chronos Fracture', shortName: 'FRACTURE', subtitle: 'Split Timeline Rift',
+    biome: 'Fractured Spacetime Crystal & Onyx',
+    color: '#f472b6', border: '#db2777', bg: '#180d18',
+    topology: 'Outer U-Detour vs Hazardous Inner Bypass (Wave 4+)',
+    hazardDesc: 'Chrono Pylons (3.0s Temporal Stasis + Path Rewind)',
+    climateDesc: 'Temporal Fracture: Barricades gain +50% Max HP to seal the dangerous central shortcut.',
+    breachWave: 4, uniqueMonster: 'paradox_skipper',
+    spawnLabels: { gate0: 'TIMELINE', gate1: 'SHORTCUT' },
+    particle: { color: 'rgba(244,114,182,0.42)', dirY: -0.5, speed: 15 },
+    wp0: [[0, 2], [2, 2], [2, 8], [13, 8], [13, 2], [15, 2]],
+    wp1: [[0, 2], [6, 2], [6, 4], [10, 4], [10, 2], [15, 2]],
+    start0: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    start1: { x: -TILE * 0.6, y: 2 * TILE + TILE / 2 },
+    base: { x: 15 * TILE + TILE / 2, y: 2 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 8, r: 2, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 4, r: 5, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 11, r: 6, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'chrono_pylon', name: 'CHRONO PYLON', color: '#f472b6', c: 5, row: 3, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'chrono_pylon', name: 'CHRONO PYLON', color: '#f472b6', c: 11, row: 3, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [32, 18, 34], road: [48, 28, 52], curb: '#db2777', lane: 'rgba(244,114,182,0.6)', accent: '#f472b6' }
+  },
+  citadel: {
+    id: 'citadel', num: '17', act: 'omega',
+    name: 'Obsidian Citadel', shortName: 'CITADEL', subtitle: 'Apex Sanctum Stronghold',
+    biome: 'Obsidian Bastion & Crimson Plasma',
+    color: '#fb7185', border: '#e11d48', bg: '#160910',
+    topology: 'Twin-Angle Siege Bastion (West & South Assault)',
+    hazardDesc: 'Magma Vent Cores (380 Plasma AoE + Burning Lava Ash)',
+    climateDesc: 'Crucible Apex: +5 Bonus Cores on Victory & +20% Gold from Cross-Axiom / Grand Apex chains.',
+    dualFront: true, breachWave: 2, uniqueMonster: 'obsidian_warden',
+    spawnLabels: { gate0: 'WEST SIEGE', gate1: 'SOUTH SIEGE' },
+    particle: { color: 'rgba(251,113,133,0.45)', dirY: -1.1, speed: 20 },
+    wp0: [[0, 5], [4, 5], [4, 2], [10, 2], [10, 5], [15, 5]],
+    wp1: [[7, 9], [7, 7], [10, 7], [10, 5], [15, 5]],
+    start0: { x: -TILE * 0.6, y: 5 * TILE + TILE / 2 },
+    start1: { x: 7 * TILE + TILE / 2, y: H + TILE * 0.6 },
+    base: { x: 15 * TILE + TILE / 2, y: 5 * TILE + TILE / 2 },
+    leylines: {
+      accelerator: { id: 'accelerator', name: 'Hyper-Accelerator', c: 7, r: 4, color: '#fbbf24', aura: 'rgba(251,191,36,0.22)', desc: '+45% Attack Speed to tower deployed here.' },
+      sensor: { id: 'sensor', name: 'Sensor Relay', c: 8, r: 3, color: '#38bdf8', aura: 'rgba(56,189,248,0.22)', desc: '+2.5 Range and permanent Stealth true-sight.' },
+      catalyst: { id: 'catalyst', name: 'Catalyst Node', c: 6, r: 5, color: '#c084fc', aura: 'rgba(192,132,252,0.22)', desc: '+50% debuff potency and doubled effect durations.' }
+    },
+    hazards: [
+      { id: 1, type: 'magma_vent', name: 'MAGMA VENT', color: '#fb7185', c: 5, row: 6, r: 16, hp: 60, dead: false },
+      { id: 2, type: 'magma_vent', name: 'MAGMA VENT', color: '#fb7185', c: 12, row: 4, r: 16, hp: 60, dead: false }
+    ],
+    palette: { ground: [30, 14, 20], road: [48, 22, 32], curb: '#e11d48', lane: 'rgba(251,113,133,0.6)', accent: '#fb7185' }
   }
 };
 
@@ -955,7 +1171,25 @@ const ED = {
   // 27.0 The Resonant Ricochet & Acoustic Topology: Dissonance Choir Counter-Units
   null_prism_walker: { name: 'Null-Prism Refraction Walker', hp: 440, speed: 66, r: 15, armor: 0.30, reward: 40, leak: 2, isNullPrism: true, mass: 1.6 },
   resonance_jammer: { name: 'Harmonic Resonance Jammer', hp: 510, speed: 58, r: 16, armor: 0.25, reward: 46, leak: 2, isJammer: true, mass: 2.0 },
-  slag_magnet_juggernaut: { name: 'Slag-Magnet Juggernaut', hp: 920, speed: 40, r: 20, armor: 0.40, reward: 64, leak: 3, isSlagMagnet: true, mass: 4.5 }
+  slag_magnet_juggernaut: { name: 'Slag-Magnet Juggernaut', hp: 920, speed: 40, r: 20, armor: 0.40, reward: 64, leak: 3, isSlagMagnet: true, mass: 4.5 },
+  // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
+  slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
+  cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
+  spore_bloater: { name: 'Spore-Mire Bloater', hp: 440, speed: 55, r: 16, armor: 0.25, reward: 36, leak: 2, color: '#a3e635', sectorSignature: 'quarantine', mass: 2.2, traitDesc: 'Acid-immune; heals nearby allies on death.' },
+  void_stalker: { name: 'Orbital Void-Stalker', hp: 340, speed: 80, r: 13, armor: 0.15, reward: 38, leak: 2, color: '#818cf8', sectorSignature: 'skyspire', mass: 1.1, traitDesc: 'Phase-blinks +38px every 4 hits unless stunned.' },
+  sand_burrower: { name: 'Dune Sand-Wyrm', hp: 410, speed: 68, r: 14, armor: 0.30, reward: 38, leak: 2, color: '#eab308', sectorSignature: 'dunes', mass: 1.9, traitDesc: 'Periodically burrows stealthily in sand.' },
+  cyber_leecher: { name: 'Neon Grid-Leecher', hp: 380, speed: 70, r: 14, armor: 0.20, reward: 38, leak: 2, color: '#06b6d4', sectorSignature: 'metropolis', mass: 1.5, traitDesc: 'Projects +35 shield pulses to nearby allies.' },
+  tide_carapace: { name: 'Abyssal Leviathan-Crab', hp: 720, speed: 46, r: 18, armor: 0.48, reward: 52, leak: 3, color: '#2dd4bf', sectorSignature: 'abyssal', mass: 3.5, traitDesc: 'Regenerates HP in water/wet pools.' },
+  magma_elemental: { name: 'Caldera Pyre-Core', hp: 460, speed: 64, r: 15, armor: 0.30, reward: 42, leak: 2, color: '#ef4444', sectorSignature: 'caldera', mass: 2.1, traitDesc: 'Plasma hits enrage speed; 1.45x weak to Cryo.' },
+  mirror_sentinel: { name: 'Solaris Mirror-Sentinel', hp: 430, speed: 62, r: 15, armor: 0.35, reward: 44, leak: 2, color: '#fde047', sectorSignature: 'solaris', mass: 1.8, traitDesc: 'Reflects 1st non-crit tap every 3s until cracked.' },
+  permafrost_titan: { name: 'Vault Permafrost-Colossus', hp: 640, speed: 44, r: 18, armor: 0.38, reward: 52, leak: 3, color: '#67e8f9', sectorSignature: 'cryovault', mass: 3.4, traitDesc: '40% HP glacial shield; 1.6x weak to Brittle.' },
+  rift_conduit: { name: 'Dual-Rift Strider', hp: 330, speed: 88, r: 13, armor: 0.15, reward: 40, leak: 2, color: '#c084fc', sectorSignature: 'nexus', mass: 1.2, traitDesc: '20% evasion vs long-range shots (>220px).' },
+  bone_weaver: { name: 'Crypt Bone-Weaver', hp: 470, speed: 58, r: 15, armor: 0.28, reward: 44, leak: 2, color: '#94a3b8', sectorSignature: 'necropolis', mass: 2.0, traitDesc: 'Absorbs nearby corpse every 4s for +110 shield.' },
+  volt_sprinter: { name: 'Pulsar Volt-Runner', hp: 300, speed: 104, r: 12, armor: 0.15, reward: 40, leak: 1, color: '#0ea5e9', sectorSignature: 'pulsar', mass: 0.9, traitDesc: '+25% speed when Grid Load >=80%; weak to EMP.' },
+  briar_behemoth: { name: 'Verdigris Briar-Hulk', hp: 760, speed: 44, r: 18, armor: 0.40, reward: 54, leak: 3, color: '#22c55e', sectorSignature: 'verdigris', mass: 3.2, traitDesc: 'Regenerates 22 HP/s unless burned by Plasma/Acid.' },
+  flux_polaris: { name: 'Magnetar Polar-Core', hp: 520, speed: 58, r: 16, armor: 0.35, reward: 48, leak: 2, color: '#f59e0b', sectorSignature: 'magnetar', mass: 2.6, traitDesc: 'Pulls nearby Overkill Debris into kinetic shields.' },
+  paradox_skipper: { name: 'Chronos Time-Skipper', hp: 450, speed: 70, r: 14, armor: 0.22, reward: 48, leak: 2, color: '#f472b6', sectorSignature: 'fracture', mass: 1.5, traitDesc: 'Rewinds +25% HP once on dropping below 35% HP.' },
+  obsidian_warden: { name: 'Omega Obsidian-Warden', hp: 980, speed: 42, r: 19, armor: 0.55, reward: 68, leak: 3, color: '#fb7185', sectorSignature: 'citadel', mass: 4.6, traitDesc: 'Adapts 35% resistance to repeated elements; Crossfire breaks.' }
 };
 const hpScale = n => 1 + 0.22 * (n - 1) + 0.015 * (n - 1) * (n - 1);
 const WIN_WAVE = 20;
@@ -1107,66 +1341,35 @@ function buildSpawns(n) {
     }
   }
 
-  // Multi-Sector Dynamic Route Spawning
+  // Multi-Sector Dynamic Route Spawning + Exclusive Signature Unique Monster Ecology
   const curSec = (typeof G !== 'undefined' && G && G.sector) ? G.sector : ((typeof SAVE !== 'undefined' && SAVE.currentSector) || 'foundry');
-  if (curSec === 'abyss') {
-    // Sektor 02: Dual-Front Convergence (West vs North split from wave 1)
+  const secObj = (typeof MAP_SECTORS !== 'undefined' && MAP_SECTORS[curSec]) ? MAP_SECTORS[curSec] : null;
+  if (secObj && secObj.uniqueMonster && ED[secObj.uniqueMonster] && n >= 3) {
+    const sigCount = Math.min(4, 1 + Math.floor((n - 2) / 3));
+    for (let sIdx = 0; sIdx < sigCount; sIdx++) {
+      add(3.6 + sIdx * 2.9, secObj.uniqueMonster);
+    }
+  }
+
+  if (secObj && secObj.dualFront) {
     for (let i = 0; i < ev.length; i++) {
       if (ev[i].type !== 'boss') {
         ev[i].pathId = (i % 2 === 0 ? 0 : 1);
       }
     }
-  } else if (curSec === 'dunes') {
-    // Sektor 05: Canyon Double-Fork (North Mesa vs South Canyon alternate on wave >= 4)
-    if (n >= 4) {
-      for (let i = 0; i < ev.length; i++) {
-        if (ev[i].type !== 'boss' && (i % 2 === 1)) {
-          ev[i].pathId = 1;
-        }
-      }
-    }
-  } else if (curSec === 'quarantine') {
-    // Sektor 03: Bio-Tunnel Flank on wave >= 6
-    if (n >= 6) {
-      for (let i = 0; i < ev.length; i++) {
-        if ((ev[i].type === 'breacher' || ev[i].type === 'stealth' || (i + n) % 3 === 0) && ev[i].type !== 'boss') {
-          ev[i].pathId = 1;
-        }
-      }
-    }
-  } else if (curSec === 'skyspire') {
-    // Sektor 04: Drop pods from South on wave >= 7
-    if (n >= 7) {
-      for (let i = 0; i < ev.length; i++) {
-        if (ev[i].type !== 'boss' && ((i + n) % 3 === 0)) {
-          ev[i].pathId = 1;
-        }
-      }
-    }
-  } else if (curSec === 'metropolis') {
-    // Sektor 06: Express Flyover on wave >= 6
-    if (n >= 6) {
-      for (let i = 0; i < ev.length; i++) {
-        if (ev[i].type !== 'boss' && ((i + n) % 3 === 0)) {
-          ev[i].pathId = 1;
-        }
-      }
-    }
-  } else if (curSec === 'abyssal') {
-    // Sektor 07: Geyser bypass on wave >= 5
-    if (n >= 5) {
-      for (let i = 0; i < ev.length; i++) {
-        if (ev[i].type !== 'boss' && ((i + n) % 3 === 0)) {
-          ev[i].pathId = 1;
-        }
+  } else if (curSec === 'quarantine' && n >= 6) {
+    for (let i = 0; i < ev.length; i++) {
+      if ((ev[i].type === 'breacher' || ev[i].type === 'stealth' || (i + n) % 3 === 0) && ev[i].type !== 'boss') {
+        ev[i].pathId = 1;
       }
     }
   } else {
-    // Sektor 01 (Foundry): Dynamic North Breach Route (Wave >= 8)
-    if (n >= 8) {
+    const bWave = (secObj && secObj.breachWave) || 8;
+    if (n >= bWave) {
       for (let i = 0; i < ev.length; i++) {
         const item = ev[i];
-        if (item.type !== 'boss' && item.type !== 'swarm' && ((i + n) % 3 === 0)) {
+        const allowSplit = (curSec === 'foundry') ? (item.type !== 'boss' && item.type !== 'swarm') : (item.type !== 'boss');
+        if (allowSplit && ((i + n) % 3 === 0)) {
           item.pathId = 1;
         }
       }

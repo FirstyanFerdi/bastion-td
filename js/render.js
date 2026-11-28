@@ -100,7 +100,7 @@ function drawFlow(c) {
     c.save(); c.translate(p.x, p.y); c.rotate(p.ang);
     c.beginPath(); c.moveTo(6, 0); c.lineTo(-3, -6); c.lineTo(-1, 0); c.lineTo(-3, 6); c.closePath(); c.fill(); c.restore();
   }
-  const isPath1Active = (curSecId === 'abyss') || (G.wave >= (curSecId === 'abyssal' ? 5 : (curSecId === 'quarantine' || curSecId === 'metropolis' ? 6 : (curSecId === 'skyspire' ? 7 : 8))));
+  const isPath1Active = !!(sec && (sec.dualFront || (sec.breachWave && G.wave >= sec.breachWave))) || (curSecId === 'foundry' && G.wave >= 8);
   if (PLEN_BREACH > 0 && isPath1Active) {
     c.fillStyle = 'rgba(239,68,68,0.35)';
     for (let d = sp; d < PLEN_BREACH; d += 60) {
@@ -181,7 +181,10 @@ function drawFuelCells(c, time) {
       (fc.type === 'tesla_pylon' ? 'TESLA' :
       (fc.type === 'sun_monolith' ? 'SOLAR' :
       (fc.type === 'emp_terminal' ? 'EMP' :
-      (fc.type === 'hydro_geyser' ? 'HYDRO' : 'TNT')))));
+      (fc.type === 'hydro_geyser' ? 'HYDRO' :
+      (fc.type === 'magma_vent' ? 'MAGMA' :
+      (fc.type === 'prism_obelisk' ? 'PRISM' :
+      (fc.type === 'chrono_pylon' ? 'CHRONO' : 'TNT'))))))));
 
     c.fillStyle = '#ffffff';
     c.font = '800 8.5px ' + FONT;
@@ -211,12 +214,13 @@ function drawSpawnBase(c) {
     c.fillStyle = '#0f172a'; c.beginPath(); c.arc(0, 0, 11, 0, TAU); c.fill();
     c.strokeStyle = portalCol; c.lineWidth = 2.5; c.stroke();
     c.fillStyle = portalCol; c.font = '800 8px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(curSecId === 'abyss' ? 'WEST' : 'GATE 1', 0, 16);
+    const gate0Label = (sec && sec.spawnLabels && sec.spawnLabels.gate0) || (curSecId === 'abyss' ? 'WEST' : 'GATE 1');
+    c.fillText(gate0Label, 0, 16);
     c.restore();
   }
 
   // Secondary Spawn Portal / Breach
-  const isPath1Active = (curSecId === 'abyss') || (G.wave >= (curSecId === 'abyssal' ? 5 : (curSecId === 'quarantine' || curSecId === 'metropolis' ? 6 : (curSecId === 'skyspire' ? 7 : 8))));
+  const isPath1Active = !!(sec && (sec.dualFront || (sec.breachWave && G.wave >= sec.breachWave))) || (curSecId === 'foundry' && G.wave >= 8);
   if (PATH_BREACH.length > 0 && isPath1Active) {
     const pt = PATH_BREACH[0];
     const px = Math.max(16, Math.min(W - 16, pt.x <= 0 ? 16 : pt.x));
@@ -228,7 +232,8 @@ function drawSpawnBase(c) {
     c.fillStyle = '#0f172a'; c.beginPath(); c.arc(0, 0, 11, 0, TAU); c.fill();
     c.strokeStyle = '#ef4444'; c.lineWidth = 2.5; c.stroke();
     c.fillStyle = '#ef4444'; c.font = '800 8px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(curSecId === 'abyss' ? 'NORTH' : '! BREACH !', 0, 16);
+    const gate1Label = (sec && sec.spawnLabels && sec.spawnLabels.gate1) || (curSecId === 'abyss' ? 'NORTH' : '! BREACH !');
+    c.fillText(gate1Label, 0, 16);
     c.restore();
   }
 
@@ -259,14 +264,11 @@ function drawSpawnBase(c) {
 
 function drawAtmosphericParticles(c, time) {
   const curSecId = (G && G.sector) || (typeof SAVE !== 'undefined' && SAVE.currentSector) || 'foundry';
-  let pCol = 'rgba(249,115,22,0.35)';
-  let pDirY = -1, pSpeed = 18;
-  if (curSecId === 'abyss') { pCol = 'rgba(224,242,254,0.45)'; pDirY = 1; pSpeed = 24; }
-  else if (curSecId === 'quarantine') { pCol = 'rgba(163,230,53,0.35)'; pDirY = -0.5; pSpeed = 12; }
-  else if (curSecId === 'skyspire') { pCol = 'rgba(165,180,252,0.45)'; pDirY = -0.2; pSpeed = 8; }
-  else if (curSecId === 'dunes') { pCol = 'rgba(234,179,8,0.35)'; pDirY = 0.4; pSpeed = 30; }
-  else if (curSecId === 'metropolis') { pCol = 'rgba(34,211,238,0.4)'; pDirY = -1; pSpeed = 22; }
-  else if (curSecId === 'abyssal') { pCol = 'rgba(45,212,191,0.45)'; pDirY = -1.2; pSpeed = 16; }
+  const sec = (typeof MAP_SECTORS !== 'undefined' && MAP_SECTORS[curSecId]) ? MAP_SECTORS[curSecId] : null;
+  const pt = (sec && sec.particle) || null;
+  let pCol = (pt && pt.color) || 'rgba(249,115,22,0.35)';
+  let pDirY = (pt && pt.dirY !== undefined) ? pt.dirY : -1;
+  let pSpeed = (pt && pt.speed !== undefined) ? pt.speed : 18;
 
   c.fillStyle = pCol;
   for (let i = 0; i < 22; i++) {

@@ -613,7 +613,7 @@ button {
 }
 
 .ov-box {
-  max-width: 660px;
+  max-width: 710px;
   width: 95%;
   max-height: 94%;
   overflow-y: auto;
@@ -1792,15 +1792,19 @@ kbd, .kbd {
 }
 
 .sec-tabs-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 5px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+  max-height: 156px;
+  overflow-y: auto;
+  padding-right: 4px;
+  padding-bottom: 4px;
   margin-bottom: 8px;
   scrollbar-width: thin;
   scrollbar-color: #334155 #0b0f17;
 }
 .sec-tabs-bar::-webkit-scrollbar {
+  width: 5px;
   height: 4px;
 }
 .sec-tabs-bar::-webkit-scrollbar-thumb {
@@ -1809,8 +1813,7 @@ kbd, .kbd {
 }
 
 .sec-tab-btn {
-  flex: 1 0 74px;
-  min-width: 74px;
+  min-width: 0;
   background: #090d13;
   border: 1px solid #1e293b;
   border-radius: 3px;

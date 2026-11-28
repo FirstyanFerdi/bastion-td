@@ -1328,7 +1328,7 @@ function showOverlay(kind) {
     curSecObj = (typeof MAP_SECTORS !== 'undefined' && MAP_SECTORS[curSecId]) ? MAP_SECTORS[curSecId] : (typeof MAP_SECTORS !== 'undefined' ? MAP_SECTORS.foundry : null);
     const secMastery = typeof getSectorMastery === 'function' ? getSectorMastery(curSecId) : { stars: [false, false, false], cleared: false };
 
-    // 7-sector tab bar
+    // 17-sector responsive matrix grid
     const sectorTabsHtml = (typeof MAP_SECTORS !== 'undefined') ?
       '<div class="sec-tabs-bar">' +
       Object.values(MAP_SECTORS).map(s => {
@@ -1337,7 +1337,7 @@ function showOverlay(kind) {
         const unlocked = typeof isSectorUnlocked === 'function' ? isSectorUnlocked(s.id) : true;
         const starStr = (m.stars && m.stars[0] ? '★' : '☆') + (m.stars && m.stars[1] ? '★' : '☆') + (m.stars && m.stars[2] ? '★' : '☆');
         return '<button class="sec-tab-btn' + (isSel ? ' on' : '') + (!unlocked ? ' locked' : '') + '" data-ov="set_sector" data-sec="' + s.id + '" style="--sec-col:' + s.color + '"' + (!unlocked ? ' disabled' : '') + '>' +
-          '<div class="sec-tab-num">' + (unlocked ? 'SECTOR ' + s.num : 'LOCKED') + '</div>' +
+          '<div class="sec-tab-num">' + (unlocked ? 'SEC ' + s.num : 'LOCK ' + s.num) + '</div>' +
           '<div class="sec-tab-name">' + s.shortName + '</div>' +
           '<div class="sec-tab-stars">' + (unlocked ? starStr : '🔒') + '</div>' +
           '</button>';
@@ -1350,6 +1350,7 @@ function showOverlay(kind) {
       { num: 3, title: 'Ascension 2+ Clear', reward: '+50 Cores', done: !!(secMastery.stars && secMastery.stars[2]) }
     ];
 
+    const sigMonster = (curSecObj && curSecObj.uniqueMonster && typeof ED !== 'undefined' && ED[curSecObj.uniqueMonster]) ? ED[curSecObj.uniqueMonster] : null;
     const dossierHtml = curSecObj ?
       '<div class="sec-dossier" style="border-left-color:' + curSecObj.color + '">' +
         '<div class="sec-dossier-top">' +
@@ -1366,6 +1367,7 @@ function showOverlay(kind) {
             '<div><span class="sec-k">BIOME:</span> <span class="sec-v">' + curSecObj.biome + '</span></div>' +
             '<div><span class="sec-k">HAZARD:</span> <span class="sec-v">' + curSecObj.hazardDesc + '</span></div>' +
             '<div><span class="sec-k">CLIMATE:</span> <span class="sec-v" style="color:#fde047">' + curSecObj.climateDesc + '</span></div>' +
+            (sigMonster ? '<div><span class="sec-k">UNIQUE FOE:</span> <span class="sec-v" style="color:' + (sigMonster.color || curSecObj.color) + '"><b>' + sigMonster.name + '</b> — ' + (sigMonster.traitDesc || '') + '</span></div>' : '') +
             '<div class="sec-star-wrap">' +
               starsDetailed.map(st =>
                 '<div class="sec-star-item' + (st.done ? ' done' : '') + '">' +

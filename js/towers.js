@@ -80,6 +80,7 @@ function getGridPowerStatus() {
   let used = 0;
   let capacity = 60;
   if (G && G.sector === 'metropolis') capacity += 15; // Sektor 06: Overclocked Grid
+  if (G && G.sector === 'pulsar') capacity += 10; // Sektor 13: Maglev Induction Grid
   if (typeof hasRelic === 'function' && hasRelic('quantum_capacitance')) capacity += 35; // 7.0 Exotic Relic
   if (typeof getWorkshopLevel === 'function') {
     capacity += getWorkshopLevel('treasury') * 5;
@@ -829,6 +830,7 @@ function explode(p) {
     }
     return;
   }
+  if (G && G.sector === 'caldera') p.splash = (p.splash || 55) * 1.15;
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {
     const amp = amplifyCraterExplosion(p.x, p.y, p.splash);

@@ -2993,6 +2993,42 @@ Melanjutkan tradisi arsitektur aturan dasar yang rapi tanpa menambah elemen topb
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=204126 steps=31184`)**
 - **Seluruh 38 Unit Test Suites di repositori (`tests/test_*.js`): 100% LULUS (`ALL 38 TEST SUITES + AUDIT + SMOKE PASSED!`).**
 
+---
+
+## 49. Ekspansi 17 Peta Strategis, Tata Letak Grid UI & 17 Monster Eksklusif Sektor
+
+Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10` peta baru: Sektor `08`–`17`), lengkap dengan penyesuaian tata letak antarmuka pemilih map, penyeimbangan tata letak petak $16 \times 10$, 3 hazard interaktif baru, pembukaan progresif *Tiered Theater*, serta **1 monster unik eksklusif di setiap peta**:
+
+### 49.1 10 Sektor Ekspansi Baru (`08`–`17`) & Refaktor Data-Driven
+1. **Penambahan 10 Peta Baru di `MAP_SECTORS` ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js)):**
+   - **08 `caldera`** (*Obsidian Caldera* — persimpangan silang Figure-8 `[7,4]` + bonus radius Plasma `+15%`).
+   - **09 `solaris`** (*Solaris Mirror Array* — koridor sayap kembar + bonus `+1 maxBounces` Photon Prism & `+15%` refract dmg).
+   - **10 `cryovault`** (*Sub-Glacial Reactor* — rute keliling menuju inti `[8,5]` + durasi Ice-Tomb `+35%`).
+   - **11 `nexus`** (*Rift Pincer Nexus* — konvergensi apit berlawanan arah Barat `[0,4]` & Timur `[15,5]` langsung ke Citadel tengah `[8,4]`).
+   - **12 `necropolis`** (*Bio-Crypt Catacombs* — lorong sempit berliku + durasi mayat `+4.0s` & radius shrapnel `+20%`).
+   - **13 `pulsar`** (*Pulsar Rail-Yard* — 2 jalur ekspres paralel + kapasitas grid `+10 MW` & `+30%` damage *Grid Spillover*).
+   - **14 `verdigris`** (*Verdigris Overgrowth* — rawa berakar + regenerasi Barikade `+15 HP/s` & tanah reaktif `+30%` lebih awet).
+   - **15 `magnetar`** (*Magnetar Observatory* — konvergensi Kutub Utara `[7,0]` & Selatan `[7,9]` + radius hisap Debris Magnet `+35%`).
+   - **16 `fracture`** (*Chronos Fracture* — jalur luar panjang vs jalan pintas tengah berbahaya pada Wave $\ge 4$ + `+50%` Max HP Barikade).
+   - **17 `citadel`** (*Obsidian Citadel* — pengepungan benteng 2 sudut Barat & Selatan + bonus hadiah Core perdana `+5` & bonus imbalan *Cross-Axiom* `+20%`).
+2. **3 Tipe Hazard Baru & Rendering Data-Driven ([js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - Menambahkan `magma_vent` (`MAGMA`), `prism_obelisk` (`PRISM` 4-arah sinar laser & pemicu *Crystal Refraction*), dan `chrono_pylon` (`CHRONO` stasis `3.0s` + tarik mundur jalur) ke `detonateFuelCell` & `drawFuelCells`.
+   - Mengganti logika percabangan panjang di `buildSpawns`, `drawSpawnBase`, `drawFlow`, dan `drawAtmosphericParticles` menjadi pencarian properti langsung pada objek sektor (`dualFront`, `breachWave`, `spawnLabels`, `particle`).
+
+### 49.2 17 Monster Eksklusif Per Sektor & Penyesuaian UI Grid
+1. **17 Monster Unik Sektor ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js)):**
+   - Setiap peta memiliki monster uniknya sendiri (`slag_forger`, `cryo_wraith`, `spore_bloater`, `void_stalker`, `sand_burrower`, `cyber_leecher`, `tide_carapace`, `magma_elemental`, `mirror_sentinel`, `permafrost_titan`, `rift_conduit`, `bone_weaver`, `volt_sprinter`, `briar_behemoth`, `flux_polaris`, `paradox_skipper`, `obsidian_warden`) dengan kemampuan pasif khas serta *default polygon + crest renderer* di `drawEnemy` (`js/sprites.js`).
+2. **Pembaruan Tata Letak UI Grid & Pembukaan Peta ([css/style.css](file:///d:/PROJEK%20COBA%20COBA/bastion-td/css/style.css), [js/ui.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/ui.js), [js/core.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/core.js)):**
+   - Mengubah `.sec-tabs-bar` dari flex horizontal 1 baris menjadi **grid matrix responsif (`auto-fill`, `minmax(88px, 1fr)`, `max-height: 156px`)** di dalam `.ov-box` (`max-width: 710px`) serta menambahkan info **`UNIQUE FOE`** pada panel Dossier setiap peta.
+   - Menerapkan *Tiered Theater Unlock* di `isSectorUnlocked` (`01–07` berurutan, `08–12` terbuka pada `>= 2` sektor selesai, `13–17` pada `>= 4` sektor selesai) dan total Codex dinamis (`12 + Object.keys(MAP_SECTORS).length = 29`) di `getCodexProgress()`.
+
+### 49.3 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_sectors.js`: **LULUS 100% (7 Tahap Pengujian: 17 Peta, Ortogonalitas & Zero Collision `pathTile × leylines × hazards`, Rute East-West `nexus`, 10 Tipe Hazard, Iklim Sektor, Tiered Theater Unlock, Codex Total `29`, & 17 Monster Eksklusif Sektor)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (64 SFX calls / 65 cases, 60 HTML element IDs)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=218866 steps=33737`)**
+- **Seluruh 38 Unit Test Suites di repositori (`tests/test_*.js`): 100% LULUS (`ALL 38 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
 
 
 

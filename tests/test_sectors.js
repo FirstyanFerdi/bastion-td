@@ -41,97 +41,127 @@ if (!nb) throw new Error('window.__nb hook not found!');
 console.log('Testing Bastion TD Multi-Sector Expedition System...\n');
 
 /* ============================================================
-   STAGE 1: SECTOR CATALOG & TOPOLOGY VERIFICATION
+   STAGE 1: SECTOR CATALOG & TOPOLOGY VERIFICATION (17 SECTORS)
    ============================================================ */
-console.log('--- Testing Stage 1: Sector Catalog & Data Integrity ---');
+console.log('--- Testing Stage 1: Sector Catalog & Data Integrity (17 Sectors) ---');
+const ALL_SECTOR_IDS = [
+  'foundry', 'abyss', 'quarantine', 'skyspire', 'dunes', 'metropolis', 'abyssal',
+  'caldera', 'solaris', 'cryovault', 'nexus', 'necropolis',
+  'pulsar', 'verdigris', 'magnetar', 'fracture', 'citadel'
+];
 {
   const sectors = Object.keys(nb.MAP_SECTORS);
-  if (sectors.length !== 7) throw new Error(`Expected 7 map sectors, found ${sectors.length}`);
+  if (sectors.length !== 17) throw new Error(`Expected 17 map sectors, found ${sectors.length}`);
 
-  const expectedSectors = ['foundry', 'abyss', 'quarantine', 'skyspire', 'dunes', 'metropolis', 'abyssal'];
-  for (const sId of expectedSectors) {
+  for (const sId of ALL_SECTOR_IDS) {
     const s = nb.MAP_SECTORS[sId];
     if (!s) throw new Error(`Missing sector definition: ${sId}`);
     if (!s.name || !s.num || !s.wp0 || s.wp0.length < 2) {
       throw new Error(`Sector ${sId} invalid configuration`);
     }
-    if (!s.leylines || Object.keys(s.leylines).length === 0) {
-      throw new Error(`Sector ${sId} must define leylines`);
+    if (!s.leylines || Object.keys(s.leylines).length < 3) {
+      throw new Error(`Sector ${sId} must define all 3 leylines`);
     }
     if (!s.hazards || s.hazards.length === 0) {
       throw new Error(`Sector ${sId} must define hazards`);
     }
+    if (!s.uniqueMonster || !nb.ED[s.uniqueMonster]) {
+      throw new Error(`Sector ${sId} missing valid uniqueMonster in ED: ${s.uniqueMonster}`);
+    }
   }
-  console.log('✔ All 7 sectors defined with required waypoints, leylines, and hazards');
+  console.log('✔ All 17 sectors defined with waypoints, 3 leylines, hazards, and exclusive unique monsters');
 }
 
 /* ============================================================
-   STAGE 2: DYNAMIC SECTOR LOADING & PATH RECOMPUTATION
+   STAGE 2: DYNAMIC SECTOR LOADING & COLLISION / ORTHOGONALITY AUDIT
    ============================================================ */
-console.log('--- Testing Stage 2: Dynamic Sector Loading & Geometry ---');
+console.log('--- Testing Stage 2: Dynamic Sector Loading & Geometry (All 17) ---');
 {
-  for (const sId of ['foundry', 'abyss', 'quarantine', 'skyspire', 'dunes', 'metropolis', 'abyssal']) {
+  for (const sId of ALL_SECTOR_IDS) {
+    const sObj = nb.MAP_SECTORS[sId];
+    // Ensure waypoints are orthogonally connected and within 16x10 bounds
+    for (const wpList of [sObj.wp0, sObj.wp1 || []]) {
+      for (let i = 0; i < wpList.length; i++) {
+        const [c, r] = wpList[i];
+        if (c < 0 || c >= 16 || r < 0 || r >= 10) {
+          throw new Error(`Sector ${sId} waypoint out of 16x10 bounds: [${c}, ${r}]`);
+        }
+        if (i < wpList.length - 1) {
+          const [nc, nr] = wpList[i + 1];
+          if (c !== nc && r !== nr) {
+            throw new Error(`Sector ${sId} non-orthogonal segment [${c},${r}] -> [${nc},${nr}]`);
+          }
+        }
+      }
+    }
+
     nb.setSector(sId);
     if (nb.G.sector !== sId) throw new Error(`Active sector mismatch: expected ${sId}, got ${nb.G.sector}`);
     
-    // Check that path lengths are strictly positive
     const plen = vm.runInThisContext('PLEN');
     if (!plen || plen <= 0) throw new Error(`Sector ${sId} has invalid PLEN: ${plen}`);
 
-    // Verify leylines do not collide with path tiles
     const pathTile = vm.runInThisContext('pathTile');
     const leylines = vm.runInThisContext('LEYLINE_NODES');
+    const occupied = new Set();
     for (const k in leylines) {
       const node = leylines[k];
       if (pathTile[node.r] && pathTile[node.r][node.c]) {
         throw new Error(`Sector ${sId} has leyline ${k} overlapping path tile at [${node.c}, ${node.r}]`);
       }
+      const key = `${node.c}_${node.r}`;
+      if (occupied.has(key)) throw new Error(`Sector ${sId} duplicate leyline placement at ${key}`);
+      occupied.add(key);
     }
 
-    // Verify hazards do not collide with path tiles
-    const sObj = nb.MAP_SECTORS[sId];
     for (const h of sObj.hazards) {
       if (pathTile[h.row] && pathTile[h.row][h.c]) {
         throw new Error(`Sector ${sId} has hazard ${h.type} overlapping path tile at [${h.c}, ${h.row}]`);
       }
+      if (occupied.has(`${h.c}_${h.row}`)) {
+        throw new Error(`Sector ${sId} hazard collides with leyline at [${h.c}, ${h.row}]`);
+      }
     }
   }
-  console.log('✔ All 7 sectors load cleanly; path geometry and collision masks validated');
+  console.log('✔ All 17 sectors load cleanly; orthogonality & collision masks verified');
 }
 
 /* ============================================================
-   STAGE 3: DUAL-FRONT CONVERGENCE & MULTI-PATH SPAWNING
+   STAGE 3: DUAL-FRONT CONVERGENCE & EAST-WEST PINCER (NEXUS)
    ============================================================ */
-console.log('--- Testing Stage 3: Dual-Front Spawning (Abyss Sector 02) ---');
+console.log('--- Testing Stage 3: Dual-Front & East-West Pincer Routing ---');
 {
   nb.setSector('abyss');
   nb.begin();
   nb.G.state = 'active';
-
-  // In Abyss, secondary route wpBreach is defined and spawns alternate between path 0 and path 1
   const spawns = nb.buildSpawns(1);
   const path0Count = spawns.filter(s => s.pathId === 0).length;
   const path1Count = spawns.filter(s => s.pathId === 1).length;
-
   if (path0Count === 0 || path1Count === 0) {
     throw new Error(`Abyss sector should distribute spawns across both fronts. Got path0: ${path0Count}, path1: ${path1Count}`);
   }
-
-  // Verify coordinates along path 0 and path 1
   const pos0 = vm.runInThisContext('posAt(0, 0, 0)');
   const pos1 = vm.runInThisContext('posAt(0, 0, 1)');
-  
-  // Path 0 enters from West (x < 100), Path 1 enters from North (y < 100)
   if (pos0.x > 100) throw new Error(`Abyss path 0 should spawn from west gate, got x=${pos0.x}`);
   if (pos1.y > 100) throw new Error(`Abyss path 1 should spawn from north gate, got y=${pos1.y}`);
 
-  console.log(`✔ Dual-front routes validated: West Gate (${path0Count} hostiles) & North Gate (${path1Count} hostiles)`);
+  // Sector 11 Nexus: West & East converging inward toward Center Citadel [8,4]
+  nb.setSector('nexus');
+  nb.begin();
+  const nSpawns = nb.buildSpawns(2);
+  const n0 = vm.runInThisContext('posAt(0, 0, 0)');
+  const n1 = vm.runInThisContext('posAt(0, 0, 1)');
+  if (n0.x > 100 || n1.x < 850) {
+    throw new Error(`Nexus pincer must enter from West (<100) and East (>850), got ${n0.x} & ${n1.x}`);
+  }
+  if (!nSpawns.some(s => s.pathId === 1)) throw new Error('Nexus must spawn along East pincer route');
+  console.log(`✔ Dual-front Abyss & East-West Center-Citadel Nexus routes validated`);
 }
 
 /* ============================================================
-   STAGE 4: INTERACTIVE HAZARDS DETONATION (ALL 7 TYPES)
+   STAGE 4: INTERACTIVE HAZARDS DETONATION (ALL 10 TYPES)
    ============================================================ */
-console.log('--- Testing Stage 4: Interactive Hazard Detonation ---');
+console.log('--- Testing Stage 4: Interactive Hazard Detonation (10 Archetypes) ---');
 {
   const hazardTypes = [
     { sec: 'foundry', type: 'fuel_cell', check: (e) => e.hp < 1000 && e.shred > 0 },
@@ -140,7 +170,10 @@ console.log('--- Testing Stage 4: Interactive Hazard Detonation ---');
     { sec: 'skyspire', type: 'tesla_pylon', check: (e) => e.shield <= 0 && e.stunT > 0 },
     { sec: 'dunes', type: 'sun_monolith', check: (e) => e.thermiteT > 0 },
     { sec: 'metropolis', type: 'emp_terminal', check: (e) => e.stunT >= 3.0 && e.shield <= 0 },
-    { sec: 'abyssal', type: 'hydro_geyser', check: (e) => e.stunT >= 1.5 }
+    { sec: 'abyssal', type: 'hydro_geyser', check: (e) => e.stunT >= 1.5 },
+    { sec: 'caldera', type: 'magma_vent', check: (e) => e.thermiteT >= 3.5 && e.hp < 1000 },
+    { sec: 'solaris', type: 'prism_obelisk', check: (e) => e.brittleT >= 4.0 && e.hp < 1000 },
+    { sec: 'nexus', type: 'chrono_pylon', check: (e) => e.stunT >= 2.5 && e.hp < 1000 }
   ];
 
   for (const hInfo of hazardTypes) {
@@ -189,7 +222,7 @@ console.log('--- Testing Stage 4: Interactive Hazard Detonation ---');
       throw new Error(`Hazard ${cell.type} effect failed on hostile: ${JSON.stringify(testEnemy)}`);
     }
   }
-  console.log('✔ All 7 sector hazard types detonated and debuffs applied successfully');
+  console.log('✔ All 10 sector hazard types detonated and debuffs applied successfully');
 }
 
 /* ============================================================
@@ -283,6 +316,15 @@ console.log('--- Testing Stage 5: Sector Climate Passives ---');
     throw new Error('In Foundry normal sector, enemy at 160px should be inside 168px range and hit');
   }
   console.log('✔ Sunken Dunes climate: Sandstorm Drift (-10% range penalty) verified');
+
+  // 5. Expansion Climates (Pulsar +10 MW Grid & Solaris +1 Prism Bounce)
+  nb.setSector('pulsar');
+  nb.begin();
+  nb.G.state = 'active';
+  if (nb.getGridPowerStatus().capacity !== 70) {
+    throw new Error(`Pulsar Rail-Yard should provide 70 MW grid capacity (60 + 10), got ${nb.getGridPowerStatus().capacity}`);
+  }
+  console.log('✔ Expansion climates (Pulsar +10 MW grid) verified');
 }
 
 /* ============================================================
@@ -338,6 +380,54 @@ console.log('--- Testing Stage 6: Sector Mastery & Unlocking ---');
   }
 
   console.log('✔ 3-Star Sector Mastery, bounties (+135 total Cores), and sequential sector unlocking verified');
+
+  // Verify Tiered Theater Unlock (Opsi A): Crucible opens after 2 sectors, Omega after 4 sectors
+  if (!nb.isSectorUnlocked('caldera') || !nb.isSectorUnlocked('nexus')) {
+    throw new Error('Crucible Act (Sectors 08-12) should unlock after 2 Frontier sectors are mastered');
+  }
+  if (nb.isSectorUnlocked('pulsar') || nb.isSectorUnlocked('citadel')) {
+    throw new Error('Omega Act (Sectors 13-17) should stay locked until 4 sectors are mastered');
+  }
+  nb.recordSectorProgress('quarantine', 20, true, 25, 0);
+  nb.recordSectorProgress('caldera', 20, true, 25, 0);
+  if (!nb.isSectorUnlocked('pulsar') || !nb.isSectorUnlocked('citadel')) {
+    throw new Error('Omega Act (Sectors 13-17) must unlock once 4 sectors are mastered');
+  }
+  console.log('✔ Tiered Theater Unlocking (Frontier -> Crucible @ 2 -> Omega @ 4) verified');
+}
+
+/* ============================================================
+   STAGE 7: EXCLUSIVE SIGNATURE UNIQUE SECTOR MONSTERS (17 UNIQUE)
+   ============================================================ */
+console.log('--- Testing Stage 7: 17 Signature Unique Sector Monsters ---');
+{
+  const seenMonsters = new Set();
+  for (const sId of ALL_SECTOR_IDS) {
+    nb.setSector(sId);
+    nb.begin();
+    nb.G.state = 'active';
+    const sec = nb.MAP_SECTORS[sId];
+    const spawns = nb.buildSpawns(5);
+    if (!spawns.some(ev => ev.type === sec.uniqueMonster)) {
+      throw new Error(`Sector ${sId} wave 5 spawns must include its exclusive unique monster ${sec.uniqueMonster}`);
+    }
+    if (seenMonsters.has(sec.uniqueMonster)) {
+      throw new Error(`Duplicate signature unique monster across sectors: ${sec.uniqueMonster}`);
+    }
+    seenMonsters.add(sec.uniqueMonster);
+    // Ensure icon/sprite generator works cleanly without crashing
+    const iconFn = vm.runInThisContext('enemyIcon');
+    if (typeof iconFn === 'function') iconFn(sec.uniqueMonster);
+  }
+  // Spot-check Permafrost Titan initial shield and Codex dynamic count (12 + 17 = 29)
+  nb.setSector('cryovault');
+  nb.begin();
+  const spawnEnemyFn = vm.runInThisContext('spawnEnemy');
+  const titan = spawnEnemyFn('permafrost_titan', 5, null, null, 0);
+  if (!titan || titan.shield <= 0) throw new Error('Permafrost Titan must spawn with 40% glacial casing shield');
+  const codexProg = nb.getCodexProgress();
+  if (codexProg.total !== 29) throw new Error(`Expected dynamic Codex total = 29 (12 + 17 sectors), got ${codexProg.total}`);
+  console.log(`✔ All ${seenMonsters.size} exclusive sector monsters verified with spawning, traits, and sprite icons`);
 }
 
 console.log('\n============================================================');

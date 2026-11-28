@@ -167,10 +167,14 @@ function recordSectorProgress(secId, wave, isWin, lives, curAsc) {
   m.bestWave = Math.max(m.bestWave || 0, wave);
   let coresEarned = 0;
   if (isWin) {
+    const firstClear = !m.cleared;
     m.cleared = true;
     if (!m.stars[0]) {
       m.stars[0] = true;
       coresEarned += 25;
+    }
+    if (secId === 'citadel' && firstClear) {
+      coresEarned += 5;
     }
     const maxLives = (curAsc >= 2) ? 12 : 25;
     if (lives >= maxLives && !m.stars[1]) {
@@ -190,12 +194,19 @@ function recordSectorProgress(secId, wave, isWin, lives, curAsc) {
 
 function isSectorUnlocked(secId) {
   if (!secId || secId === 'foundry') return true;
-  const order = ['foundry', 'abyss', 'quarantine', 'skyspire', 'dunes', 'metropolis', 'abyssal'];
-  const idx = order.indexOf(secId);
-  if (idx <= 0) return true;
-  const prevId = order[idx - 1];
-  const prevM = getSectorMastery(prevId);
-  return !!(prevM.cleared || prevM.bestWave >= 10 || (prevM.stars && prevM.stars.some(Boolean)));
+  const frontierOrder = ['foundry', 'abyss', 'quarantine', 'skyspire', 'dunes', 'metropolis', 'abyssal'];
+  const idx = frontierOrder.indexOf(secId);
+  if (idx > 0) {
+    const prevId = frontierOrder[idx - 1];
+    const prevM = getSectorMastery(prevId);
+    return !!(prevM.cleared || prevM.bestWave >= 10 || (prevM.stars && prevM.stars.some(Boolean)));
+  }
+  const masteryCount = Object.values(SAVE.sectorMastery || {}).filter(
+    m => m && (m.cleared || m.bestWave >= 10 || (m.stars && m.stars.some(Boolean)))
+  ).length;
+  const crucibleSet = new Set(['caldera', 'solaris', 'cryovault', 'nexus', 'necropolis']);
+  if (crucibleSet.has(secId)) return masteryCount >= 2;
+  return masteryCount >= 4;
 }
 
 function setSector(secId) {
@@ -235,7 +246,8 @@ function isCodexDiscovered(id) {
 
 function getCodexProgress() {
   SAVE.codex = SAVE.codex || {};
-  const total = 4 + 4 + 4 + 7; // 4 fusions + 4 cursed + 4 anomalies + 7 sectors
+  const secCount = (typeof MAP_SECTORS !== 'undefined') ? Object.keys(MAP_SECTORS).length : 17;
+  const total = 4 + 4 + 4 + secCount;
   const discovered = Object.keys(SAVE.codex).length;
   return { discovered, total, pct: Math.min(100, Math.round((discovered / total) * 100)) };
 }

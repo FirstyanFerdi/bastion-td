@@ -155,6 +155,10 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     e.x = startPt.x + e.d;
     e.y = startPt.y + e.off;
   }
+  if (type === 'permafrost_titan') {
+    e.maxShield = Math.round(finalHp * 0.40);
+    e.shield = e.maxShield;
+  }
   G.enemies.push(e);
   return e;
 }
@@ -165,6 +169,69 @@ function updateEnemy(e, dt) {
   e.dispHp += (e.hp - e.dispHp) * Math.min(1, dt * 7);
   if (e.healFx > 0) e.healFx -= dt;
   if (e.revealT > 0) e.revealT -= dt;
+  if (e.mirrorCd > 0) e.mirrorCd -= dt;
+  if (e.blinkCd > 0) e.blinkCd -= dt;
+  if (e.scorchedT > 0) e.scorchedT -= dt;
+
+  // 28.0 Sector Signature Unique Monster Field Passives
+  if (!e.dead && e.stunT <= 0) {
+    if (e.type === 'briar_behemoth' && (!e.scorchedT || e.scorchedT <= 0) && e.hp < e.maxHp) {
+      e.hp = Math.min(e.maxHp, e.hp + 22 * dt);
+    } else if (e.type === 'tide_carapace') {
+      const inWet = (G.sector === 'abyssal') || (G.hazards && G.hazards.some(h => h.type === 'water_pool' && Math.hypot(h.x - e.x, h.y - e.y) <= (h.r || 85)));
+      if (inWet) {
+        if (e.slowT > 0) e.slowT = Math.max(0, e.slowT - dt * 2);
+        if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 30 * dt);
+      }
+    } else if (e.type === 'cyber_leecher') {
+      e.leechCd = (e.leechCd !== undefined ? e.leechCd : 2.5) - dt;
+      if (e.leechCd <= 0 && G.enemies) {
+        e.leechCd = 3.5;
+        for (const o of G.enemies) {
+          if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 85) {
+            o.maxShield = Math.max(o.maxShield || 0, Math.round((o.maxHp || 300) * 0.25));
+            o.shield = Math.min(o.maxShield, (o.shield || 0) + 35);
+          }
+        }
+      }
+    } else if (e.type === 'bone_weaver' && G.corpses && G.corpses.length > 0) {
+      e.weaveCd = (e.weaveCd !== undefined ? e.weaveCd : 2.0) - dt;
+      if (e.weaveCd <= 0) {
+        e.weaveCd = 4.0;
+        const cpIdx = G.corpses.findIndex(cp => cp && !cp.frozenTomb && !cp.crushed && Math.hypot(cp.x - e.x, cp.y - e.y) <= 120);
+        if (cpIdx !== -1) {
+          G.corpses.splice(cpIdx, 1);
+          e.maxShield = Math.max(e.maxShield || 0, 140);
+          e.shield = Math.min(e.maxShield, (e.shield || 0) + 110);
+          if (typeof burst === 'function') burst(e.x, e.y, 10, '#94a3b8', 80, 0.35, 2.5, true);
+        }
+      }
+    } else if (e.type === 'flux_polaris' && G.debris && G.debris.length > 0) {
+      const dIdx = G.debris.findIndex(db => Math.hypot(db.x - e.x, db.y - e.y) <= 100);
+      if (dIdx !== -1) {
+        G.debris.splice(dIdx, 1);
+        e.maxShield = Math.max(e.maxShield || 0, 120);
+        e.shield = Math.min(e.maxShield, (e.shield || 0) + 45);
+      }
+    } else if (e.type === 'sand_burrower') {
+      e.sandCd = (e.sandCd !== undefined ? e.sandCd : 4.0) - dt;
+      if (e.sandCd <= 0) {
+        e.sandCd = e.burrowed ? 3.0 : 5.0;
+        e.burrowed = !e.burrowed && !(e.revealT > 0);
+      }
+    } else if (e.type === 'cryo_wraith' && G.towers) {
+      for (const t of G.towers) {
+        if ((t.cd || 0) > 0 && Math.hypot(t.x - e.x, t.y - e.y) <= 95) t.cd += dt * 0.25;
+      }
+    }
+  }
+  if (e.type === 'volt_sprinter' && !e.dead && typeof getGridPowerStatus === 'function') {
+    const gp = getGridPowerStatus();
+    if ((gp.used / Math.max(1, gp.capacity)) >= 0.80) {
+      e.speedBoostT = Math.max(e.speedBoostT || 0, 0.4);
+      e.speedBoost = 1.25;
+    }
+  }
   if (e.bleedT > 0) {
     e.bleedT -= dt;
     dealDamage(e, e.bleedDps * dt, 'phys', null);

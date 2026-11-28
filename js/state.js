@@ -613,6 +613,48 @@ function detonateFuelCell(fc) {
         dealDamage(e, 300, 'cryo', null);
       }
     }
+  } else if (fc.type === 'magma_vent') {
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('boom');
+    addText(fc.x, fc.y - 28, 'MAGMA VENT ERUPTION!', '#ef4444', 16);
+    G.hazards.push({ type: 'radiation', x: fc.x, y: fc.y, r: 95, life: 5.0, max: 5.0, dps: 45, shred: 0.30, src: null });
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (Math.hypot(e.x - fc.x, e.y - fc.y) <= 130 + e.r) {
+        e.thermiteT = Math.max(e.thermiteT || 0, 4.0);
+        e.thermiteDps = Math.max(e.thermiteDps || 0, 48);
+        if (e.armor > 0) e.shred = Math.min(e.armor, e.shred + e.armor * 0.5);
+        dealDamage(e, 380, 'plasma', null);
+      }
+    }
+  } else if (fc.type === 'prism_obelisk') {
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('rail');
+    addText(fc.x, fc.y - 28, 'PRISM OBELISK VOLLEY!', '#fde047', 16);
+    for (const ang of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      const ex = fc.x + Math.cos(ang) * 240, ey = fc.y + Math.sin(ang) * 240;
+      addFx('rail', fc.x, fc.y, ex, ey, 0.35, '#fde047', 5);
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        if (typeof distToSeg === 'function' && distToSeg(e.x, e.y, fc.x, fc.y, ex, ey) <= (e.r || 14) + 12) {
+          e.brittle = Math.max(e.brittle || 0, 0.35);
+          e.brittleT = Math.max(e.brittleT || 0, 4.5);
+          if ((e.stunT > 0 || e.freezeT > 0) && typeof triggerFrozenCrystalRefraction === 'function') {
+            triggerFrozenCrystalRefraction(e, 260, ang, null, ['prism_obelisk']);
+          }
+          dealDamage(e, 260, 'energy', null, { crit: true, fromAngle: ang });
+        }
+      }
+    }
+  } else if (fc.type === 'chrono_pylon') {
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('emp');
+    addText(fc.x, fc.y - 28, 'CHRONO STASIS PULSE!', '#c084fc', 16);
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (Math.hypot(e.x - fc.x, e.y - fc.y) <= 145 + e.r) {
+        e.stunT = Math.max(e.stunT || 0, 3.0);
+        if (typeof e.d === 'number' && e.d > 0 && !e.isAnchor) e.d = Math.max(0, e.d - 35);
+        dealDamage(e, 200, 'energy', null);
+      }
+    }
   } else {
     // Default fuel cell
     if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('boom');
@@ -2317,6 +2359,45 @@ function dealDamage(e, amount, type, src, opts) {
     G.score += e.reward * 10; G.gold += e.reward; G.kills++;
     return a;
   }
+  if (G && G.sector === 'cryovault' && (e.stunT > 0 || e.freezeT > 0) && (type === 'phys' || type === 'kinetic')) {
+    a *= 1.20;
+  }
+
+  // 28.0 Exclusive Sector Unique Monster Combat Traits
+  if (e.type === 'slag_forger' && type === 'plasma' && opts.noReaction) a *= 0.25;
+  if (e.type === 'cryo_wraith' && type === 'cryo') { e.slowT = 0; e.slowAmt = 0; e.freezeT = 0; e.stunT = 0; }
+  if (e.type === 'magma_elemental') {
+    if (type === 'cryo') a *= 1.45;
+    else if (type === 'plasma') { e.speedBoostT = Math.max(e.speedBoostT || 0, 2.5); e.speedBoost = 1.40; }
+  }
+  if (e.type === 'permafrost_titan' && e.brittleT > 0) a *= 1.60;
+  if (e.type === 'mirror_sentinel' && !opts.crit && !opts.isPrismBounce && (!e.mirrorCd || e.mirrorCd <= 0)) {
+    e.mirrorCd = 3.0;
+    e.maxShield = Math.max(e.maxShield || 0, 120);
+    e.shield = Math.min(e.maxShield, (e.shield || 0) + 45);
+    a *= 0.25;
+  }
+  if (e.type === 'rift_conduit' && src && typeof src === 'object' && Math.hypot((src.x || 0) - e.x, (src.y || 0) - e.y) > 220 && Math.random() < 0.20) {
+    if (typeof addText === 'function') addText(e.x, e.y - 16, 'RIFT EVADE', '#c084fc', 11);
+    return 0;
+  }
+  if (e.type === 'briar_behemoth' && (type === 'plasma' || type === 'cryo')) {
+    e.scorchedT = Math.max(e.scorchedT || 0, 3.5);
+  }
+  if (e.type === 'void_stalker' && !(e.stunT > 0)) {
+    e.stalkHits = (e.stalkHits || 0) + 1;
+    if (e.stalkHits >= 4 && (!e.blinkCd || e.blinkCd <= 0)) {
+      e.stalkHits = 0;
+      e.blinkCd = 2.5;
+      if (typeof e.d === 'number' && e.d >= 0) e.d += 38;
+      else e.x += 38;
+      if (typeof addText === 'function') addText(e.x, e.y - 18, 'VOID BLINK', '#818cf8', 11);
+    }
+  }
+  if (e.type === 'obsidian_warden') {
+    if (e.lastAdaptedElem === type && !opts.isPrismBounce && (e.shred || 0) < 0.15) a *= 0.65;
+    else e.lastAdaptedElem = type;
+  }
 
   // Commander Skill: Market Liquidation (100% crit chance)
   if (G && G.liquidationT > 0) opts.crit = true;
@@ -2620,6 +2701,14 @@ function dealDamage(e, amount, type, src, opts) {
   }
   e.hp -= toHp;
   e.lastDmgType = type;
+
+  // 28.0 Chronos Time-Skipper emergency self-rewind once below 35% HP
+  if (e.type === 'paradox_skipper' && !e.timeRewound && e.hp > 0 && (e.hp / (e.maxHp || 1)) < 0.35 && !(e.stunT > 0)) {
+    e.timeRewound = true;
+    e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.25));
+    if (typeof burst === 'function') burst(e.x, e.y, 10, '#f472b6', 90, 0.35, 2.5, true);
+    if (typeof addText === 'function') addText(e.x, e.y - 20, '↺ TIME REWIND!', '#f472b6', 12);
+  }
 
   // 24.0 Biosphere Thermodynamics Footprint Tracking
   if (G && G.biosphere && typeof BIOSPHERE_CONFIG !== 'undefined') {
@@ -3081,9 +3170,23 @@ function killEnemy(e, src) {
   }
 
   // 6.0 Corpse Persistence & 17.0 Corpse Crushing / Siphoning
+  if (e.type === 'slag_forger' && typeof addSoilTile === 'function') {
+    addSoilTile(Math.floor(e.x / TILE), Math.floor(e.y / TILE), 'thermal_ash', 14.0);
+  }
+  if (e.type === 'spore_bloater' && G && G.hazards) {
+    G.hazards.push({ type: 'spore_cloud', x: e.x, y: e.y, r: 75, life: 3.5, max: 3.5, dps: 20, src: null });
+    if (G.enemies) {
+      for (const ally of G.enemies) {
+        if (!ally.dead && ally !== e && Math.hypot(ally.x - e.x, ally.y - e.y) <= 95) {
+          ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.25));
+        }
+      }
+    }
+  }
   if (e.type !== 'swarm' && G && G.corpses) {
     if (G.corpses.length < 16) {
-      const corpseDur = (typeof SINGULARITY_CONFIG !== 'undefined' ? SINGULARITY_CONFIG.corpseDuration : 8.0);
+      const baseCorpseDur = (typeof SINGULARITY_CONFIG !== 'undefined' ? SINGULARITY_CONFIG.corpseDuration : 8.0);
+      const corpseDur = baseCorpseDur + ((G && G.sector === 'necropolis') ? 4.0 : 0);
       G.corpses.push({
         id: Math.random(),
         type: e.type,
@@ -3603,9 +3706,10 @@ function updateEcology(dt) {
   if (!G) return;
   // 1. Update Soil Tiles
   if (G.soilTiles) {
+    const soilDt = (G.sector === 'verdigris') ? (dt / 1.30) : dt;
     for (const k in G.soilTiles) {
       const st = G.soilTiles[k];
-      st.life -= dt;
+      st.life -= soilDt;
       if (st.life <= 0) {
         delete G.soilTiles[k];
       }
@@ -3756,13 +3860,14 @@ function placeBarricade(c, r) {
   }
   G.gold -= cost;
   G.barricades = G.barricades || [];
+  const barHp = (G.sector === 'fracture') ? Math.round(DESTRUCTIBLE_TERRAIN_CONFIG.barricadeHp * 1.5) : DESTRUCTIBLE_TERRAIN_CONFIG.barricadeHp;
   const bar = {
     id: 'barricade_' + Date.now(),
     c, r,
     x: c * TILE + TILE / 2,
     y: r * TILE + TILE / 2,
-    hp: DESTRUCTIBLE_TERRAIN_CONFIG.barricadeHp,
-    maxHp: DESTRUCTIBLE_TERRAIN_CONFIG.barricadeHp
+    hp: barHp,
+    maxHp: barHp
   };
   G.barricades.push(bar);
   burst(bar.x, bar.y, 14, '#94a3b8', 90, 0.4, 3, false);
@@ -9012,16 +9117,20 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
     const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0);
+    if (has25 && has26) {
+      // Citadel climate bonus on Cross-Axiom discoveries
+    }
     if (eraCount >= 2) {
       const mwSig = clean.join('->');
       const isNewMw = !G.topology.discoveredMasterworks[mwSig];
       if (isNewMw) {
+        const mwBonus = (G.sector === 'citadel') ? 42 : 35;
         G.topology.discoveredMasterworks[mwSig] = 1;
         G.topology.crossAxiomCount = (G.topology.crossAxiomCount || 0) + 1;
-        G.gold = (G.gold || 0) + 35;
-        em.totalBonusGold = (em.totalBonusGold || 0) + 35;
+        G.gold = (G.gold || 0) + mwBonus;
+        em.totalBonusGold = (em.totalBonusGold || 0) + mwBonus;
         if (typeof addCores === 'function') addCores(1);
-        bountyGold += 35;
+        bountyGold += mwBonus;
         isCrossAxiomMw = true;
       } else {
         G.topology.discoveredMasterworks[mwSig]++;
@@ -9215,7 +9324,7 @@ function triggerFrozenCrystalRefraction(target, baseDmg, angle, src, chainTrace)
 
   const spread = cfg.mediumCoupling.cryoRefractAngle || 0.42;
   const rLen = cfg.mediumCoupling.cryoRefractRange || 145;
-  const rDmg = baseDmg * (cfg.mediumCoupling.cryoRefractDmgShare || 0.55);
+  const rDmg = baseDmg * (cfg.mediumCoupling.cryoRefractDmgShare || 0.55) * ((G && G.sector === 'solaris') ? 1.15 : 1.0);
   let totalHits = 0;
 
   for (const sign of [-1, 1]) {
@@ -9728,7 +9837,7 @@ function processGridSpillover(dt) {
 
   const tileSz = typeof TILE !== 'undefined' ? TILE : 60;
   const rPx = (cfg.radiusTiles || 1.5) * tileSz;
-  const dmg = cfg.dmg || 38;
+  const dmg = Math.round((cfg.dmg || 38) * ((G && G.sector === 'pulsar') ? 1.30 : 1.0));
   let zapped = 0;
 
   for (const t of G.towers) {
@@ -9782,7 +9891,7 @@ function transmuteCorpseMatter(x, y, elemType, baseDmg, src, chainTrace, radiusO
       cp.detonated = true;
       G.corpses.splice(i, 1);
       processed++;
-      const blastR = cfg.chainRadius || 85;
+      const blastR = Math.round((cfg.chainRadius || 85) * ((G && G.sector === 'necropolis') ? 1.20 : 1.0));
       const shrapDmg = Math.min(600, Math.max(40, Math.round((baseDmg || 100) * (cfg.shrapnelDmgRatio || 0.45) + (cp.maxHp || 300) * 0.12)));
       const nextChain = (typeof appendChainStep === 'function') ? appendChainStep(nextBase, 'corpse_detonation') : [...nextBase, 'corpse_detonation'];
 
@@ -9812,7 +9921,7 @@ function transmuteCorpseMatter(x, y, elemType, baseDmg, src, chainTrace, radiusO
     } else if (elemType === 'cryo' || elemType === 'freeze') {
       if ((cp.r || 14) >= (cfg.iceTombMinRadius || 12) && !cp.frozenTomb) {
         cp.frozenTomb = true;
-        const dur = cfg.iceTombDuration || 5.0;
+        const dur = (cfg.iceTombDuration || 5.0) * ((G && G.sector === 'cryovault') ? 1.35 : 1.0);
         cp.freezeT = dur;
         cp.stunT = dur;
         cp.life = Math.max(cp.life || 0, dur);
@@ -9994,7 +10103,12 @@ function updateTopologicalSystems(dt) {
     }
   }
 
-  // Barricade Capacitor aura boosts neighboring towers' cooldown recovery
+  // Barricade Capacitor aura boosts neighboring towers' cooldown recovery (+ Verdigris healing)
+  if (G.barricades && G.barricades.length > 0 && G.sector === 'verdigris') {
+    for (const bar of G.barricades) {
+      if (bar.hp > 0 && bar.hp < bar.maxHp) bar.hp = Math.min(bar.maxHp, bar.hp + 15 * dt);
+    }
+  }
   if (G.barricades && G.barricades.length > 0 && G.towers && G.towers.length > 0) {
     const boostR = 2.0 * tileSz;
     const boostRate = cfg.barricadeCapacitor.nearbyCdBoost || 0.20;
@@ -10055,7 +10169,7 @@ function resolvePrismBounce(startX, startY, angle, len, baseDmg, elemType, src, 
   if (!G || !G.prisms || G.prisms.length === 0) return 0;
   const cfg = getHarmonicCfg().prismBounce;
   const hitR = cfg.hitRadius || 28;
-  const maxB = cfg.maxBounces || 3;
+  const maxB = (cfg.maxBounces || 3) + ((G && G.sector === 'solaris') ? 1 : 0);
   const beamRange = cfg.beamRange || 460;
   const visited = new Set();
 
@@ -10201,7 +10315,7 @@ function magnetizeDebrisFromShockwave(x, y, src, chainTrace) {
   if (!G || !G.debris || G.debris.length === 0 || !G.enemies || G.enemies.length === 0) return 0;
   const cfg = getHarmonicCfg().debrisMagnet;
   const trigR = cfg.triggerRadius || 100;
-  const seekR = cfg.seekRadius || 165;
+  const seekR = (cfg.seekRadius || 165) * ((G && G.sector === 'magnetar') ? 1.35 : 1.0);
   const dmg = cfg.dmgPerPiece || 45;
   const maxPieces = cfg.maxPiecesPerBlast || 6;
   const nextChain = (typeof appendChainStep === 'function') ? appendChainStep(chainTrace || ['blast'], 'debris_barrage') : ['blast', 'debris_barrage'];

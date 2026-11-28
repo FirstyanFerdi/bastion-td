@@ -507,6 +507,37 @@ function drawEnemy(c, e, time) {
       }
       break;
     }
+    default: {
+      const def = (typeof ED !== 'undefined' && ED[e.type]) ? ED[e.type] : null;
+      const col = (def && def.color) || e.color || '#38bdf8';
+      const isUniqueSig = !!(def && def.sectorSignature);
+      c.fillStyle = '#0f172a';
+      c.strokeStyle = col;
+      c.lineWidth = isUniqueSig ? 2.2 : 1.8;
+      c.beginPath();
+      const sides = isUniqueSig ? 6 : 5;
+      for (let i = 0; i < sides; i++) {
+        const ang = (i / sides) * TAU;
+        const px = Math.cos(ang) * r, py = Math.sin(ang) * r;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(r * 0.25, 0, r * 0.34, 0, TAU);
+      c.fill();
+      if (isUniqueSig) {
+        c.beginPath();
+        c.moveTo(r * 1.18, 0);
+        c.lineTo(r * 0.65, -r * 0.35);
+        c.lineTo(r * 0.65, r * 0.35);
+        c.closePath();
+        c.fill();
+      }
+      break;
+    }
   }
   c.restore();
   // 9.0 Symbiotic Parasite perched on back
@@ -590,7 +621,7 @@ function drawBars(c, e) {
 function enemyIcon(type) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 52;
   const c = cv.getContext('2d'), d = ED[type];
-  const sc = type === 'boss' ? 0.75 : type === 'brute' ? 1.05 : type === 'carrier' ? 0.95 : type === 'stealth' ? 1.7 : type === 'breacher' ? 1.4 : type === 'swarm' ? 2.2 : type === 'scout' ? 1.6 : 1.5;
+  const sc = type === 'boss' ? 0.75 : type === 'brute' ? 1.05 : type === 'carrier' ? 0.95 : type === 'stealth' ? 1.7 : type === 'breacher' ? 1.4 : type === 'swarm' ? 2.2 : type === 'scout' ? 1.6 : (d && d.r >= 18) ? 1.05 : (d && d.r <= 12) ? 1.7 : 1.4;
   const fake = { type, x: 0, y: 0, r: d.r, ang: type === 'boss' || type === 'healer' || type === 'carrier' ? 0 : -0.4, anim: 1, curSpeed: 0, armor: d.armor, shred: 0, flash: 0, slowT: 0, brittleT: 0, stunT: 0, shield: 0, healFx: 0, revealT: 1 };
   c.translate(26, 26); c.scale(sc, sc);
   drawEnemy(c, fake, 0);
