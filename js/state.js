@@ -476,6 +476,21 @@ function newGame(keepSpeed) {
       spilloverT: 0,
       crossfireArcs: [],
       relayPulses: []
+    },
+    // 27.0 The Resonant Ricochet & Acoustic Topology Systems
+    harmonic: {
+      prismBounceCount: 0,
+      triPenCount: 0,
+      debrisShotCount: 0,
+      craterEchoCount: 0,
+      chordCount: 0,
+      apexMasterworkCount: 0,
+      discoveredApex: {},
+      motifFreq: { prism: 0, chord: 0, debris: 0 },
+      choirThreats: [],
+      prismBeams: [],
+      chordRings: [],
+      debrisStreaks: []
     }
   };
   initDoctrineSkills();
@@ -1652,10 +1667,10 @@ function dealDamage(e, amount, type, src, opts) {
     if (G.recentElements[el] !== undefined) {
       G.recentElements[el] = (typeof VISCERAL_CONFIG !== 'undefined' && VISCERAL_CONFIG.cadence) ? VISCERAL_CONFIG.cadence.windowSeconds : 3.0;
       if (G.harmonicCadenceT <= 0 &&
-          G.recentElements.phys > 0 &&
-          G.recentElements.plasma > 0 &&
-          G.recentElements.cryo > 0 &&
-          G.recentElements.energy > 0) {
+        G.recentElements.phys > 0 &&
+        G.recentElements.plasma > 0 &&
+        G.recentElements.cryo > 0 &&
+        G.recentElements.energy > 0) {
         G.harmonicCadenceT = (typeof VISCERAL_CONFIG !== 'undefined' && VISCERAL_CONFIG.cadence) ? VISCERAL_CONFIG.cadence.overdriveDuration : 6.0;
         if (typeof shake === 'function') shake(9.0);
         if (typeof addRing === 'function') addRing(e.x, e.y, 20, 160, 0.6, '#ec4899', 5);
@@ -1978,14 +1993,48 @@ function dealDamage(e, amount, type, src, opts) {
     }
   }
 
+  // 27.0 Null-Prism Walker Counter Check & Optic Scramble
+  if (e.isNullPrism && !e.dead) {
+    if (!e.nullCracked && (((!opts || !opts.isPrismBounce) && (type === 'energy' || type === 'tesla')) || (opts && (opts.isDebrisShot || opts.isImpulse)))) {
+      e.nullCracked = true;
+      if (typeof burst === 'function') burst(e.x, e.y, 10, '#22d3ee', 100, 0.35, 2.5, true);
+      if (typeof addText === 'function') addText(e.x, e.y - (e.r || 15) - 20, '⚡ OPTICS SCRAMBLED!', '#22d3ee', 12);
+    } else if (opts && opts.isPrismBounce && !e.nullCracked && !(e.stunT > 0 || e.empT > 0)) {
+      const hCfg = getHarmonicCfg();
+      const blinkPx = hCfg.choir.nullBlinkPx || 50;
+      if (typeof e.d === 'number' && e.d >= 0 && typeof posAt === 'function') {
+        e.d += blinkPx;
+        const bp = posAt(e.d, e.seg || 0, e.pathId || 0);
+        e.seg = bp.seg;
+        e.x = bp.x - Math.sin(bp.ang) * (e.off || 0);
+        e.y = bp.y + Math.cos(bp.ang) * (e.off || 0);
+      } else {
+        e.x += Math.cos(opts.fromAngle || 0) * blinkPx;
+        e.y += Math.sin(opts.fromAngle || 0) * blinkPx;
+      }
+      e.maxShield = Math.max(e.maxShield || 0, 120);
+      e.shield = Math.min(e.maxShield, (e.shield || 0) + 60);
+      if (G && G.harmonic && G.harmonic.motifFreq) G.harmonic.motifFreq.prism = (G.harmonic.motifFreq.prism || 0) + 1;
+      if (typeof burst === 'function') burst(e.x, e.y, 12, '#a855f7', 110, 0.4, 3, true);
+      if (typeof addText === 'function') addText(e.x, e.y - (e.r || 15) - 22, '❖ PRISM NULLIFIED!', '#a855f7', 13);
+      if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('shield');
+      return 0;
+    }
+  }
+
   // 26.0 Geometric Crossfire Pincer Evaluation & Phase-Splitter Counter
   let cfPinRes = null;
-  if (typeof processCrossfirePinning === 'function' && !e.dead && (!opts || (!opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain))) {
+  if (typeof processCrossfirePinning === 'function' && !e.dead && (!opts || (!opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain && !opts.noShrapnel))) {
     cfPinRes = processCrossfirePinning(e, src, a, opts);
     if (cfPinRes) {
       a = cfPinRes.dmg;
       if (cfPinRes.splitTriggered) return 0;
     }
+  }
+
+  // 27.0 Synchronous Harmonic Chord Volley (<= 0.18s cross-archetype strike)
+  if (typeof processSynchronousChord === 'function' && !e.dead && (!opts || (!opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain && !opts.isDebrisShot && !opts.isChordSecondary && !opts.noShrapnel))) {
+    a = processSynchronousChord(e, src, a, opts);
   }
 
   // 20.0 Epigenetic Swarm Adaptive Gene Mutations & Tracking
@@ -2769,7 +2818,7 @@ function killEnemy(e, src) {
   if (G && G.tacticalProfile) {
     G.tacticalProfile.totalKills = (G.tacticalProfile.totalKills || 0) + 1;
     const isChoke = (G.barricades && G.barricades.some(b => Math.hypot(b.x - e.x, b.y - e.y) < 140)) ||
-                    (G.destructibleCrags && G.destructibleCrags.some(c => Math.hypot(c.x - e.x, c.y - e.y) < 140));
+      (G.destructibleCrags && G.destructibleCrags.some(c => Math.hypot(c.x - e.x, c.y - e.y) < 140));
     if (isChoke) G.tacticalProfile.chokepointKills = (G.tacticalProfile.chokepointKills || 0) + 1;
   }
 
@@ -4775,7 +4824,8 @@ function updateVisceralSystems(dt) {
       if (d.y > floor) {
         d.y = floor;
         d.vy = -d.vy * (d.restitution || 0.55);
-        d.vx *= 0.8;
+        d.vx *= 0.72;
+        if (Math.abs(d.vy) < 12) { d.vy = 0; d.vx *= 0.85; }
       }
       if (d.life <= 0) {
         G.debris.splice(i, 1);
@@ -7517,6 +7567,8 @@ function updateBastion20Systems(dt) {
   updateEmergentSystems(dt);
   // 26.0 The Topological Crucible & Living Matter Alchemy Systems
   updateTopologicalSystems(dt);
+  // 27.0 The Resonant Ricochet & Acoustic Topology Systems
+  updateHarmonicSystems(dt);
 }
 
 /* ============================================================
@@ -8871,7 +8923,7 @@ function appendChainStep(chain, step) {
 function segsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
   const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) => (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
   return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
-         (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
+    (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
 }
 
 function classifyEmergentMotif(chain) {
@@ -8939,19 +8991,28 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     em.signatureFreq[motif] = (em.signatureFreq[motif] || 0) + 1;
   }
 
-  // 26.0 Cross-Axiom Masterwork & Symbiotic Ecology Motif Tracking
+  // 26.0 & 27.0 Cross-Axiom Masterwork & Grand Apex Discovery Tracking
   let isCrossAxiomMw = false;
+  let isGrandApexMw = false;
   if (G.topology) {
     const tags25 = ['cryo_infuse', 'steam_vent', 'gravity_slingshot', 'cryo_refract', 'surface_circuit', 'thermobaric_piston', 'kinetic_bowling', 'conduit_ionize', 'cryo_plasma_boom', 'thermal_shock', 'cryo_steam_piston'];
     const tags26 = ['crossfire_pin', 'overkill_relay', 'grid_spillover', 'corpse_detonation', 'ice_tomb', 'voltaic_corpse', 'barricade_nova'];
+    const tags27 = ['prism_bounce', 'tri_pen_resonance', 'debris_barrage', 'crater_echo', 'chord_volley'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
+    const has27 = clean.some(s => tags27.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
       G.topology.motifFreq.corpse = (G.topology.motifFreq.corpse || 0) + 1;
     }
-    if (has25 && has26) {
+    if (G.harmonic && G.harmonic.motifFreq) {
+      if (clean.includes('prism_bounce') || clean.includes('tri_pen_resonance')) G.harmonic.motifFreq.prism = (G.harmonic.motifFreq.prism || 0) + 1;
+      if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
+      if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
+    }
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0);
+    if (eraCount >= 2) {
       const mwSig = clean.join('->');
       const isNewMw = !G.topology.discoveredMasterworks[mwSig];
       if (isNewMw) {
@@ -8965,6 +9026,19 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       } else {
         G.topology.discoveredMasterworks[mwSig]++;
       }
+      if (eraCount === 3 && G.harmonic) {
+        const isNewApex = !G.harmonic.discoveredApex[mwSig];
+        if (isNewApex) {
+          G.harmonic.discoveredApex[mwSig] = 1;
+          G.harmonic.apexMasterworkCount = (G.harmonic.apexMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 50;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 50;
+          bountyGold += 50;
+          isGrandApexMw = true;
+        } else {
+          G.harmonic.discoveredApex[mwSig]++;
+        }
+      }
     }
   }
 
@@ -8972,7 +9046,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
   if (typeof SAVE !== 'undefined') {
     SAVE.emergentDiscoveries = SAVE.emergentDiscoveries || {};
     SAVE.emergentDiscoveries[sig] = (SAVE.emergentDiscoveries[sig] || 0) + 1;
-    if ((isNew || isCrossAxiomMw) && typeof Store !== 'undefined') Store.set('nb_emergentDiscoveries', SAVE.emergentDiscoveries);
+    if ((isNew || isCrossAxiomMw || isGrandApexMw) && typeof Store !== 'undefined') Store.set('nb_emergentDiscoveries', SAVE.emergentDiscoveries);
   }
 
   const px = typeof x === 'number' ? x : (typeof W !== 'undefined' ? W / 2 : 480);
@@ -8980,9 +9054,9 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
   const labelSteps = clean.map(s => s.toUpperCase().replace(/_/g, ' ')).join(' -> ');
 
   em.activeBanner = {
-    text: (isCrossAxiomMw ? '★ CROSS-AXIOM MASTERWORK! ' : (isNew ? '★ NEW EMERGENT DISCOVERY! ' : status === 'STALE' ? 'REPEAT PATTERN (DIMINISHED): ' : '⚡ EMERGENT CHAIN: ')) + clean.length + '-STEP',
+    text: (isGrandApexMw ? '★ GRAND APEX MASTERWORK! ' : (isCrossAxiomMw ? '★ CROSS-AXIOM MASTERWORK! ' : (isNew ? '★ NEW EMERGENT DISCOVERY! ' : status === 'STALE' ? 'REPEAT PATTERN (DIMINISHED): ' : '⚡ EMERGENT CHAIN: '))) + clean.length + '-STEP',
     sub: labelSteps + ' (+' + bountyGold + 'G)',
-    color: (isCrossAxiomMw || isNew) ? '#fde047' : (status === 'STALE' ? '#94a3b8' : '#38bdf8'),
+    color: (isGrandApexMw || isCrossAxiomMw || isNew) ? '#fde047' : (status === 'STALE' ? '#94a3b8' : '#38bdf8'),
     t: 0,
     max: 3.0
   };
@@ -9304,6 +9378,7 @@ function triggerThermobaricImpulse(x, y, src, chainTrace) {
   if (knocked > 0) {
     if (typeof addRing === 'function') addRing(x, y, 8, 95, 0.45, '#fde047', 4);
     if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('shockwave');
+    if (typeof triggerSingularityPenResonance === 'function') triggerSingularityPenResonance(x, y, 90, src, nextChain);
   }
   return knocked;
 }
@@ -9441,7 +9516,7 @@ function updateEmergentSystems(dt) {
     for (const m of G.incomingMortars) {
       if (m.reflected) continue;
       const hitWell = (G.hazards && G.hazards.some(h => h.type === 'singularity' && Math.hypot(h.x - m.x, h.y - m.y) <= (h.r || 65))) ||
-                      (G.anomalies && G.anomalies.some(a => a.type === 'chrono_rift' && Math.hypot(a.x - m.x, a.y - m.y) <= (a.r || 55)));
+        (G.anomalies && G.anomalies.some(a => a.type === 'chrono_rift' && Math.hypot(a.x - m.x, a.y - m.y) <= (a.r || 55)));
       if (hitWell) {
         m.reflected = true;
         const foe = G.enemies.find(e => !e.dead);
@@ -9488,7 +9563,7 @@ function processCrossfirePinning(e, src, dmg, opts) {
 
   let splitTriggered = false;
   let nextDmg = dmg;
-  if (typeof e._lastHitAngle === 'number' && typeof e._lastHitTime === 'number' && (now - e._lastHitTime) <= cfg.windowSec && (!src || src !== e._lastHitSrc)) {
+  if (typeof e._lastHitAngle === 'number' && typeof e._lastHitTime === 'number' && (now - e._lastHitTime) <= cfg.windowSec && (!src || src !== e._lastHitSrc || (opts && opts.isPrismBounce))) {
     let diff = Math.abs((ang - e._lastHitAngle) % (Math.PI * 2));
     if (diff > Math.PI) diff = Math.PI * 2 - diff;
     if (diff >= cfg.minAngleRad && (!e._splitIFrameT || e._splitIFrameT <= 0)) {
@@ -9837,6 +9912,12 @@ function detonateBarricadeNova(bar) {
       }
     }
   }
+  if (typeof triggerSingularityPenResonance === 'function') {
+    triggerSingularityPenResonance(bar.x, bar.y, dmg, null, chain);
+  }
+  if (typeof magnetizeDebrisFromShockwave === 'function') {
+    magnetizeDebrisFromShockwave(bar.x, bar.y, null, chain);
+  }
   if (typeof evaluateEmergentNovelty === 'function') {
     evaluateEmergentNovelty(['barricade_nova', 'kinetic_bowling'], bar.x, bar.y);
   }
@@ -9948,4 +10029,402 @@ function updateTopologicalSystems(dt) {
   decay(topo.crossfireArcs);
   decay(topo.relayPulses);
 }
+
+/* ============================================================
+   27.0 THE RESONANT RICOCHET & ACOUSTIC TOPOLOGY
+   Photon Prism Ricochet, Debris Magnetization, Crater Echo & Synchronous Chords
+   ============================================================ */
+
+function getHarmonicCfg() {
+  return (typeof HARMONIC_RICOCHET_CONFIG !== 'undefined') ? HARMONIC_RICOCHET_CONFIG : {
+    prismBounce: { hitRadius: 28, maxBounces: 3, beamRange: 460, dmgMult: 1.30, critAfterBounce: 2, plasmaSplitSpeedMult: 1.45, plasmaSplitDmgRatio: 0.45 },
+    singularityResonance: { edgeHitWidth: 26, dmgShare: 0.50 },
+    debrisMagnet: { triggerRadius: 100, seekRadius: 165, dmgPerPiece: 45, shieldShredBonus: 0.50, impulse: 14, maxPiecesPerBlast: 6 },
+    craterEcho: { matchRadius: 72, splashRadiusBonus: 0.35, debrisSpawnCount: 3 },
+    chordVolley: { windowSec: 0.18, radius: 80, shieldShatterMult: 0.40, revealDur: 4.0, pullPx: 16 },
+    choir: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, jammerRadius: 95, jammerCdJitter: 0.35, nullBlinkPx: 50, slagVacuumRadius: 140, slagArmorGain: 0.08, slagShieldGain: 45 }
+  };
+}
+
+/**
+ * AXIOM 1A: Directional Photon Prism Optical Ricochet.
+ * Deflects linear beams/rays cleanly along prism.angle up to maxBounces (3),
+ * enabling single-tower behind-the-back Crossfire Pins and Ice-Tomb Refractions.
+ */
+function resolvePrismBounce(startX, startY, angle, len, baseDmg, elemType, src, chainTrace, crit) {
+  if (!G || !G.prisms || G.prisms.length === 0) return 0;
+  const cfg = getHarmonicCfg().prismBounce;
+  const hitR = cfg.hitRadius || 28;
+  const maxB = cfg.maxBounces || 3;
+  const beamRange = cfg.beamRange || 460;
+  const visited = new Set();
+
+  const findNextPrism = (ox, oy, ang, maxLen, minProj) => {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    let best = null, bestProj = Infinity;
+    for (const pr of G.prisms) {
+      if (!pr || visited.has(pr)) continue;
+      const rx = pr.x - ox, ry = pr.y - oy;
+      const proj = rx * dx + ry * dy;
+      if (proj < minProj || proj > maxLen) continue;
+      const perp = Math.abs(rx * dy - ry * dx);
+      if (perp <= hitR && proj < bestProj) {
+        bestProj = proj;
+        best = pr;
+      }
+    }
+    return best;
+  };
+
+  let hitPr = findNextPrism(startX, startY, angle, len, 10);
+  if (!hitPr) return 0;
+
+  let curDmg = baseDmg;
+  let curChain = chainTrace || ['rail'];
+  let totalHits = 0;
+
+  for (let b = 1; b <= maxB && hitPr; b++) {
+    visited.add(hitPr);
+    curDmg *= (cfg.dmgMult || 1.30);
+    curChain = (typeof appendChainStep === 'function') ? appendChainStep(curChain, 'prism_bounce') : [...curChain, 'prism_bounce'];
+
+    const bAng = typeof hitPr.angle === 'number' ? hitPr.angle : 0;
+    const bdx = Math.cos(bAng), bdy = Math.sin(bAng);
+    const nextPr = findNextPrism(hitPr.x, hitPr.y, bAng, beamRange, 18);
+    const segLen = nextPr ? Math.hypot(nextPr.x - hitPr.x, nextPr.y - hitPr.y) : beamRange;
+    const ex = hitPr.x + bdx * segLen, ey = hitPr.y + bdy * segLen;
+    const isCrit = crit || (b >= (cfg.critAfterBounce || 2));
+
+    if (typeof addFx === 'function') addFx('rail', hitPr.x, hitPr.y, ex, ey, 0.34, b >= 2 ? '#fde047' : '#c084fc', 5);
+    if (typeof burst === 'function') burst(hitPr.x, hitPr.y, 10, '#c084fc', 110, 0.35, 2.5, true);
+    if (typeof addText === 'function') addText(hitPr.x, hitPr.y - 22, '◆ RICOCHET x' + b, '#c084fc', 12);
+    if (G.harmonic && G.harmonic.prismBeams) {
+      G.harmonic.prismBeams.push({ x1: hitPr.x, y1: hitPr.y, x2: ex, y2: ey, life: 0.42, bounce: b });
+    }
+    if (G.harmonic) {
+      G.harmonic.prismBounceCount = (G.harmonic.prismBounceCount || 0) + 1;
+      G.harmonic.motifFreq.prism = (G.harmonic.motifFreq.prism || 0) + 1;
+    }
+
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe.dead) continue;
+        const rx = foe.x - hitPr.x, ry = foe.y - hitPr.y;
+        const proj = rx * bdx + ry * bdy;
+        if (proj >= 0 && proj <= segLen && Math.abs(rx * bdy - ry * bdx) <= (foe.r || 12) + 9) {
+          totalHits++;
+          dealDamage(foe, curDmg, elemType || 'energy', src, {
+            crit: isCrit, fromAngle: bAng, isPrismBounce: true, chain: curChain
+          });
+          if (!foe.dead && (foe.stunT > 0 || foe.freezeT > 0) && typeof triggerFrozenCrystalRefraction === 'function') {
+            triggerFrozenCrystalRefraction(foe, curDmg, bAng, src, curChain);
+          }
+        }
+      }
+    }
+
+    // Cross-Axiom Bridge: Bounced beam piercing an Ice-Tomb Prism refracts along the reflected vector!
+    if (G.corpses && typeof triggerFrozenCrystalRefraction === 'function') {
+      for (const cp of G.corpses) {
+        if (!cp || !cp.frozenTomb) continue;
+        const rx = cp.x - hitPr.x, ry = cp.y - hitPr.y;
+        const proj = rx * bdx + ry * bdy;
+        if (proj >= 0 && proj <= segLen && Math.abs(rx * bdy - ry * bdx) <= (cp.r || 14) + 8) {
+          const tombChain = (typeof appendChainStep === 'function') ? appendChainStep(curChain, 'ice_tomb') : [...curChain, 'ice_tomb'];
+          triggerFrozenCrystalRefraction(cp, curDmg, bAng, src, tombChain);
+        }
+      }
+    }
+
+    hitPr = nextPr;
+  }
+
+  if (totalHits > 0 && curChain.length >= 2 && typeof evaluateEmergentNovelty === 'function') {
+    evaluateEmergentNovelty(curChain, startX, startY);
+  }
+  if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('rail');
+  return visited.size;
+}
+
+/**
+ * AXIOM 1B: Singularity Pen Perimeter Resonance.
+ * Explosions detonating inside a 3-Prism Singularity Pen triangle echo across all 3 vertices.
+ */
+function triggerSingularityPenResonance(x, y, baseDmg, src, chainTrace) {
+  if (!G || !G.singularityPens || G.singularityPens.length === 0) return 0;
+  if (chainTrace && chainTrace.includes('tri_pen_resonance')) return 0;
+  const cfg = getHarmonicCfg().singularityResonance;
+  const edgeW = cfg.edgeHitWidth || 26;
+  const rDmg = Math.max(25, Math.round((baseDmg || 100) * (cfg.dmgShare || 0.50)));
+  const nextChain = (typeof appendChainStep === 'function') ? appendChainStep(chainTrace || ['plasma'], 'tri_pen_resonance') : ['plasma', 'tri_pen_resonance'];
+  let hitPens = 0;
+
+  for (const pen of G.singularityPens) {
+    if (!pen || !pen.p1 || !pen.p2 || !pen.p3) continue;
+    if (typeof isPointInTriangle === 'function' && !isPointInTriangle({ x, y }, pen.p1, pen.p2, pen.p3)) continue;
+    hitPens++;
+    const edges = [[pen.p1, pen.p2], [pen.p2, pen.p3], [pen.p3, pen.p1]];
+    const damaged = new Set();
+    for (const [a, b] of edges) {
+      if (typeof addFx === 'function') addFx('rail', a.x, a.y, b.x, b.y, 0.38, '#38bdf8', 4.5);
+      if (G.harmonic && G.harmonic.prismBeams) {
+        G.harmonic.prismBeams.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, life: 0.45, bounce: 2 });
+      }
+      if (G.enemies && typeof distToSeg === 'function') {
+        for (const foe of G.enemies) {
+          if (foe.dead || damaged.has(foe)) continue;
+          if (distToSeg(foe.x, foe.y, a.x, a.y, b.x, b.y) <= edgeW + (foe.r || 12)) {
+            damaged.add(foe);
+            dealDamage(foe, rDmg, 'energy', src, { crit: true, isReaction: true, isNoveltyEvaluated: true, chain: nextChain });
+          }
+        }
+      }
+    }
+    if (typeof addText === 'function') addText(pen.cx, pen.cy - 18, '△ TRI-PEN RESONANCE!', '#38bdf8', 14);
+  }
+  if (hitPens > 0) {
+    if (G.harmonic) {
+      G.harmonic.triPenCount = (G.harmonic.triPenCount || 0) + hitPens;
+      G.harmonic.motifFreq.prism = (G.harmonic.motifFreq.prism || 0) + 1;
+    }
+    if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(nextChain, x, y);
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('fusion');
+  }
+  return hitPens;
+}
+
+/**
+ * AXIOM 2A: Shockwave Debris Magnetization.
+ * Turns idle Overkill Debris near explosions or Chords into high-velocity kinetic projectiles.
+ */
+function magnetizeDebrisFromShockwave(x, y, src, chainTrace) {
+  if (!G || !G.debris || G.debris.length === 0 || !G.enemies || G.enemies.length === 0) return 0;
+  const cfg = getHarmonicCfg().debrisMagnet;
+  const trigR = cfg.triggerRadius || 100;
+  const seekR = cfg.seekRadius || 165;
+  const dmg = cfg.dmgPerPiece || 45;
+  const maxPieces = cfg.maxPiecesPerBlast || 6;
+  const nextChain = (typeof appendChainStep === 'function') ? appendChainStep(chainTrace || ['blast'], 'debris_barrage') : ['blast', 'debris_barrage'];
+  let fired = 0;
+
+  for (let i = G.debris.length - 1; i >= 0 && fired < maxPieces; i--) {
+    const d = G.debris[i];
+    if (!d) continue;
+    if (Math.hypot(d.x - x, d.y - y) > trigR) continue;
+    let target = null, bd = seekR * seekR;
+    for (const foe of G.enemies) {
+      if (foe.dead) continue;
+      const dist2 = (foe.x - d.x) ** 2 + (foe.y - d.y) ** 2;
+      if (dist2 <= bd) { bd = dist2; target = foe; }
+    }
+    if (!target) continue;
+    G.debris.splice(i, 1);
+    fired++;
+    const ang = Math.atan2(target.y - d.y, target.x - d.x);
+    if (target.shield > 0) {
+      target.shield = Math.max(0, target.shield - Math.round(dmg * (cfg.shieldShredBonus || 0.50)));
+    }
+    if (G.harmonic && G.harmonic.debrisStreaks) {
+      G.harmonic.debrisStreaks.push({ x1: d.x, y1: d.y, x2: target.x, y2: target.y, life: 0.30, color: d.color || '#f59e0b' });
+    }
+    if (typeof addFx === 'function') addFx('tracer', d.x, d.y, target.x, target.y, 0.14, '#f59e0b', 2.5);
+    dealDamage(target, dmg, 'phys', src, { isReaction: true, isDebrisShot: true, isImpulse: true, isNoveltyEvaluated: true, fromAngle: ang, chain: nextChain });
+    if (!target.dead && typeof resolveKineticCollision === 'function') {
+      resolveKineticCollision(target, cfg.impulse || 14, src, nextChain);
+    }
+  }
+
+  if (fired > 0) {
+    if (G.harmonic) {
+      G.harmonic.debrisShotCount = (G.harmonic.debrisShotCount || 0) + fired;
+      G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
+    }
+    if (typeof addText === 'function') addText(x, y - 22, '⚙ DEBRIS BARRAGE x' + fired, '#f59e0b', 12);
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('shatter');
+    if (nextChain.length >= 2 && typeof evaluateEmergentNovelty === 'function') {
+      evaluateEmergentNovelty(nextChain, x, y);
+    }
+  }
+  return fired;
+}
+
+/**
+ * AXIOM 2B: Concave Crater & Tectonic Chasm Shaped-Charge Amplification.
+ */
+function amplifyCraterExplosion(x, y, baseRadius) {
+  if (!G) return { radius: baseRadius, amplified: false, chainTag: null };
+  const cfg = getHarmonicCfg().craterEcho;
+  const matchR = cfg.matchRadius || 72;
+  const nearCrater = (G.craters && G.craters.some(c => Math.hypot(c.x - x, c.y - y) <= matchR)) ||
+    (G.tectonicChasms && G.tectonicChasms.some(tc => Math.hypot(tc.x - x, tc.y - y) <= (tc.r || 45) + matchR * 0.5));
+  if (!nearCrater) return { radius: baseRadius, amplified: false, chainTag: null };
+
+  if (typeof spawnOverkillDebris === 'function') {
+    spawnOverkillDebris(x, y, '#fb923c', 10);
+  }
+  if (G.harmonic) {
+    G.harmonic.craterEchoCount = (G.harmonic.craterEchoCount || 0) + 1;
+    G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
+  }
+  if (typeof addText === 'function') addText(x, y - 30, '◈ CRATER SHAPED-CHARGE!', '#fb923c', 13);
+  return {
+    radius: Math.round((baseRadius || 60) * (1 + (cfg.splashRadiusBonus || 0.35))),
+    amplified: true,
+    chainTag: 'crater_echo'
+  };
+}
+
+/**
+ * AXIOM 3: Synchronous Harmonic Chord Volley.
+ * When >= 2 distinct tower archetypes hit the same enemy within 0.18s, strips stealth/burrows,
+ * shatters shields (+40%), and clusters micro-units toward the epicenter.
+ */
+function processSynchronousChord(e, src, dmg, opts) {
+  if (!G || !e || e.dead || !src || typeof src !== 'object' || !src.type) return dmg;
+  const cfg = getHarmonicCfg().chordVolley;
+  const now = typeof G.time === 'number' ? G.time : 0;
+  const arch = src.type;
+
+  if (e._lastChordHit && typeof e._lastChordHit.time === 'number' && e._lastChordHit.arch !== arch && (now - e._lastChordHit.time) <= (cfg.windowSec || 0.18)) {
+    const choirCfg = getHarmonicCfg().choir;
+    const jammer = e.isJammer ? e : (G.enemies ? G.enemies.find(f => !f.dead && f !== e && f.isJammer && Math.hypot(f.x - e.x, f.y - e.y) <= (choirCfg.jammerRadius || 95)) : null);
+    if (jammer) {
+      src.cd = (src.cd || 0) + (choirCfg.jammerCdJitter || 0.35);
+      e._lastChordHit = null;
+      if (G.harmonic && G.harmonic.motifFreq) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
+      if (typeof burst === 'function') burst(jammer.x, jammer.y, 10, '#f43f5e', 95, 0.35, 2.5, true);
+      if (typeof addText === 'function') addText(e.x, e.y - (e.r || 14) - 24, '∿ CHORD JAMMED!', '#f43f5e', 12);
+      if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('emp');
+      return dmg;
+    }
+
+    const chordR = cfg.radius || 80;
+    const pullPx = cfg.pullPx || 16;
+    if (e.shield > 0) {
+      e.shield = Math.max(0, e.shield - Math.round(dmg * (cfg.shieldShatterMult || 0.40)));
+    }
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe.dead) continue;
+        const dFoe = Math.hypot(foe.x - e.x, foe.y - e.y);
+        if (dFoe <= chordR) {
+          foe.revealT = Math.max(foe.revealT || 0, cfg.revealDur || 4.0);
+          foe.burrowed = false;
+          foe.subterranean = false;
+          if (foe !== e && dFoe > 4 && !foe.isAnchor && foe.type !== 'boss' && (foe.mass || 1) < 3.0) {
+            if (typeof foe.d === 'number' && typeof e.d === 'number' && (foe.pathId || 0) === (e.pathId || 0)) {
+              const stepD = Math.min(pullPx, Math.abs(e.d - foe.d));
+              foe.d += (e.d > foe.d ? stepD : -stepD);
+              if (typeof posAt === 'function' && foe.d > 0) {
+                const np = posAt(foe.d, foe.seg || 0, foe.pathId || 0);
+                foe.seg = np.seg;
+                foe.x = np.x - Math.sin(np.ang) * (foe.off || 0);
+                foe.y = np.y + Math.cos(np.ang) * (foe.off || 0);
+              }
+            } else {
+              foe.x += ((e.x - foe.x) / dFoe) * Math.min(pullPx, dFoe);
+              foe.y += ((e.y - foe.y) / dFoe) * Math.min(pullPx, dFoe);
+            }
+          }
+        }
+      }
+    }
+
+    if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [arch], 'chord_volley') : [arch, 'chord_volley'];
+    if (G.harmonic) {
+      G.harmonic.chordCount = (G.harmonic.chordCount || 0) + 1;
+      G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
+      if (G.harmonic.chordRings) {
+        G.harmonic.chordRings.push({ x: e.x, y: e.y, r: 8, maxR: chordR, life: 0.42, maxLife: 0.42 });
+      }
+    }
+    if (typeof burst === 'function') burst(e.x, e.y, 12, '#22d3ee', 110, 0.4, 2.8, true);
+    if (typeof addText === 'function') addText(e.x, e.y - (e.r || 14) - 26, '♪ HARMONIC CHORD!', '#22d3ee', 13);
+    if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('fusion');
+
+    magnetizeDebrisFromShockwave(e.x, e.y, src, opts ? opts.chain : ['chord_volley']);
+    e._lastChordHit = null;
+    return dmg;
+  }
+
+  e._lastChordHit = { arch, time: now, src };
+  return dmg;
+}
+
+/**
+ * The Dissonance Choir AI: Deploys counter-predators if Prism, Chord, or Debris motifs dominate.
+ */
+function analyzeDissonanceChoir(wave) {
+  if (!G || !G.harmonic) return [];
+  const cfg = getHarmonicCfg().choir;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + (G.harmonic.apexMasterworkCount || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.harmonic.choirThreats = [];
+    return [];
+  }
+
+  const freq = G.harmonic.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.prism || 0) >= trig) { picks.push('null_prism_walker'); names.push('NULLIFIER'); }
+  if ((freq.chord || 0) >= trig) { picks.push('resonance_jammer'); names.push('JAMMER'); }
+  if ((freq.debris || 0) >= trig) { picks.push('slag_magnet_juggernaut'); names.push('SLAG-JUGG'); }
+
+  G.harmonic.choirThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+/**
+ * Per-frame updater for 27.0 Resonant Ricochet & Slag-Magnet Juggernaut vacuum.
+ */
+function updateHarmonicSystems(dt) {
+  if (!G || !G.harmonic) return;
+  const h = G.harmonic;
+  const cfg = getHarmonicCfg().choir;
+
+  // Slag-Magnet Juggernauts vacuum idle debris off the path into Slag Armor
+  if (G.enemies && G.enemies.length > 0 && G.debris && G.debris.length > 0) {
+    const vacR = cfg.slagVacuumRadius || 140;
+    const armorGain = cfg.slagArmorGain || 0.08;
+    const shieldGain = cfg.slagShieldGain || 45;
+    for (const e of G.enemies) {
+      if (e.dead || !e.isSlagMagnet) continue;
+      let absorbed = 0;
+      for (let i = G.debris.length - 1; i >= 0 && absorbed < 2; i--) {
+        const d = G.debris[i];
+        if (Math.hypot(d.x - e.x, d.y - e.y) <= vacR) {
+          G.debris.splice(i, 1);
+          absorbed++;
+          e.armor = Math.min(0.85, (e.armor || 0.40) + armorGain);
+          e.maxShield = Math.max(e.maxShield || 0, (e.maxShield || 0) + shieldGain);
+          e.shield = Math.min(e.maxShield, (e.shield || 0) + shieldGain);
+          if (h.debrisStreaks) h.debrisStreaks.push({ x1: d.x, y1: d.y, x2: e.x, y2: e.y, life: 0.35, color: '#f43f5e' });
+        }
+      }
+      if (absorbed > 0 && typeof addText === 'function') {
+        addText(e.x, e.y - (e.r || 20) - 20, '⚙ SLAG ARMOR +' + absorbed, '#f43f5e', 12);
+      }
+    }
+  }
+
+  const decayArr = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decayArr(h.prismBeams);
+  decayArr(h.chordRings);
+  decayArr(h.debrisStreaks);
+}
+
 

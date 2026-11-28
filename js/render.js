@@ -4623,24 +4623,88 @@ function drawTopologicalFieldVfx(c, time) {
         c.beginPath();
         c.arc(e.x, e.y, (e.r || 12) + 5, 0, TAU);
         c.stroke();
+      } else if (e.isNullPrism) {
+        c.strokeStyle = e.nullCracked ? 'rgba(34, 211, 238, 0.65)' : 'rgba(168, 85, 247, 0.95)';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(e.x, e.y, (e.r || 15) + 6, 0, TAU);
+        c.stroke();
+      } else if (e.isJammer) {
+        const jPulse = 0.5 + 0.5 * Math.sin(time * 8 + e.x);
+        c.strokeStyle = 'rgba(244, 63, 94, ' + (0.4 + 0.45 * jPulse) + ')';
+        c.lineWidth = 1.8;
+        c.setLineDash([5, 4]);
+        c.beginPath();
+        c.arc(e.x, e.y, (e.r || 16) + 7 + 3 * jPulse, 0, TAU);
+        c.stroke();
+        c.setLineDash([]);
+      } else if (e.isSlagMagnet) {
+        c.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+        c.lineWidth = 2.4;
+        c.setLineDash([6, 4]);
+        c.beginPath();
+        c.arc(e.x, e.y, (e.r || 20) + 7, 0, TAU);
+        c.stroke();
+        c.setLineDash([]);
       }
+    }
+  }
+
+  // 27.0 Optical Ricochet Beams, Synchronous Chord Rings & Debris Magnet Streaks
+  const h = G.harmonic;
+  if (h) {
+    if (h.prismBeams && h.prismBeams.length > 0) {
+      for (const pb of h.prismBeams) {
+        const alpha = clamp(pb.life / 0.42, 0, 1);
+        c.strokeStyle = pb.bounce >= 2 ? 'rgba(253, 224, 71, ' + alpha + ')' : 'rgba(192, 132, 252, ' + alpha + ')';
+        c.lineWidth = pb.bounce >= 2 ? 3.5 : 2.8;
+        c.beginPath();
+        c.moveTo(pb.x1, pb.y1);
+        c.lineTo(pb.x2, pb.y2);
+        c.stroke();
+      }
+    }
+    if (h.chordRings && h.chordRings.length > 0) {
+      for (const cr of h.chordRings) {
+        const k = 1 - clamp(cr.life / (cr.maxLife || 0.42), 0, 1);
+        c.strokeStyle = 'rgba(34, 211, 238, ' + (1 - k) + ')';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.arc(cr.x, cr.y, cr.r + (cr.maxR - cr.r) * k, 0, TAU);
+        c.stroke();
+      }
+    }
+    if (h.debrisStreaks && h.debrisStreaks.length > 0) {
+      for (const ds of h.debrisStreaks) {
+        c.strokeStyle = ds.color || '#f59e0b';
+        c.globalAlpha = clamp(ds.life / 0.35, 0, 1);
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(ds.x1, ds.y1);
+        c.lineTo(ds.x2, ds.y2);
+        c.stroke();
+      }
+      c.globalAlpha = 1;
     }
   }
   c.restore();
 }
 
 function drawTopologicalHUD(c, time) {
-  if (!G || !G.topology) return;
-  const t = G.topology;
+  if (!G || (!G.topology && !G.harmonic)) return;
+  const t = G.topology || {};
+  const h = G.harmonic || {};
+  const hasH = (h.prismBounceCount || 0) > 0 || (h.chordCount || 0) > 0 || (h.apexMasterworkCount || 0) > 0 || (h.choirThreats && h.choirThreats.length > 0);
   if ((t.crossAxiomCount || 0) === 0 && (!t.ecologyThreats || t.ecologyThreats.length === 0) &&
-      (t.crossfireCount || 0) === 0 && (t.relayCount || 0) === 0) {
+      (t.crossfireCount || 0) === 0 && (t.relayCount || 0) === 0 && !hasH) {
     return;
   }
 
   c.save();
-  const bx = 197, by = 96, bw = 152, bh = 22;
+  const bx = 197, by = 96, bw = hasH ? 196 : 152, bh = 22;
   c.fillStyle = 'rgba(15, 23, 42, 0.82)';
-  c.strokeStyle = (t.ecologyThreats && t.ecologyThreats.length > 0) ? 'rgba(192, 132, 252, 0.7)' : 'rgba(251, 191, 36, 0.65)';
+  c.strokeStyle = (h.choirThreats && h.choirThreats.length > 0) ? 'rgba(244, 63, 94, 0.75)' :
+                  ((t.ecologyThreats && t.ecologyThreats.length > 0) ? 'rgba(192, 132, 252, 0.7)' : 'rgba(251, 191, 36, 0.65)');
   c.lineWidth = 1.5;
   rr(c, bx, by, bw, bh, 5);
   c.fill();
@@ -4648,13 +4712,19 @@ function drawTopologicalHUD(c, time) {
 
   c.font = '700 9.5px ' + FONT;
   c.textAlign = 'left';
-  c.fillStyle = '#fbbf24';
-  c.fillText('X-AX: ' + (t.crossAxiomCount || 0), bx + 7, by + 14.5);
+  c.fillStyle = (h.apexMasterworkCount || 0) > 0 ? '#a855f7' : '#fbbf24';
+  c.fillText((h.apexMasterworkCount || 0) > 0 ? 'APX:' + h.apexMasterworkCount + ' X:' + (t.crossAxiomCount || 0) : 'X-AX: ' + (t.crossAxiomCount || 0), bx + 7, by + 14.5);
 
   c.textAlign = 'right';
-  if (t.ecologyThreats && t.ecologyThreats.length > 0) {
+  if (h.choirThreats && h.choirThreats.length > 0) {
+    c.fillStyle = '#f43f5e';
+    c.fillText('CHOR: ' + h.choirThreats[0], bx + bw - 7, by + 14.5);
+  } else if (t.ecologyThreats && t.ecologyThreats.length > 0) {
     c.fillStyle = '#c084fc';
     c.fillText('ECO: ' + t.ecologyThreats[0], bx + bw - 7, by + 14.5);
+  } else if (hasH) {
+    c.fillStyle = '#22d3ee';
+    c.fillText('PRSM:' + (h.prismBounceCount || 0) + ' CHRD:' + (h.chordCount || 0), bx + bw - 7, by + 14.5);
   } else {
     c.fillStyle = '#22d3ee';
     c.fillText('PIN:' + (t.crossfireCount || 0) + ' RLY:' + (t.relayCount || 0), bx + bw - 7, by + 14.5);

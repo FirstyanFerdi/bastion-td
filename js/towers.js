@@ -829,6 +829,14 @@ function explode(p) {
     }
     return;
   }
+  // 27.0 Acoustic Crater Shaped-Charge Amplification
+  if (typeof amplifyCraterExplosion === 'function') {
+    const amp = amplifyCraterExplosion(p.x, p.y, p.splash);
+    if (amp && amp.amplified) {
+      p.splash = amp.radius;
+      if (amp.chainTag && typeof appendChainStep === 'function') p.chain = appendChainStep(p.chain || ['plasma'], amp.chainTag);
+    }
+  }
   addFx('blast', p.x, p.y, p.x, p.y, 0.35, p.cryoInfused ? '#38bdf8' : (p.slingshot ? '#a855f7' : '#fb923c'), 1).r1 = p.splash;
   addRing(p.x, p.y, 6, p.splash, 0.4, p.cryoInfused ? '#67e8f9' : '#fdba74', 3);
   burst(p.x, p.y, 22, p.cryoInfused ? '#38bdf8' : '#fb923c', 190, 0.6, 4, true);
@@ -901,6 +909,13 @@ function explode(p) {
   // 26.0 Corpse Matter Alchemy: Plasma Detonation & Shrapnel Chain
   if (typeof transmuteCorpseMatter === 'function') {
     transmuteCorpseMatter(p.x, p.y, 'plasma', p.dmg, p.src, p.chain, Math.max(85, p.splash || 85));
+  }
+  // 27.0 Singularity Pen Perimeter Resonance & Debris Magnetization
+  if (typeof triggerSingularityPenResonance === 'function') {
+    triggerSingularityPenResonance(p.x, p.y, p.dmg, p.src, p.chain);
+  }
+  if (typeof magnetizeDebrisFromShockwave === 'function') {
+    magnetizeDebrisFromShockwave(p.x, p.y, p.src, p.chain);
   }
 }
 function cryoPulse(t, st, rangePx, effRate) {
@@ -1118,6 +1133,10 @@ function fireRail(t, st, e) {
         triggerFrozenCrystalRefraction(cp, dmg, a, t, tombChain);
       }
     }
+  }
+  // 27.0 Photon Prism Directional Optical Ricochet (Opsi A: Railgun up to 3 bounces)
+  if (typeof resolvePrismBounce === 'function') {
+    resolvePrismBounce(mx, my, a, len, dmg, rActor.ionized ? 'energy' : 'phys', t, rActor.chain, crit);
   }
   const isBeam = t.branch === 'A';
   const f = addFx('rail', mx, my, mx + dx * len, my + dy * len, isBeam ? 0.4 : 0.3, crit ? '#fde047' : '#fb7185', crit ? 8 : (isBeam ? 9 : 6));

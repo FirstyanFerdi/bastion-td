@@ -407,6 +407,12 @@ function onWaveClear() {
       G.topology.motifFreq[k] = Math.floor(G.topology.motifFreq[k] * 0.5);
     }
   }
+  // 27.0 Dissonance Choir Motif Frequency Gentle Decay
+  if (G && G.harmonic && G.harmonic.motifFreq) {
+    for (const k in G.harmonic.motifFreq) {
+      G.harmonic.motifFreq[k] = Math.floor(G.harmonic.motifFreq[k] * 0.5);
+    }
+  }
 
   if (n >= WIN_WAVE && !G.endless) { endGame(true); return; }
   G.state = 'prep'; G.prepT = 20; G.uiDirty = true;
@@ -638,6 +644,39 @@ function update(dt) {
         const edist = Math.hypot(e.x - p.x, e.y - p.y);
         if (edist <= 110 && edist > 8) {
           e.d = Math.max(0, e.d - 45 * dt);
+        }
+      }
+    }
+    // 27.0 Opsi A: Plasma Orb passing a Photon Prism accelerates & splits 1 angled fragment
+    if (!p._prismCoupled && p.type !== 'singularity_orb' && !p.isPrismFragment && G.prisms && G.prisms.length > 0 && typeof distToSeg === 'function') {
+      const segX2 = (d <= step) ? p.tx : (p.x + dx / d * step);
+      const segY2 = (d <= step) ? p.ty : (p.y + dy / d * step);
+      const hCfg = (typeof HARMONIC_RICOCHET_CONFIG !== 'undefined') ? HARMONIC_RICOCHET_CONFIG.prismBounce : { hitRadius: 28, plasmaSplitSpeedMult: 1.45, plasmaSplitDmgRatio: 0.45 };
+      for (const pr of G.prisms) {
+        if (distToSeg(pr.x, pr.y, p.x, p.y, segX2, segY2) <= (hCfg.hitRadius || 28)) {
+          p._prismCoupled = true;
+          p.speedMult = (p.speedMult || 1.0) * (hCfg.plasmaSplitSpeedMult || 1.45);
+          if (typeof appendChainStep === 'function') p.chain = appendChainStep(p.chain || ['plasma'], 'prism_bounce');
+          const fAng = typeof pr.angle === 'number' ? pr.angle : 0;
+          G.proj.push({
+            x: pr.x, y: pr.y,
+            tx: pr.x + Math.cos(fAng) * 140, ty: pr.y + Math.sin(fAng) * 140,
+            dmg: Math.round(p.dmg * (hCfg.plasmaSplitDmgRatio || 0.45)),
+            splash: (p.splash || 55) * 0.72,
+            shred: p.shred, src: p.src, trail: 0,
+            branch: p.branch, acidAmp: p.acidAmp, catalyst: p.catalyst,
+            cryoInfused: p.cryoInfused, slingshot: p.slingshot,
+            isPrismFragment: true, _prismCoupled: true,
+            speedMult: p.speedMult,
+            chain: p.chain ? p.chain.slice() : ['plasma', 'prism_bounce']
+          });
+          if (G.harmonic) {
+            G.harmonic.prismBounceCount = (G.harmonic.prismBounceCount || 0) + 1;
+            G.harmonic.motifFreq.prism = (G.harmonic.motifFreq.prism || 0) + 1;
+          }
+          if (typeof burst === 'function') burst(pr.x, pr.y, 10, '#c084fc', 95, 0.35, 2.5, true);
+          if (typeof addText === 'function') addText(pr.x, pr.y - 18, '◆ PLASMA PRISM SPLIT!', '#c084fc', 12);
+          break;
         }
       }
     }

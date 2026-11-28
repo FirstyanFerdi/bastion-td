@@ -2958,6 +2958,42 @@ Melanjutkan prinsip aturan dasar yang bersih namun menghasilkan interaksi emerge
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=87312 steps=41447`)**
 - **Seluruh 37 Unit Test Suites di repositori (`tests/test_*.js`): 100% LULUS (`ALL 37 TEST SUITES + AUDIT + SMOKE PASSED!`).**
 
+---
+
+## 48. Bastion TD 27.0: The Resonant Ricochet & Acoustic Topology
+
+Melanjutkan tradisi arsitektur aturan dasar yang rapi tanpa menambah elemen topbar (tetap tepat `23` `.cbtn`), **Bastion TD 27.0** menyambungkan mekanik fisik yang sebelumnya terpisah (`G.prisms`, `G.singularityPens`, `G.debris`, `G.craters`, `G.tectonicChasms`) menjadi mesin kombo lintas-era `25.0 × 26.0 × 27.0`:
+
+### 48.1 Arsitektur Tiga Aksioma & Grand Apex Masterwork
+1. **Aksioma 1 — Pantulan Optik & Resonansi Prisma (`resolvePrismBounce`, `triggerSingularityPenResonance` di [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), konfigurasi `HARMONIC_RICOCHET_CONFIG` di [js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js)):**
+   - **Opsi A Photon Prism Ricochet (`maxBounces = 3`):** Tembakan `fireRail` yang melintas dalam radius `28px` dari `Photon Prism` membelok tepat mengikuti sudut panah `prism.angle` (`1.30x` damage per pantulan, *crit* otomatis mulai pantulan ke-2), menembus *Ice-Tomb* (`26.0`) menjadi *Crystal Refraction* (`25.0`), sekaligus memungkinkan **Self-Crossfire Billiard** dari satu menara yang sama saat sinar memantul dari belakang musuh (`>= 120°`).
+   - **Opsi A Plasma Prism Split:** Bola `Plasma` di [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js) yang menembus Prisma memperoleh percepatan (`1.45x`) serta memecah 1 pecahan Plasma bermuatan ke arah `prism.angle`.
+   - **Singularity Pen Perimeter Resonance:** Ledakan di dalam segitiga `G.singularityPens` memantulkan pulsa energi ke ketiga sisi perimeter segitiga pembatas.
+
+2. **Aksioma 2 — Daur Ulang Puing & Kawah Akustik (`magnetizeDebrisFromShockwave`, `amplifyCraterExplosion` di [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), kait ledakan di [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Shockwave Debris Magnetization:** Ledakan `explode`, `detonateBarricadeNova`, serta *Harmonic Chord* menyedot serpihan logam `G.debris` dalam radius `100px` (maksimal `6` keping per gelombang kejut) dan menembakkannya ke musuh sekitar (`45` *phys damage*, pengikisan perisai, dan dorongan *Kinetic Bowling* mini) dengan pengaman `isNoveltyEvaluated: true` agar 1 ledakan tidak menggandakan hadiah novelty per kepingan.
+   - **Crater Shaped-Charge:** Ledakan di atas kawah `G.craters` atau celah tektonik memperbesar radius ledakan (`+35%`) dan melempar serpihan baru.
+
+3. **Aksioma 3 — Harmoni Irama Serangan (`processSynchronousChord` di [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js)):**
+   - Pukulan `>= 2` arketipe menara berbeda pada satu target dalam jendela waktu `<= 0.18s` melepaskan **Harmonic Chord Ring** (`radius 80px`): menyingkap stealth & menghentikan penggalian *Sapper*, meretakkan `+40%` perisai tambahan, serta menarik unit mikro mendekati pusat benturan.
+   - **Grand Apex Masterwork (`evaluateEmergentNovelty`):** Rantai kombinasi 3 era (`25.0 + 26.0 + 27.0`) membuka gelar **Grand Apex Masterwork** (`+50 Gold` ekstra di luar bonus perdana Cross-Axiom `+35 Gold` & `+1 Core`).
+
+4. **Faksi Counter Adaptif — *The Dissonance Choir* (`analyzeDissonanceChoir` & `updateHarmonicSystems` di [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **`null_prism_walker`:** Meniadakan damage tembakan pantulan Prisma (`isPrismBounce`) dengan *phase-blink* maju `+50px` + perisai, hingga optiknya dikacaukan oleh serangan energi langsung (`!isPrismBounce`) atau hentakan puing.
+   - **`resonance_jammer`:** Menyerap aktivasi *Synchronous Chord* dalam radius `95px` dan memberi jeda cooldown `+0.35s` kepada penyerang.
+   - **`slag_magnet_juggernaut`:** Menyedot tumpukan `G.debris` di radius `140px` menjadi zirah dan perisai tambahan jika tidak diledakkan terlebih dahulu.
+
+5. **Visualisasi Kanvas Diegetik & Anti-UI Bloat ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Jejak sinar ricochet emas/violet, gelombang sonik *Chord Ring*, lintasan tarikan debris magnetik, cincin aura unik 3 unit *Dissonance Choir*, serta pembaruan pill kanvas kompak `drawTopologicalHUD` tanpa menambah tombol topbar.
+
+### 48.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_harmonic_ricochet.js`: **LULUS (7/7 Skenario Aksioma 27.0, Opsi A Plasma Prism Split, Triple-Era Grand Apex Masterwork `25.0 × 26.0 × 27.0`, Dissonance Choir, & Anti-UI Bloat — tepat 23 `.cbtn`)**
+- `node tests/test_apex_ascendant.js` (15× stress run) & `node tests/test_visceral_resonance.js`: **LULUS (100% stabil)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (64 SFX calls / 65 cases, 60 HTML element IDs)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=204126 steps=31184`)**
+- **Seluruh 38 Unit Test Suites di repositori (`tests/test_*.js`): 100% LULUS (`ALL 38 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
 
 
 

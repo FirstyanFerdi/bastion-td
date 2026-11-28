@@ -951,7 +951,11 @@ const ED = {
   // 26.0 The Topological Crucible: Symbiotic Predator Ecology Units
   corpse_scavenger: { name: 'Necro-Scavenger Swarmer', hp: 290, speed: 95, r: 13, armor: 0.15, reward: 26, leak: 2, isScavenger: true, mass: 0.9 },
   phase_splitter: { name: 'Phase-Splitter Twin', hp: 410, speed: 68, r: 15, armor: 0.25, reward: 34, leak: 2, isSplitter: true, mass: 1.5 },
-  martyr_dampener: { name: 'Martyr Overkill Buffer', hp: 140, speed: 86, r: 12, armor: 0.10, reward: 24, leak: 1, isMartyr: true, mass: 0.8 }
+  martyr_dampener: { name: 'Martyr Overkill Buffer', hp: 140, speed: 86, r: 12, armor: 0.10, reward: 24, leak: 1, isMartyr: true, mass: 0.8 },
+  // 27.0 The Resonant Ricochet & Acoustic Topology: Dissonance Choir Counter-Units
+  null_prism_walker: { name: 'Null-Prism Refraction Walker', hp: 440, speed: 66, r: 15, armor: 0.30, reward: 40, leak: 2, isNullPrism: true, mass: 1.6 },
+  resonance_jammer: { name: 'Harmonic Resonance Jammer', hp: 510, speed: 58, r: 16, armor: 0.25, reward: 46, leak: 2, isJammer: true, mass: 2.0 },
+  slag_magnet_juggernaut: { name: 'Slag-Magnet Juggernaut', hp: 920, speed: 40, r: 20, armor: 0.40, reward: 64, leak: 3, isSlagMagnet: true, mass: 4.5 }
 };
 const hpScale = n => 1 + 0.22 * (n - 1) + 0.015 * (n - 1) * (n - 1);
 const WIN_WAVE = 20;
@@ -1077,6 +1081,14 @@ function buildSpawns(n) {
     const ecoList = analyzeSymbioticEcology(n);
     for (let eIdx = 0; eIdx < ecoList.length; eIdx++) {
       add(4.0 + eIdx * 2.8, ecoList[eIdx]);
+    }
+  }
+
+  // 27.0 The Dissonance Choir: Counter-Spawns for Prism, Chord & Debris Dominance
+  if (typeof analyzeDissonanceChoir === 'function') {
+    const choirList = analyzeDissonanceChoir(n);
+    for (let cIdx = 0; cIdx < choirList.length; cIdx++) {
+      add(4.8 + cIdx * 2.7, choirList[cIdx]);
     }
   }
 
@@ -3366,7 +3378,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     anchor_behemoth: 5.0,
     corpse_scavenger: 0.9,
     phase_splitter: 1.5,
-    martyr_dampener: 0.8
+    martyr_dampener: 0.8,
+    null_prism_walker: 1.6,
+    resonance_jammer: 2.0,
+    slag_magnet_juggernaut: 4.5
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3427,6 +3442,59 @@ const TOPOLOGICAL_ALCHEMY_CONFIG = {
     triggerCount: 2
   }
 };
+
+/* ============================================================
+   BASTION TD 27.0: THE RESONANT RICOCHET & ACOUSTIC TOPOLOGY
+   Photon Prism Ricochet, Debris Magnetization, Crater Echo & Synchronous Chords
+   ============================================================ */
+const HARMONIC_RICOCHET_CONFIG = {
+  prismBounce: {
+    hitRadius: 28,
+    maxBounces: 3,
+    beamRange: 460,
+    dmgMult: 1.30,
+    critAfterBounce: 2,
+    plasmaSplitSpeedMult: 1.45,
+    plasmaSplitDmgRatio: 0.45
+  },
+  singularityResonance: {
+    edgeHitWidth: 26,
+    dmgShare: 0.50
+  },
+  debrisMagnet: {
+    triggerRadius: 100,
+    seekRadius: 165,
+    dmgPerPiece: 45,
+    shieldShredBonus: 0.50,
+    impulse: 14,
+    maxPiecesPerBlast: 6
+  },
+  craterEcho: {
+    matchRadius: 72,
+    splashRadiusBonus: 0.35,
+    debrisSpawnCount: 3
+  },
+  chordVolley: {
+    windowSec: 0.18,
+    radius: 80,
+    shieldShatterMult: 0.40,
+    revealDur: 4.0,
+    pullPx: 16
+  },
+  choir: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    jammerRadius: 95,
+    jammerCdJitter: 0.35,
+    nullBlinkPx: 50,
+    slagVacuumRadius: 140,
+    slagArmorGain: 0.08,
+    slagShieldGain: 45
+  }
+};
+
 
 
 

@@ -726,5 +726,7 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   EMERGENT_CRUCIBLE_CONFIG, appendChainStep, evaluateEmergentNovelty, analyzeMirrorArchitectThreats, applyMediumCoupling, triggerFrozenCrystalRefraction, propagateSurfaceCircuit, triggerThermobaricImpulse, resolveKineticCollision, processTowerRadiantExhaust, updateEmergentSystems, getUnitMass,
   // 26.0 The Topological Crucible & Living Matter Alchemy Exports
   TOPOLOGICAL_ALCHEMY_CONFIG, processCrossfirePinning, triggerOverkillSignalRelay, processGridSpillover, transmuteCorpseMatter, chargeBarricadeCapacitor, detonateBarricadeNova, analyzeSymbioticEcology, updateTopologicalSystems,
+  // 27.0 The Resonant Ricochet & Acoustic Topology Exports
+  HARMONIC_RICOCHET_CONFIG, resolvePrismBounce, triggerSingularityPenResonance, magnetizeDebrisFromShockwave, amplifyCraterExplosion, processSynchronousChord, analyzeDissonanceChoir, updateHarmonicSystems,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought
 };

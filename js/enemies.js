@@ -75,6 +75,11 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     isSplitter: !!(d && d.isSplitter) || type === 'phase_splitter',
     isMartyr: !!(d && d.isMartyr) || type === 'martyr_dampener',
     hasSplit: false,
+    // 27.0 The Resonant Ricochet & Acoustic Topology: Dissonance Choir Properties
+    isNullPrism: !!(d && d.isNullPrism) || type === 'null_prism_walker',
+    isJammer: !!(d && d.isJammer) || type === 'resonance_jammer',
+    isSlagMagnet: !!(d && d.isSlagMagnet) || type === 'slag_magnet_juggernaut',
+    nullCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
