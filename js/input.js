@@ -16,6 +16,8 @@ function togglePause() {
 function toggleMute() { Sfx.init(); Sfx.setMuted(!Sfx.muted); if (!Sfx.muted) Sfx.play('click'); }
 function begin() {
   Sfx.init(); Sfx.resume && Sfx.resume();
+  window.__lpReturnAfterWorkshop = false;
+  if (typeof hideLandingPage === 'function') hideLandingPage();
   newGame(true); showOverlay(null); wcWave = -1;
   if (typeof setActionTab === 'function') setActionTab('facilities', false);
 }

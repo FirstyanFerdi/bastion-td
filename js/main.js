@@ -14,6 +14,7 @@ function frame(ts) {
       for (let i = 0; i < steps && (G.state === 'prep' || G.state === 'active'); i++) update(h);
     }
   } else if (G.state === 'menu') { G.anim += dt; }
+  if (typeof drawLandingBackdrop === 'function') drawLandingBackdrop(dt);
   render();
   refreshUI();
 }
@@ -29,6 +30,108 @@ function init() {
   ['scout', 'swarm', 'brute', 'healer', 'stealth', 'carrier', 'breacher', 'boss'].forEach(k => enemyIcons[k] = enemyIcon(k));
   newGame(false); G.state = 'menu';
   showOverlay('menu');
+  if (typeof renderLandingPage === 'function') {
+    renderLandingPage('all');
+    if (typeof SAVE !== 'undefined' && SAVE.skipLanding && typeof hideLandingPage === 'function') {
+      hideLandingPage();
+    }
+  }
+  const lpEl = $('landingPage');
+  if (lpEl && typeof lpEl.addEventListener === 'function') {
+    const updateLpScrollProgress = () => {
+      const bar = lpEl.querySelector ? lpEl.querySelector('[data-lp-progress]') : null;
+      if (!bar || !bar.style) return;
+      const maxScroll = Math.max(1, (lpEl.scrollHeight || 0) - (lpEl.clientHeight || 0));
+      const pct = Math.min(100, Math.max(0, ((lpEl.scrollTop || 0) / maxScroll) * 100));
+      bar.style.width = pct.toFixed(1) + '%';
+    };
+    lpEl.addEventListener('scroll', updateLpScrollProgress);
+    lpEl.addEventListener('click', ev => {
+      const demoBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lp-demo]') : null;
+      if (demoBtn && demoBtn.dataset) {
+        const prevY = lpEl.scrollTop || 0;
+        if (typeof renderLandingPage === 'function') renderLandingPage('demo_' + demoBtn.dataset.lpDemo);
+        lpEl.scrollTop = prevY;
+        updateLpScrollProgress();
+        Sfx.play('click');
+        return;
+      }
+      const watchBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lp-watch]') : null;
+      if (watchBtn && watchBtn.dataset) {
+        if (typeof renderLandingPage === 'function') renderLandingPage('demo_' + watchBtn.dataset.lpWatch);
+        if (typeof lpEl.scrollTo === 'function') lpEl.scrollTo({ top: 0, behavior: 'smooth' });
+        else lpEl.scrollTop = 0;
+        updateLpScrollProgress();
+        Sfx.play('click');
+        return;
+      }
+      const scrollBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lp-scroll]') : null;
+      if (scrollBtn && scrollBtn.dataset) {
+        const targetSec = scrollBtn.dataset.lpScroll;
+        if (targetSec === 'top') {
+          if (typeof lpEl.scrollTo === 'function') lpEl.scrollTo({ top: 0, behavior: 'smooth' });
+          else lpEl.scrollTop = 0;
+        } else if (typeof lpEl.querySelector === 'function') {
+          const el = lpEl.querySelector('[data-lp-sec="' + targetSec + '"]');
+          if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        Sfx.play('click');
+        return;
+      }
+      const actFilterBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lp-act]') : null;
+      if (actFilterBtn && actFilterBtn.dataset) {
+        const prevY = lpEl.scrollTop || 0;
+        if (typeof renderLandingPage === 'function') renderLandingPage(actFilterBtn.dataset.lpAct);
+        lpEl.scrollTop = prevY;
+        updateLpScrollProgress();
+        Sfx.play('click');
+        return;
+      }
+      const actBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lp]') : null;
+      if (!actBtn || !actBtn.dataset) return;
+      const act = actBtn.dataset.lp;
+      if (act === 'enter_deck') {
+        window.__lpReturnAfterWorkshop = false;
+        if (typeof hideLandingPage === 'function') hideLandingPage();
+        if (G) G.state = 'menu';
+        showOverlay('menu');
+        Sfx.play('click');
+      } else if (act === 'quick_deploy') {
+        window.__lpReturnAfterWorkshop = false;
+        begin();
+      } else if (act === 'open_workshop') {
+        window.__lpReturnAfterWorkshop = true;
+        if (typeof hideLandingPage === 'function') hideLandingPage();
+        showOverlay('workshop');
+        Sfx.play('click');
+      } else if (act === 'toggle_mute') {
+        const prevY = lpEl.scrollTop || 0;
+        toggleMute();
+        if (typeof renderLandingPage === 'function') renderLandingPage();
+        lpEl.scrollTop = prevY;
+        updateLpScrollProgress();
+      } else if (act === 'deploy_sector') {
+        const sid = actBtn.dataset.sec;
+        if (sid && typeof isSectorUnlocked === 'function' && !isSectorUnlocked(sid)) {
+          Sfx.play('error');
+          return;
+        }
+        if (sid && typeof setSector === 'function') setSector(sid);
+        window.__lpReturnAfterWorkshop = false;
+        begin();
+      } else if (act === 'toggle_skip') {
+        const prevY = lpEl.scrollTop || 0;
+        if (typeof SAVE !== 'undefined') {
+          SAVE.skipLanding = !SAVE.skipLanding;
+          if (typeof Store !== 'undefined') Store.set('nb_skipLanding', SAVE.skipLanding);
+        }
+        if (typeof renderLandingPage === 'function') renderLandingPage();
+        lpEl.scrollTop = prevY;
+        updateLpScrollProgress();
+        Sfx.play('click');
+      }
+    });
+  }
   fit(); window.addEventListener('resize', fit);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -489,9 +592,18 @@ function init() {
     }
     if (a === 'start' || a === 'again') { begin(); Sfx.play('click'); }
     else if (a === 'endless') { showOverlay(null); G.endless = true; G.state = 'prep'; G.prepT = 15; G.uiDirty = true; wcWave = -1; Sfx.play('click'); }
-    else if (a === 'to_menu') { if (G) G.state = 'menu'; showOverlay('menu'); Sfx.play('click'); }
+    else if (a === 'to_menu') { window.__lpReturnAfterWorkshop = false; if (G) G.state = 'menu'; showOverlay('menu'); Sfx.play('click'); }
+    else if (a === 'to_landing') { window.__lpReturnAfterWorkshop = false; if (G) G.state = 'menu'; if (typeof showLandingPage === 'function') showLandingPage(); Sfx.play('click'); }
     else if (a === 'open_workshop') { showOverlay('workshop'); Sfx.play('click'); }
-    else if (a === 'close_workshop') { showOverlay(G && G.state === 'menu' ? 'menu' : null); Sfx.play('click'); }
+    else if (a === 'close_workshop') {
+      if (window.__lpReturnAfterWorkshop) {
+        window.__lpReturnAfterWorkshop = false;
+        if (typeof showLandingPage === 'function') showLandingPage();
+      } else {
+        showOverlay(G && G.state === 'menu' ? 'menu' : null);
+      }
+      Sfx.play('click');
+    }
     else if (a === 'accept_protocol') {
       if (b.dataset.protocol && typeof applyCursedProtocol === 'function') {
         applyCursedProtocol(b.dataset.protocol);
@@ -728,5 +840,7 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   TOPOLOGICAL_ALCHEMY_CONFIG, processCrossfirePinning, triggerOverkillSignalRelay, processGridSpillover, transmuteCorpseMatter, chargeBarricadeCapacitor, detonateBarricadeNova, analyzeSymbioticEcology, updateTopologicalSystems,
   // 27.0 The Resonant Ricochet & Acoustic Topology Exports
   HARMONIC_RICOCHET_CONFIG, resolvePrismBounce, triggerSingularityPenResonance, magnetizeDebrisFromShockwave, amplifyCraterExplosion, processSynchronousChord, analyzeDissonanceChoir, updateHarmonicSystems,
+  // Landing Page Portal Exports
+  isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought
 };

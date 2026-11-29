@@ -1353,31 +1353,31 @@ function showOverlay(kind) {
     const sigMonster = (curSecObj && curSecObj.uniqueMonster && typeof ED !== 'undefined' && ED[curSecObj.uniqueMonster]) ? ED[curSecObj.uniqueMonster] : null;
     const dossierHtml = curSecObj ?
       '<div class="sec-dossier" style="border-left-color:' + curSecObj.color + '">' +
-        '<div class="sec-dossier-top">' +
-          '<div style="display:flex;align-items:center;gap:6px">' +
-            '<span class="sec-badge" style="background:' + curSecObj.color + '22;color:' + curSecObj.color + ';border:1px solid ' + curSecObj.color + '">SECTOR ' + curSecObj.num + '</span>' +
-            '<b style="color:#f8fafc;font-size:11.5px">' + curSecObj.name + '</b>' +
-            '<span style="color:#94a3b8;font-size:9.5px">(' + curSecObj.subtitle + ')</span>' +
-          '</div>' +
-          '<div style="color:' + curSecObj.color + ';font-size:10px;font-weight:700">' + curSecObj.topology + '</div>' +
-        '</div>' +
-        '<div class="sec-dossier-grid">' +
-          '<canvas id="secMiniCanvas" width="160" height="96" style="background:' + curSecObj.bg + ';border:1px solid #1e293b;border-radius:3px"></canvas>' +
-          '<div class="sec-intel">' +
-            '<div><span class="sec-k">BIOME:</span> <span class="sec-v">' + curSecObj.biome + '</span></div>' +
-            '<div><span class="sec-k">HAZARD:</span> <span class="sec-v">' + curSecObj.hazardDesc + '</span></div>' +
-            '<div><span class="sec-k">CLIMATE:</span> <span class="sec-v" style="color:#fde047">' + curSecObj.climateDesc + '</span></div>' +
-            (sigMonster ? '<div><span class="sec-k">UNIQUE FOE:</span> <span class="sec-v" style="color:' + (sigMonster.color || curSecObj.color) + '"><b>' + sigMonster.name + '</b> — ' + (sigMonster.traitDesc || '') + '</span></div>' : '') +
-            '<div class="sec-star-wrap">' +
-              starsDetailed.map(st =>
-                '<div class="sec-star-item' + (st.done ? ' done' : '') + '">' +
-                  '<span>' + (st.done ? '★' : '☆') + ' ' + st.title + '</span>' +
-                  '<b style="color:' + (st.done ? '#34d399' : '#38bdf8') + '">' + (st.done ? 'DONE' : st.reward) + '</b>' +
-                '</div>'
-              ).join('') +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+      '<div class="sec-dossier-top">' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
+      '<span class="sec-badge" style="background:' + curSecObj.color + '22;color:' + curSecObj.color + ';border:1px solid ' + curSecObj.color + '">SECTOR ' + curSecObj.num + '</span>' +
+      '<b style="color:#f8fafc;font-size:11.5px">' + curSecObj.name + '</b>' +
+      '<span style="color:#94a3b8;font-size:9.5px">(' + curSecObj.subtitle + ')</span>' +
+      '</div>' +
+      '<div style="color:' + curSecObj.color + ';font-size:10px;font-weight:700">' + curSecObj.topology + '</div>' +
+      '</div>' +
+      '<div class="sec-dossier-grid">' +
+      '<canvas id="secMiniCanvas" width="160" height="96" style="background:' + curSecObj.bg + ';border:1px solid #1e293b;border-radius:3px"></canvas>' +
+      '<div class="sec-intel">' +
+      '<div><span class="sec-k">BIOME:</span> <span class="sec-v">' + curSecObj.biome + '</span></div>' +
+      '<div><span class="sec-k">HAZARD:</span> <span class="sec-v">' + curSecObj.hazardDesc + '</span></div>' +
+      '<div><span class="sec-k">CLIMATE:</span> <span class="sec-v" style="color:#fde047">' + curSecObj.climateDesc + '</span></div>' +
+      (sigMonster ? '<div><span class="sec-k">UNIQUE FOE:</span> <span class="sec-v" style="color:' + (sigMonster.color || curSecObj.color) + '"><b>' + sigMonster.name + '</b> — ' + (sigMonster.traitDesc || '') + '</span></div>' : '') +
+      '<div class="sec-star-wrap">' +
+      starsDetailed.map(st =>
+        '<div class="sec-star-item' + (st.done ? ' done' : '') + '">' +
+        '<span>' + (st.done ? '★' : '☆') + ' ' + st.title + '</span>' +
+        '<b style="color:' + (st.done ? '#34d399' : '#38bdf8') + '">' + (st.done ? 'DONE' : st.reward) + '</b>' +
+        '</div>'
+      ).join('') +
+      '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>' : '';
 
     const controlsHtml =
@@ -1405,7 +1405,7 @@ function showOverlay(kind) {
       '<div class="ov-col">' + docSelectorHtml + ascSelectorHtml + '</div>' +
       '<div class="ov-col">' + statsHtml + controlsHtml + '</div>' +
       '</div>' +
-      '<div class="ov-btns"><button class="primary big" data-ov="start" tabindex="-1" style="background:' + (curSecObj ? curSecObj.color : '#e2a72e') + ';border-color:' + (curSecObj ? curSecObj.color : '#e2a72e') + '">' + svg('play') + 'Deploy: ' + (curSecObj ? curSecObj.name : 'Bastion') + '</button><button class="ghost" data-ov="open_workshop" tabindex="-1">Workshop HQ</button></div></div>';
+      '<div class="ov-btns"><button class="primary big" data-ov="start" tabindex="-1" style="background:' + (curSecObj ? curSecObj.color : '#e2a72e') + ';border-color:' + (curSecObj ? curSecObj.color : '#e2a72e') + '">' + svg('play') + 'Deploy: ' + (curSecObj ? curSecObj.name : 'Bastion') + '</button><button class="ghost" data-ov="open_workshop" tabindex="-1">Workshop HQ</button><button class="ghost" data-ov="to_landing" tabindex="-1">◀ Intro</button></div></div>';
   } else if (kind === 'workshop') {
     const cards = Object.values(WORKSHOP_UPGRADES).map(u => {
       const lv = getWorkshopLevel(u.id);
@@ -1925,17 +1925,17 @@ function showOverlay(kind) {
           const suff = eg.suffixDef || {};
           return '<div style="background:rgba(15,23,42,0.85);border:1px solid #c084fc;border-radius:5px;padding:8px;position:relative">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(192,132,252,0.3);padding-bottom:4px">' +
-              '<b style="color:#e879f9;font-size:11px">' + eg.name + '</b>' +
-              '<span style="font-size:9px;color:#fbbf24;font-weight:800;border:1px solid #fbbf24;padding:1px 4px;border-radius:3px">MYTHIC</span>' +
+            '<b style="color:#e879f9;font-size:11px">' + eg.name + '</b>' +
+            '<span style="font-size:9px;color:#fbbf24;font-weight:800;border:1px solid #fbbf24;padding:1px 4px;border-radius:3px">MYTHIC</span>' +
             '</div>' +
             '<div style="font-size:9.5px;color:#38bdf8;margin-top:4px"><b>PREFIX:</b> ' + (pref.name || '') + ' - ' + (pref.desc || '') + '</div>' +
             '<div style="font-size:9.5px;color:#f43f5e;margin-top:2px"><b>SUFFIX:</b> ' + (suff.name || '') + ' - ' + (suff.desc || '') + '</div>' +
             '<div style="margin-top:8px;display:flex;gap:6px">' +
-              (G.sel ? '<button class="primary" data-ov="socket_engram" data-engram-id="' + eg.id + '" style="font-size:9.5px;padding:3px 8px;background:#c084fc;color:#0f172a;font-weight:800">SOCKET IN SELECTED TOWER</button>' : '<span style="font-size:9px;color:#94a3b8">Select a tower on grid to socket</span>') +
+            (G.sel ? '<button class="primary" data-ov="socket_engram" data-engram-id="' + eg.id + '" style="font-size:9.5px;padding:3px 8px;background:#c084fc;color:#0f172a;font-weight:800">SOCKET IN SELECTED TOWER</button>' : '<span style="font-size:9px;color:#94a3b8">Select a tower on grid to socket</span>') +
             '</div>' +
-          '</div>';
+            '</div>';
         }).join('') +
-      '</div>';
+        '</div>';
     }
 
     h = '<div class="ov-box" style="max-width:700px;border-top-color:#e879f9">' +
@@ -1951,15 +1951,15 @@ function showOverlay(kind) {
     } else {
       contentHtml = '<div style="background:rgba(15,23,42,0.85);border:1px solid #38bdf8;border-radius:6px;padding:12px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
-          '<b style="color:#38bdf8;font-size:13px">' + dir.title + '</b>' +
-          '<span style="font-size:10px;color:#fbbf24;font-weight:800;border:1px solid #fbbf24;padding:2px 6px;border-radius:3px">PROGRESS: ' + (dir.progress || 0) + ' / ' + dir.targetCount + '</span>' +
+        '<b style="color:#38bdf8;font-size:13px">' + dir.title + '</b>' +
+        '<span style="font-size:10px;color:#fbbf24;font-weight:800;border:1px solid #fbbf24;padding:2px 6px;border-radius:3px">PROGRESS: ' + (dir.progress || 0) + ' / ' + dir.targetCount + '</span>' +
         '</div>' +
         '<div style="font-size:11px;color:#e2e8f0;margin-top:8px;line-height:1.4">' + dir.desc + '</div>' +
         '<div style="margin-top:12px;padding:8px;background:rgba(56,189,248,0.1);border-radius:4px;display:flex;justify-content:space-between;align-items:center">' +
-          '<div style="font-size:10px;color:#38bdf8;font-weight:700">COMPLETION BOUNTY:</div>' +
-          '<div style="font-size:11px;font-weight:800;color:#fbbf24">+' + dir.rewardGold + 'G · +' + dir.rewardCores + ' NANITE CORES</div>' +
+        '<div style="font-size:10px;color:#38bdf8;font-weight:700">COMPLETION BOUNTY:</div>' +
+        '<div style="font-size:11px;font-weight:800;color:#fbbf24">+' + dir.rewardGold + 'G · +' + dir.rewardCores + ' NANITE CORES</div>' +
         '</div>' +
-      '</div>';
+        '</div>';
     }
     h = '<div class="ov-box" style="max-width:620px;border-top-color:#38bdf8">' +
       '<div class="ov-head"><h3 style="color:#38bdf8">HIGH COMMAND TACTICAL DIRECTIVE</h3></div>' +
@@ -1975,27 +1975,27 @@ function showOverlay(kind) {
       '<div class="ov-head"><h3 style="color:#a855f7">SWARM TELEMETRY FORENSICS & NEMESIS PROFILER</h3></div>' +
       '<div style="font-size:10.5px;color:#cbd5e1;margin-bottom:10px">Cognitive adversary neural scans: Markov behavior predictions tracking your tactical habits and deploying counter-strategies.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-bottom:12px">' +
-        '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
-          '<div style="font-size:9.5px;color:#94a3b8">AGRESSION INDEX (α)</div>' +
-          '<b style="color:#f97316;font-size:15px">' + aggPct + '% Frontline</b>' +
-        '</div>' +
-        '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
-          '<div style="font-size:9.5px;color:#94a3b8">OVERKILL RELIANCE (β)</div>' +
-          '<b style="color:#c084fc;font-size:15px">' + okPct + '% Superweapons</b>' +
-        '</div>' +
-        '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
-          '<div style="font-size:9.5px;color:#94a3b8">REAR VULNERABILITY</div>' +
-          '<b style="color:#38bdf8;font-size:15px">' + vulnPct + '% Backline</b>' +
-        '</div>' +
+      '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
+      '<div style="font-size:9.5px;color:#94a3b8">AGRESSION INDEX (α)</div>' +
+      '<b style="color:#f97316;font-size:15px">' + aggPct + '% Frontline</b>' +
+      '</div>' +
+      '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
+      '<div style="font-size:9.5px;color:#94a3b8">OVERKILL RELIANCE (β)</div>' +
+      '<b style="color:#c084fc;font-size:15px">' + okPct + '% Superweapons</b>' +
+      '</div>' +
+      '<div style="background:#0f172a;border:1px solid #334155;padding:8px;border-radius:4px;text-align:center">' +
+      '<div style="font-size:9.5px;color:#94a3b8">REAR VULNERABILITY</div>' +
+      '<b style="color:#38bdf8;font-size:15px">' + vulnPct + '% Backline</b>' +
+      '</div>' +
       '</div>' +
       '<div style="background:rgba(168,85,247,0.1);border:1px solid #a855f7;border-radius:6px;padding:10px;margin-bottom:12px">' +
-        '<div style="font-size:11px;font-weight:800;color:#e9d5ff">PREDICTED ADVERSARY COUNTER-TACTIC:</div>' +
-        '<div style="font-size:12px;color:#f3e8ff;margin-top:4px;font-weight:700">⚠ ' + nem.predictedTactic + '</div>' +
-        '<div style="font-size:10.5px;color:#cbd5e1;margin-top:6px"><b>High Command Intel:</b> ' + nem.counterMeasureHint + '</div>' +
+      '<div style="font-size:11px;font-weight:800;color:#e9d5ff">PREDICTED ADVERSARY COUNTER-TACTIC:</div>' +
+      '<div style="font-size:12px;color:#f3e8ff;margin-top:4px;font-weight:700">⚠ ' + nem.predictedTactic + '</div>' +
+      '<div style="font-size:10.5px;color:#cbd5e1;margin-top:6px"><b>High Command Intel:</b> ' + nem.counterMeasureHint + '</div>' +
       '</div>' +
       '<div class="ov-btns" style="margin-top:12px">' +
-        '<button class="primary" data-ov="scan_forensics" style="background:#7e22ce;border-color:#a855f7">Decode Swarm Frequencies</button>' +
-        '<button class="ghost" data-ov="close">Return to Battle</button>' +
+      '<button class="primary" data-ov="scan_forensics" style="background:#7e22ce;border-color:#a855f7">Decode Swarm Frequencies</button>' +
+      '<button class="ghost" data-ov="close">Return to Battle</button>' +
       '</div></div>';
   } else if (kind === 'over') {
     const sec = (typeof MAP_SECTORS !== 'undefined' && G && G.sector && MAP_SECTORS[G.sector]) ? MAP_SECTORS[G.sector] : null;
@@ -2024,5 +2024,565 @@ function showOverlay(kind) {
   if (kind === 'menu' && curSecObj) {
     const mini = $('secMiniCanvas');
     if (mini) renderSectorMiniPreview(mini, curSecObj);
+  }
+}
+
+/* ============================================================
+   PRE-GAME LANDING PAGE (OPSI 2: SCROLLABLE SHOWCASE WEBPAGE)
+   ============================================================ */
+let lpActiveAct = 'all';
+let lpDemoMode = 'optics';
+let lpAnim = 0;
+let lpVisible = true;
+
+function isLandingVisible() {
+  const lp = $('landingPage');
+  if (!lp) return false;
+  if (lp.classList && typeof lp.classList.contains === 'function') {
+    return !lp.classList.contains('hidden');
+  }
+  return lpVisible;
+}
+
+function showLandingPage(actFilter) {
+  const lp = $('landingPage');
+  if (!lp) return;
+  lpVisible = true;
+  if (lp.classList && typeof lp.classList.remove === 'function') lp.classList.remove('hidden');
+  renderLandingPage(actFilter || lpActiveAct);
+}
+
+function hideLandingPage() {
+  const lp = $('landingPage');
+  lpVisible = false;
+  if (lp && lp.classList && typeof lp.classList.add === 'function') lp.classList.add('hidden');
+}
+
+function renderLandingPage(actFilter) {
+  if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
+    lpActiveAct = actFilter;
+  }
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit') {
+    lpDemoMode = actFilter.replace('demo_', '');
+  }
+  const shell = $('lpShell');
+  if (!shell) return;
+
+  const hasSave = typeof SAVE !== 'undefined' && SAVE;
+  const sectorsList = (typeof MAP_SECTORS !== 'undefined') ? Object.values(MAP_SECTORS) : [];
+  const sectorsTotal = sectorsList.length || 17;
+  const sectorsSecured = (hasSave && SAVE.sectorMastery)
+    ? Object.values(SAVE.sectorMastery).filter(m => m && m.cleared).length
+    : 0;
+  const bestWave = hasSave ? (SAVE.bestWave || 0) : 0;
+  const bestScore = hasSave ? (SAVE.bestScore || 0) : 0;
+  const cores = hasSave ? (SAVE.cores || 0) : 0;
+  const maxAsc = hasSave ? (SAVE.maxAscension || 0) : 0;
+  const discoveries = (hasSave && SAVE.emergentDiscoveries) ? Object.keys(SAVE.emergentDiscoveries).length : 0;
+  const skipIntro = !!(hasSave && SAVE.skipLanding);
+  const curSecId = (hasSave && SAVE.currentSector) ? SAVE.currentSector : 'foundry';
+  const curSec = (typeof MAP_SECTORS !== 'undefined' && (MAP_SECTORS[curSecId] || MAP_SECTORS.foundry)) || { id: 'foundry', num: '01', shortName: 'FOUNDRY', name: 'The Iron Foundry', color: '#f97316' };
+  const isMuted = typeof Sfx !== 'undefined' && !!Sfx.muted;
+
+  const demoCaptions = {
+    optics: { title: 'OPTICAL RICOCHET x3 + CROSSFIRE PIN', sub: 'Railgun membias lewat target beku & memantul di Photon Prism menghantam titik lemah belakang.' },
+    comet: { title: 'CRYO-PLASMA COMET CATALYSIS', sub: 'Bola Plasma melintasi kabut Cryo menjadi komet super-cepat dengan ledakan armor shred luas.' },
+    circuit: { title: 'SURFACE CIRCUIT + HARMONIC CHORD', sub: 'Listrik Tesla merambat di genangan Acid/Wet lantai sekaligus menyelaraskan chord 2 menara.' }
+  };
+  const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
+
+  const navHtml =
+    '<nav class="lp-nav">' +
+      '<div class="lp-nav-brand">' +
+        '<div class="lp-nav-logo">' + (typeof LOGO !== 'undefined' ? LOGO : '') + '</div>' +
+        '<div><span class="lp-nav-name">BASTION</span><span class="lp-td-tag">TD v27.0</span></div>' +
+      '</div>' +
+      '<div class="lp-nav-links">' +
+        '<button class="lp-nav-link" data-lp-scroll="hero" tabindex="-1">Overview</button>' +
+        '<button class="lp-nav-link" data-lp-scroll="physics" tabindex="-1">Physics Engine</button>' +
+        '<button class="lp-nav-link" data-lp-scroll="arsenal" tabindex="-1">Arsenal &amp; Mech</button>' +
+        '<button class="lp-nav-link" data-lp-scroll="sectors" tabindex="-1">' + sectorsTotal + ' Sectors</button>' +
+        '<button class="lp-nav-link" data-lp-scroll="combos" tabindex="-1">Combo Lab</button>' +
+      '</div>' +
+      '<div class="lp-nav-actions">' +
+        '<button class="lp-btn lp-btn-sm lp-btn-mute' + (isMuted ? ' is-muted' : '') + '" data-lp="toggle_mute" tabindex="-1">' + (isMuted ? '&#128263; OFF' : '&#128266; ON') + '</button>' +
+        '<button class="lp-btn lp-btn-sm lp-btn-quick" data-lp="quick_deploy" tabindex="-1" style="--sec-color:' + curSec.color + '">&#9889; ' + curSec.shortName + '</button>' +
+        '<button class="lp-btn lp-btn-sm lp-btn-primary" data-lp="enter_deck" tabindex="-1">&#9654; PLAY NOW</button>' +
+      '</div>' +
+      '<div class="lp-scroll-progress" data-lp-progress></div>' +
+    '</nav>';
+
+  const floatDockHtml =
+    '<div class="lp-float-dock">' +
+      '<button class="lp-btn lp-float-top" data-lp-scroll="top" tabindex="-1">&#9650; TOP</button>' +
+      '<button class="lp-btn lp-btn-primary lp-float-play" data-lp="enter_deck" tabindex="-1">&#9654; PLAY NOW</button>' +
+    '</div>';
+
+  const heroSecHtml =
+    '<section class="lp-section lp-hero-sec" data-lp-sec="hero">' +
+      '<div class="lp-hero-grid">' +
+        '<div class="lp-hero-left">' +
+          '<div class="lp-hero-badge"><span class="lp-status-dot"></span> ENGINE ONLINE // v27.0 HARMONIC &middot; ' + sectorsTotal + ' SECTORS</div>' +
+          '<h1 class="lp-hero-headline">HOLD THE GRID.<br><span>FORGE CHAIN REACTIONS.</span></h1>' +
+          '<p class="lp-hero-lead">Aturan dasar yang rapi berpadu menjadi simulasi reaksi berantai yang tak terduga: sinar Railgun memantul 3x lewat Prisma, Plasma menembus es menjadi Komet, bangkai musuh menjadi senjata, dan AI berevolusi membalas strategimu.</p>' +
+          '<div class="lp-hero-cta-row">' +
+            '<button class="lp-btn lp-btn-lg lp-btn-primary" data-lp="enter_deck" tabindex="-1">&#9654; ENTER COMMAND DECK</button>' +
+            '<button class="lp-btn lp-btn-lg lp-btn-quick" data-lp="quick_deploy" tabindex="-1" style="--sec-color:' + curSec.color + '">&#9889; QUICK DEPLOY: ' + curSec.num + ' ' + curSec.shortName + '</button>' +
+            '<button class="lp-btn lp-btn-lg" data-lp="open_workshop" tabindex="-1">&#127963; WORKSHOP HQ</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lp-diorama-box">' +
+          '<div class="lp-diorama-head">' +
+            '<span class="lp-diorama-tag"><span class="lp-status-dot"></span> LIVE COMBAT SANDBOX</span>' +
+            '<div class="lp-demo-tabs">' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'optics' ? ' active' : '') + '" data-lp-demo="optics" tabindex="-1">&#9670; Prism 3x</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'comet' ? ' active' : '') + '" data-lp-demo="comet" tabindex="-1">&#10052; Cryo-Comet</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'circuit' ? ' active' : '') + '" data-lp-demo="circuit" tabindex="-1">&#9889; Circuit</button>' +
+            '</div>' +
+          '</div>' +
+          '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
+          '<div class="lp-diorama-cap"><b>' + dCap.title + '</b><span>' + dCap.sub + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lp-telemetry">' +
+        (bestWave === 0
+          ? '<div class="lp-fresh-banner"><span>&#9673; FRESH DEPLOYMENT // SECTOR ' + curSec.num + ' ' + curSec.shortName + ' READY FOR INITIAL COMMAND</span><span>AUTO-SAVE ACTIVE</span></div>'
+          : '') +
+        '<div class="lp-tele-card"><span class="lp-tele-k">SECTORS SECURED</span><span class="lp-tele-v accent-cyan">' + sectorsSecured + ' / ' + sectorsTotal + '</span></div>' +
+        '<div class="lp-tele-card"><span class="lp-tele-k">BEST WAVE</span><span class="lp-tele-v">' + bestWave + '</span></div>' +
+        '<div class="lp-tele-card"><span class="lp-tele-k">HIGH SCORE</span><span class="lp-tele-v accent-amber">' + bestScore.toLocaleString() + '</span></div>' +
+        '<div class="lp-tele-card"><span class="lp-tele-k">NANITE CORES</span><span class="lp-tele-v accent-green">' + cores + '</span></div>' +
+        '<div class="lp-tele-card"><span class="lp-tele-k">ASCENSION TIER</span><span class="lp-tele-v accent-purple">Tier ' + maxAsc + '</span></div>' +
+        '<div class="lp-tele-card"><span class="lp-tele-k">EMERGENT CHAINS</span><span class="lp-tele-v accent-cyan">' + discoveries + '</span></div>' +
+      '</div>' +
+      '<button class="lp-scroll-cue" data-lp-scroll="physics" tabindex="-1">&#8595; SCROLL TO EXPLORE PHYSICS ENGINE, ARSENAL &amp; ALL ' + sectorsTotal + ' SECTORS</button>' +
+    '</section>';
+
+  const physicsSecHtml =
+    '<section class="lp-section" data-lp-sec="physics">' +
+      '<div class="lp-sec-header"><div>' +
+        '<div class="lp-sec-kicker">01 // EMERGENT PHYSICS &amp; ADAPTIVE AI</div>' +
+        '<h2 class="lp-sec-title">Aturan Rapi, Efek Berantai Tak Terduga</h2>' +
+        '<div class="lp-sec-sub">Setiap tembakan, permukaan lintasan, sudut posisi, dan bangkai musuh saling terhubung dalam satu simulasi tempur hidup.</div>' +
+      '</div></div>' +
+      '<div class="lp-pillars-grid">' +
+        '<div class="lp-pillar-card" style="--p-accent:#38bdf8">' +
+          '<div class="lp-pillar-title">&#9889; Hukum Fisika Emergen (25.0)</div>' +
+          '<div class="lp-pillar-desc">Proyektil berinteraksi langsung dengan elemen lantai dan status target. Tembakan plasma lewat kabut beku berubah menjadi proyektil Cryo-Plasma berkecepatan tinggi, sementara listrik Tesla merambat panjang di genangan oli, asam, maupun es.</div>' +
+          '<div class="lp-formula-row"><span class="lp-formula-chip">Cryo + Plasma &rarr; Comet</span><span class="lp-formula-chip">Tesla + Surface &rarr; Circuit</span><span class="lp-formula-chip">Freeze + Rail &rarr; Refract</span></div>' +
+        '</div>' +
+        '<div class="lp-pillar-card" style="--p-accent:#f59e0b">' +
+          '<div class="lp-pillar-title">&#127919; Geometri &amp; Alkimia Materi (26.0)</div>' +
+          '<div class="lp-pillar-desc">Posisi menara di peta menentukan kemenangan. Menyerang dari sudut berlawanan (&ge;120&deg;) memicu Crossfire Pin, overkill besar menyalurkan reset cooldown ke menara terdekat, dan bangkai musuh dapat didaur ulang menjadi shrapnel tulang atau baterai Mech.</div>' +
+          '<div class="lp-formula-row"><span class="lp-formula-chip">&ge;120&deg; Angle &rarr; Crossfire Pin</span><span class="lp-formula-chip">Overkill &rarr; Relay Reset</span><span class="lp-formula-chip">Corpse &rarr; Ice-Tomb / Shrapnel</span></div>' +
+        '</div>' +
+        '<div class="lp-pillar-card" style="--p-accent:#a855f7">' +
+          '<div class="lp-pillar-title">&#9670; Prisma Pantul &amp; Harmoni Irama (27.0)</div>' +
+          '<div class="lp-pillar-desc">Putar Photon Prism 90&deg; untuk membengkokkan sinar Railgun atau bola Plasma hingga 3 pantulan menuju titik lemah belakang musuh. Dua menara berbeda kelas yang menembak berdekatan (&le;0.18s) juga memicu Harmonic Chord penghancur perisai.</div>' +
+          '<div class="lp-formula-row"><span class="lp-formula-chip">Prism [R] &rarr; 3x Bounce</span><span class="lp-formula-chip">&le;0.18s &rarr; Harmonic Chord</span><span class="lp-formula-chip">Shockwave &rarr; Magnet Slag</span></div>' +
+        '</div>' +
+        '<div class="lp-pillar-card" style="--p-accent:#10b981">' +
+          '<div class="lp-pillar-title">&#128506; 17 Bioma Ekstrem &amp; Monster Eksklusif</div>' +
+          '<div class="lp-pillar-desc">Menjelajahi 3 Teater (Frontier, Crucible, Omega)—mulai dari parit lava, ruang hampa orbital, cermin surya, hingga Nexus 4 arah. Setiap peta memiliki hazard klik aktif, iklim unik, dan 1 Monster Signature eksklusif.</div>' +
+          '<div class="lp-formula-row"><span class="lp-formula-chip">17 Maps &middot; 3 Acts</span><span class="lp-formula-chip">10 Active Hazards</span><span class="lp-formula-chip">17 Signature Foes</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lp-factions-row">' +
+        '<div class="lp-faction-card"><div class="lp-faction-name">AI COUNTER: Mirror Architect</div><div class="lp-faction-desc">Galvanic Siphon, Mirror-Husk &amp; Anchor-Behemoth membalas penumpukan status atau dominasi AoE mentah.</div></div>' +
+        '<div class="lp-faction-card"><div class="lp-faction-name">AI COUNTER: Symbiotic Ecology</div><div class="lp-faction-desc">Necro-Scavenger, Phase-Splitter &amp; Martyr Buffer memakan bangkai &amp; menyerap overkill berlebih.</div></div>' +
+        '<div class="lp-faction-card"><div class="lp-faction-name">AI COUNTER: Dissonance Choir</div><div class="lp-faction-desc">Null-Prism Walker, Resonance Jammer &amp; Slag-Magnet memaksa rotasi taktik &amp; sudut pantul.</div></div>' +
+      '</div>' +
+    '</section>';
+
+  const keys = (typeof TKEYS !== 'undefined' && Array.isArray(TKEYS)) ? TKEYS : ['gatling', 'plasma', 'cryo', 'tesla', 'rail', 'relay'];
+  let turretCards = '';
+  for (const k of keys) {
+    const d = (typeof TD !== 'undefined' && TD[k]) ? TD[k] : null;
+    if (!d) continue;
+    const bA = d.branches && d.branches.A ? d.branches.A.name : '';
+    const bB = d.branches && d.branches.B ? d.branches.B.name : '';
+    const t0 = d.tiers && d.tiers[0] ? d.tiers[0] : {};
+    const dmgPct = Math.min(100, Math.round(((t0.dmg || t0.powerSupply || 10) / 110) * 100));
+    const spdPct = Math.min(100, Math.round(((t0.rate || (t0.powerSupply ? 2 : 0)) / 5) * 100));
+    const rngPct = Math.min(100, Math.round(((t0.range || 2) / 5.5) * 100));
+    const bACol = d.branches && d.branches.A && d.branches.A.color ? d.branches.A.color : '#38bdf8';
+    const bBCol = d.branches && d.branches.B && d.branches.B.color ? d.branches.B.color : '#f59e0b';
+    turretCards +=
+      '<div class="lp-turret-card">' +
+        '<div class="lp-turret-top">' +
+          '<canvas width="48" height="48" data-lp-tower="' + k + '"></canvas>' +
+          '<div>' +
+            '<div class="lp-turret-name">' + d.name + ' <span class="lp-unit-cost">' + d.cost + 'g [' + d.key + ']</span></div>' +
+            '<div class="lp-turret-role">' + d.role + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lp-stat-bars">' +
+          '<div class="lp-stat-item"><div class="lp-stat-lbl"><span>' + (t0.powerSupply ? 'MW' : 'DMG') + '</span><span>' + (t0.powerSupply ? ('+' + t0.powerSupply) : (t0.dmg || 0)) + '</span></div><div class="lp-stat-track"><div class="lp-stat-fill" style="width:' + dmgPct + '%;--sb-col:' + d.color + '"></div></div></div>' +
+          '<div class="lp-stat-item"><div class="lp-stat-lbl"><span>SPD</span><span>' + (t0.rate ? (t0.rate + '/s') : 'GRID') + '</span></div><div class="lp-stat-track"><div class="lp-stat-fill" style="width:' + spdPct + '%;--sb-col:#38bdf8"></div></div></div>' +
+          '<div class="lp-stat-item"><div class="lp-stat-lbl"><span>RNG</span><span>' + (t0.range || 0) + '</span></div><div class="lp-stat-track"><div class="lp-stat-fill" style="width:' + rngPct + '%;--sb-col:#10b981"></div></div></div>' +
+        '</div>' +
+        '<div class="lp-turret-tip">' + (d.tip || '') + '</div>' +
+        '<div class="lp-branches-row">' +
+          (bA ? '<span class="lp-branch-pill" style="border-color:' + bACol + ';color:' + bACol + '">Tier III-A: ' + bA + '</span>' : '') +
+          (bB ? '<span class="lp-branch-pill" style="border-color:' + bBCol + ';color:' + bBCol + '">Tier III-B: ' + bB + '</span>' : '') +
+        '</div>' +
+      '</div>';
+  }
+  const prismCost = (typeof PHOTON_PRISM_CONFIG !== 'undefined') ? PHOTON_PRISM_CONFIG.cost : 60;
+  const mechHp = (typeof TITAN_MECH_CONFIG !== 'undefined') ? TITAN_MECH_CONFIG.maxHp : 1200;
+  const mechRate = (typeof TITAN_MECH_CONFIG !== 'undefined') ? TITAN_MECH_CONFIG.vulcanRate : 8.5;
+  const mechDmg = (typeof TITAN_MECH_CONFIG !== 'undefined') ? TITAN_MECH_CONFIG.bladeDmg : 360;
+
+  const arsenalSecHtml =
+    '<section class="lp-section" data-lp-sec="arsenal">' +
+      '<div class="lp-sec-header"><div>' +
+        '<div class="lp-sec-kicker">02 // DEFENSE ARSENAL &amp; SPECIAL HARDWARE</div>' +
+        '<h2 class="lp-sec-title">6 Menara Inti, 12 Evolusi Cabang &amp; Titan Mech</h2>' +
+        '<div class="lp-sec-sub">Semua sprite di bawah ini dirender langsung dari mesin kanvas Bastion TD.</div>' +
+      '</div></div>' +
+      '<div class="lp-arsenal-cards">' + turretCards + '</div>' +
+      '<div class="lp-hardware-row">' +
+        '<div class="lp-hardware-card">' +
+          '<canvas width="48" height="48" data-lp-tower="photon_prism"></canvas>' +
+          '<div>' +
+            '<div class="lp-turret-name">Photon Prism <span class="lp-unit-cost">' + prismCost + 'g [Rotate R]</span></div>' +
+            '<div class="lp-turret-tip">Prisma taktis yang dapat diputar 90&deg; kapan saja untuk membelokkan laser Railgun atau bola Plasma hingga 3 kali pantulan, memicu Crossfire sudut tajam otomatis.</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lp-hardware-card">' +
+          '<div class="lp-unit-badge">TAB</div>' +
+          '<div>' +
+            '<div class="lp-turret-name">Titan Mech Pilot Mode <span class="lp-unit-cost">' + mechHp + ' HP &middot; ' + mechDmg + ' Blade DMG</span></div>' +
+            '<div class="lp-turret-tip">Ambil kendali langsung Mech tempur di lapangan (`[TAB]`): menembak Vulcan ' + mechRate + '/dtk, menebas dengan Thermal Blade, memblokir kebocoran &amp; menyerap energi bangkai musuh.</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+
+  const filteredSectors = lpActiveAct === 'all'
+    ? sectorsList
+    : sectorsList.filter(s => s && s.act === lpActiveAct);
+  let atlasCards = '';
+  for (const sec of filteredSectors) {
+    const unlocked = (typeof isSectorUnlocked === 'function') ? isSectorUnlocked(sec.id) : (sec.id === 'foundry');
+    const uMon = (typeof ED !== 'undefined' && sec.uniqueMonster && ED[sec.uniqueMonster]) ? ED[sec.uniqueMonster] : null;
+    const monIconUrl = (typeof enemyIcon === 'function' && sec.uniqueMonster) ? enemyIcon(sec.uniqueMonster) : '';
+    atlasCards +=
+      '<button class="lp-atlas-card' + (unlocked ? '' : ' locked') + '" data-lp="deploy_sector" data-sec="' + sec.id + '" style="--sc:' + sec.color + '" tabindex="-1">' +
+        '<div class="lp-atlas-top">' +
+          '<canvas class="lp-sec-mini" width="96" height="60" data-lp-sector="' + sec.id + '"></canvas>' +
+          '<div class="lp-sec-info">' +
+            '<div class="lp-sec-head"><span>' + sec.num + ' ' + sec.shortName + '</span><span class="lp-sec-act">' + sec.act.toUpperCase() + (sec.dualFront ? ' · DUAL' : '') + '</span></div>' +
+            '<div class="lp-sec-biome">' + (sec.biome || sec.name) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lp-sec-mon">' +
+          (monIconUrl ? '<img src="' + monIconUrl + '" alt="">' : '') +
+          '<div>' +
+            '<div class="lp-sec-mon-name">' + (uMon ? uMon.name : 'Sector Signature Foe') + '</div>' +
+            '<div class="lp-sec-mon-trait">' + (uMon && uMon.traitDesc ? uMon.traitDesc : (sec.hazardDesc || '')) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lp-sec-cta">' + (unlocked ? '&#9654; CLICK TO DEPLOY SECTOR ' + sec.num : '&#128274; COMPLETE CAMPAIGN TO UNLOCK') + '</div>' +
+      '</button>';
+  }
+
+  const sectorsSecHtml =
+    '<section class="lp-section" data-lp-sec="sectors">' +
+      '<div class="lp-sec-header">' +
+        '<div>' +
+          '<div class="lp-sec-kicker">03 // HOSTILE CAMPAIGN ATLAS (' + sectorsTotal + ' SECTORS)</div>' +
+          '<h2 class="lp-sec-title">Jelajahi Semua ' + sectorsTotal + ' Sektor &amp; Monster Uniknya</h2>' +
+          '<div class="lp-sec-sub">Filter berdasarkan Act kampanye, tinjau minimap jalur &amp; kemampuan monster khas tiap peta, lalu klik untuk langsung terjun.</div>' +
+        '</div>' +
+        '<div class="lp-act-filters">' +
+          '<button class="lp-act-btn' + (lpActiveAct === 'all' ? ' active' : '') + '" data-lp-act="all" tabindex="-1">ALL ' + sectorsTotal + '</button>' +
+          '<button class="lp-act-btn' + (lpActiveAct === 'frontier' ? ' active' : '') + '" data-lp-act="frontier" tabindex="-1">ACT I: FRONTIER</button>' +
+          '<button class="lp-act-btn' + (lpActiveAct === 'crucible' ? ' active' : '') + '" data-lp-act="crucible" tabindex="-1">ACT II: CRUCIBLE</button>' +
+          '<button class="lp-act-btn' + (lpActiveAct === 'omega' ? ' active' : '') + '" data-lp-act="omega" tabindex="-1">ACT III: OMEGA</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lp-atlas-grid">' + atlasCards + '</div>' +
+    '</section>';
+
+  const combosSecHtml =
+    '<section class="lp-section" data-lp-sec="combos">' +
+      '<div class="lp-sec-header"><div>' +
+        '<div class="lp-sec-kicker">04 // COMBO LAB &amp; HOTKEY MATRIX</div>' +
+        '<h2 class="lp-sec-title">Resep Kombo Cepat &amp; Kendali Taktis</h2>' +
+        '<div class="lp-sec-sub">Uji kombinasi dasar berikut di wave awal untuk merasakan sinergi berantai Bastion TD.</div>' +
+      '</div></div>' +
+      '<div class="lp-combos-grid">' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#10052; Freeze + Railgun = Laser Pembias (Refract Beam)</div><div class="lp-combo-desc">Bekukan musuh dengan Cryo, lalu hantam dengan Railgun untuk membiaskan sinar tambahan ke musuh terdekat sambil memicu ledakan Shatter.</div><button class="lp-watch-btn" data-lp-watch="optics" tabindex="-1">&#9654; Tonton di Live Sandbox</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#9670; Photon Prism + Rail/Plasma = 3x Optical Ricochet</div><div class="lp-combo-desc">Taruh Photon Prism di jalur belokan dan putar dengan [R] agar laser memantul balik menghantam sisi belakang musuh (Crossfire Pin).</div><button class="lp-watch-btn" data-lp-watch="optics" tabindex="-1">&#9654; Tonton Pantulan 3x</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#128293; Cryo + Plasma = Cryo-Plasma Comet</div><div class="lp-combo-desc">Tembakkan bola Plasma menembus kabut beku Cryo untuk mengubah proyektil menjadi komet berkecepatan tinggi penghancur armor.</div><button class="lp-watch-btn" data-lp-watch="comet" tabindex="-1">&#9654; Tonton Cryo-Comet</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#9762; Tesla + Surface Circuit = Lantai Listrik &amp; Harmonic Chord</div><div class="lp-combo-desc">Sambungkan petir Tesla ke target di atas genangan acid, oli, atau es, lalu padukan tembakan 2 kelas menara (&le;0.18s) untuk Harmonic Chord.</div><button class="lp-watch-btn" data-lp-watch="circuit" tabindex="-1">&#9654; Tonton Surface Circuit</button></div>' +
+      '</div>' +
+      '<div class="lp-keybinds"><span><b>[1-6]</b> Build Tower</span><span><b>[SPACE]</b> Launch / Speed Wave</span><span><b>[TAB]</b> Pilot Titan Mech</span><span><b>[B]</b> Barricade</span><span><b>[R]</b> Rotate Prism</span><span><b>[E/Q]</b> Commander Skills</span><span><b>[CLICK]</b> Trigger Map Hazard</span></div>' +
+    '</section>';
+
+  const bottomCtaHtml =
+    '<section class="lp-cta-banner">' +
+      '<div>' +
+        '<div class="lp-cta-title">SIAP MEMPERTAHANKAN BASTION?</div>' +
+        '<div class="lp-cta-sub">Pilih salah satu dari ' + sectorsTotal + ' sektor tempur, atur Doctrine &amp; Ascension, atau langsung Quick Deploy ke ' + curSec.name + '.</div>' +
+      '</div>' +
+      '<div class="lp-hero-cta-row">' +
+        '<button class="lp-btn lp-btn-lg lp-btn-primary" data-lp="enter_deck" tabindex="-1">&#9654; ENTER COMMAND DECK</button>' +
+        '<button class="lp-btn lp-btn-lg lp-btn-quick" data-lp="quick_deploy" tabindex="-1" style="--sec-color:' + curSec.color + '">&#9889; QUICK DEPLOY: ' + curSec.num + ' ' + curSec.shortName + '</button>' +
+      '</div>' +
+    '</section>';
+
+  const footerHtml =
+    '<footer class="lp-footer">' +
+      '<span>BASTION TD // ' + sectorsTotal + ' SECTORS &middot; 27.0 HARMONIC &amp; TOPOLOGICAL ENGINE &middot; OFFLINE READY &amp; AUTO-SAVE</span>' +
+      '<button class="lp-skip-btn' + (skipIntro ? ' active' : '') + '" data-lp="toggle_skip" tabindex="-1">' + (skipIntro ? '&#9745;' : '&#9744;') + ' Skip Intro Next Time</button>' +
+    '</footer>';
+
+  shell.innerHTML = navHtml + heroSecHtml + physicsSecHtml + arsenalSecHtml + sectorsSecHtml + combosSecHtml + bottomCtaHtml + footerHtml + floatDockHtml;
+
+  if (typeof shell.querySelectorAll === 'function') {
+    const tCanvases = shell.querySelectorAll('[data-lp-tower]');
+    for (const cv of tCanvases) {
+      try {
+        const tType = cv.dataset ? cv.dataset.lpTower : '';
+        const ctx = cv.getContext && cv.getContext('2d');
+        if (!ctx) continue;
+        if (tType === 'photon_prism') {
+          if (typeof drawPrismDockIcon === 'function') drawPrismDockIcon(ctx);
+        } else if (typeof drawTowerSprite === 'function') {
+          ctx.clearRect(0, 0, cv.width || 48, cv.height || 48);
+          drawTowerSprite(ctx, tType, 0, { x: 24, y: 24, angle: -0.45 }, 0);
+        }
+      } catch (_) { }
+    }
+    const sCanvases = shell.querySelectorAll('[data-lp-sector]');
+    for (const cv of sCanvases) {
+      try {
+        const sId = cv.dataset ? cv.dataset.lpSector : '';
+        if (typeof renderSectorMiniPreview === 'function' && typeof MAP_SECTORS !== 'undefined' && MAP_SECTORS[sId]) {
+          renderSectorMiniPreview(cv, MAP_SECTORS[sId]);
+        }
+      } catch (_) { }
+    }
+  }
+}
+
+function drawLandingBackdrop(dt) {
+  if (!isLandingVisible()) return;
+  const cv = $('lpBgCanvas');
+  if (!cv || typeof cv.getContext !== 'function') return;
+  const c = cv.getContext('2d');
+  if (!c) return;
+  const w = Math.max(320, cv.clientWidth || 1280);
+  const h = Math.max(240, cv.clientHeight || 720);
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  lpAnim += (dt || 0.016);
+  c.clearRect(0, 0, w, h);
+
+  // Subtle tactical grid
+  c.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  c.lineWidth = 1;
+  const step = 48;
+  const ox = (lpAnim * 8) % step;
+  for (let x = -ox; x < w; x += step) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+  }
+  for (let y = 0; y < h; y += step) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+  }
+
+  // Radar rings & rotating sweep centered right-of-center
+  const cx = w * 0.5, cy = h * 0.5;
+  const maxR = Math.min(w, h) * 0.44;
+  c.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+  for (let i = 1; i <= 3; i++) {
+    c.beginPath();
+    c.arc(cx, cy, maxR * (i / 3), 0, Math.PI * 2);
+    c.stroke();
+  }
+  const sweep = lpAnim * 0.55;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(sweep);
+  c.fillStyle = 'rgba(56, 189, 248, 0.07)';
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.arc(0, 0, maxR, -0.35, 0);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+  c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(maxR, 0); c.stroke();
+  c.restore();
+
+  // Animated tracer pulses + tactical ambient particles
+  for (let i = 0; i < 10; i++) {
+    const px = ((i * 193 + lpAnim * (34 + i * 7)) % (w + 120)) - 60;
+    const py = ((i * 119 + 64) % Math.max(80, h - 80)) + 40;
+    c.fillStyle = i % 3 === 0 ? 'rgba(56, 189, 248, 0.42)' : i % 3 === 1 ? 'rgba(245, 158, 11, 0.36)' : 'rgba(168, 85, 247, 0.34)';
+    c.fillRect(px, py, 18, 2);
+  }
+
+  drawHeroDiorama(dt);
+}
+
+function drawHeroDiorama(dt) {
+  const shell = $('lpShell');
+  if (!shell || typeof shell.querySelector !== 'function') return;
+  const cv = shell.querySelector('[data-lp-diorama]');
+  if (!cv || typeof cv.getContext !== 'function') return;
+  const c = cv.getContext('2d');
+  if (!c) return;
+  const w = cv.width || 520;
+  const h = cv.height || 300;
+  c.clearRect(0, 0, w, h);
+
+  // Subtle tactical battlefloor grid
+  c.fillStyle = '#070b12';
+  c.fillRect(0, 0, w, h);
+  c.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+  c.lineWidth = 1;
+  for (let x = 20; x < w; x += 40) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+  for (let y = 20; y < h; y += 40) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+
+  // Serpentine tactical road
+  const pts = [[20, 75], [220, 75], [220, 225], [400, 225], [400, 120], [500, 120]];
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = 'rgba(30, 41, 59, 0.95)';
+  c.lineWidth = 34;
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.stroke();
+
+  c.strokeStyle = 'rgba(56, 189, 248, 0.30)';
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.stroke();
+
+  // Mode-specific battlefield surfaces & interactive chain visuals
+  const t = lpAnim;
+  const phase = t % 2.8;
+  const drawSpr = typeof drawTowerSprite === 'function' ? drawTowerSprite : null;
+
+  // Enemies marching along path segment
+  const enemies = [
+    { x: 145 + Math.sin(t * 1.1) * 14, y: 75, col: '#fb7185', r: 10 },
+    { x: 220, y: 148 + Math.cos(t * 1.2) * 16, col: lpDemoMode === 'optics' ? '#7dd3fc' : '#f59e0b', r: 13 },
+    { x: 315 + Math.sin(t * 1.3) * 18, y: 225, col: lpDemoMode === 'circuit' ? '#a3e635' : '#a855f7', r: 11 }
+  ];
+
+  if (lpDemoMode === 'optics') {
+    // Cryo freeze aura around middle brute + Photon Prism bounce triangle
+    const prism = { x: 315, y: 110 };
+    c.fillStyle = 'rgba(96, 165, 250, 0.16)';
+    c.beginPath(); c.arc(enemies[1].x, enemies[1].y, 26, 0, Math.PI * 2); c.fill();
+
+    // Draw Photon Prism crystal
+    c.save();
+    c.translate(prism.x, prism.y);
+    c.rotate(Math.sin(t * 0.7) * 0.12);
+    c.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    c.strokeStyle = '#7dd3fc';
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, -15); c.lineTo(14, 12); c.lineTo(-14, 12); c.closePath();
+    c.fill(); c.stroke();
+    c.restore();
+
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'rail', 1, { x: 115, y: 155, angle: -0.55 }, t);
+        drawSpr(c, 'cryo', 1, { x: 165, y: 148, angle: 0 }, t);
+      } catch (_) {}
+    }
+
+    // Firing laser burst every cycle
+    if (phase < 1.15) {
+      const alpha = Math.max(0.25, 1 - phase * 0.7);
+      c.strokeStyle = 'rgba(244, 63, 94, ' + alpha + ')';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(115, 155);
+      c.lineTo(enemies[1].x, enemies[1].y);
+      c.lineTo(prism.x, prism.y);
+      c.lineTo(enemies[2].x, enemies[2].y);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(253, 224, 71, ' + alpha + ')';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(115, 155);
+      c.lineTo(enemies[1].x, enemies[1].y);
+      c.lineTo(prism.x, prism.y);
+      c.lineTo(enemies[2].x, enemies[2].y);
+      c.stroke();
+
+      c.fillStyle = '#fde047';
+      c.font = '700 11px monospace';
+      c.fillText('3x OPTICAL RICOCHET!', 265, 52);
+      c.fillStyle = '#7dd3fc';
+      c.fillText('CRYO REFRACT', 155, 118);
+    }
+  } else if (lpDemoMode === 'comet') {
+    // Cryo fog + Plasma orb accelerating into Comet
+    c.fillStyle = 'rgba(96, 165, 250, 0.16)';
+    c.beginPath(); c.arc(205, 145, 54, 0, Math.PI * 2); c.fill();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'plasma', 1, { x: 96, y: 185, angle: -0.25 }, t);
+        drawSpr(c, 'cryo', 1, { x: 205, y: 145, angle: 0 }, t);
+      } catch (_) {}
+    }
+    const pProg = (t * 0.72) % 1;
+    const cx = 96 + pProg * (enemies[2].x - 96);
+    const cy = 185 + pProg * (enemies[2].y - 185);
+    const boosted = cx > 180;
+    c.fillStyle = boosted ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 146, 60, 0.22)';
+    c.beginPath(); c.arc(cx, cy, boosted ? 18 : 11, 0, Math.PI * 2); c.fill();
+    c.fillStyle = boosted ? '#38bdf8' : '#fb923c';
+    c.beginPath(); c.arc(cx, cy, boosted ? 8 : 6, 0, Math.PI * 2); c.fill();
+    if (boosted) {
+      c.fillStyle = '#38bdf8';
+      c.font = '700 11px monospace';
+      c.fillText('CRYO-PLASMA COMET!', Math.min(350, cx - 20), cy - 22);
+    }
+  } else {
+    // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
+    c.fillStyle = 'rgba(163, 230, 53, 0.20)';
+    c.beginPath(); c.arc(220, 160, 44, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(315, 225, 42, 0, Math.PI * 2); c.fill();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'tesla', 1, { x: 145, y: 185, angle: 0 }, t);
+        drawSpr(c, 'gatling', 1, { x: 278, y: 162, angle: 0.7 }, t);
+      } catch (_) {}
+    }
+    if (phase < 1.3) {
+      c.strokeStyle = '#facc15';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.moveTo(145, 185);
+      c.lineTo(enemies[1].x, enemies[1].y);
+      c.lineTo(enemies[2].x, enemies[2].y);
+      c.lineTo(enemies[0].x, enemies[0].y);
+      c.stroke();
+      c.fillStyle = '#fde047';
+      c.font = '700 11px monospace';
+      c.fillText('SURFACE CIRCUIT + HARMONIC CHORD!', 175, 46);
+    }
+  }
+
+  // Draw enemies on top
+  for (const e of enemies) {
+    c.fillStyle = e.col;
+    c.beginPath(); c.arc(e.x, e.y, e.r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#f8fafc';
+    c.lineWidth = 1.5;
+    c.beginPath(); c.arc(e.x, e.y, e.r + 2, 0, Math.PI * 2); c.stroke();
   }
 }

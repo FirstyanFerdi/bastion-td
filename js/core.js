@@ -75,7 +75,9 @@ const SAVE = {
   ecoMastery: Store.get('nb_ecoMastery', 0),
   futuresProfit: Store.get('nb_futuresProfit', 0),
   // 25.0 The Unified Emergent Crucible
-  emergentDiscoveries: Store.get('nb_emergentDiscoveries', {})
+  emergentDiscoveries: Store.get('nb_emergentDiscoveries', {}),
+  // Landing Page Portal preference
+  skipLanding: Store.get('nb_skipLanding', false)
 };
 
 function setDoctrine(id) {

@@ -3035,3 +3035,25 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 
 
 
+
+
+---
+
+## 50. Rilis Pre-Game Landing Page (*Opsi 2: Scrollable Showcase Webpage + Play CTA Mengambang*) (Bastion TD 28.1)
+
+### 50.1 Tata Letak Scrollable, Sticky Navbar & Play CTA Mengambang
+1. **Struktur Halaman Pameran Vertikal ([index.html](file:///d:/PROJEK%20COBA%20COBA/bastion-td/index.html), [css/style.css](file:///d:/PROJEK%20COBA%20COBA/bastion-td/css/style.css), [js/ui.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/ui.js)):**
+   - Menggunakan tata letak **Opsi 2 (Scrollable Showcase Webpage)** pada `#landingPage` (`overflow-y: auto`) dengan latar kanvas radar tetap (`#lpBgCanvas`) dan tombol topbar `.cbtn` tetap **23 tombol** tanpa penambahan bloat HUD.
+   - **Floating Sticky Topbar (`.lp-nav`) & Floating Action Dock (`.lp-float-dock`):** menyematkan tautan *smooth-scroll* antarseksi (`Overview`, `Physics Engine`, `Arsenal & Mech`, `17 Sectors`, `Combo Lab`), tombol audio, tombol `⚡ QUICK DEPLOY`, serta tombol mengambang **`▶ PLAY NOW`** dan **`▲ TOP`** di pojok kanan bawah saat menggulir.
+2. **Seksi Pameran Lengkap & Data Langsung (`SAVE`, `TD`, `MAP_SECTORS`, `ED`):**
+   - **Hero & Live Combat Sandbox Diorama:** tata letak Hero 2 kolom lengkap dengan **Live Combat Sandbox** (`drawHeroDiorama(dt)`) yang menyimulasikan langsung pantulan 3x Photon Prism, *Cryo-Plasma Comet*, dan *Tesla Surface Circuit + Harmonic Chord* dengan sprite menara asli (`drawTowerSprite`), plus 6 kartu telemetri `SAVE` (`Sectors Secured X / 17`, `Best Wave`, `High Score`, `Nanite Cores`, `Ascension Tier`, `Emergent Chains`) dan bar progres gulir di bawah *sticky navbar*.
+   - **01 // Emergent Physics & Adaptive AI:** 4 kartu pilar lengkap dengan lencana rumus reaksi plus 3 kartu faksi AI adaptif (*Mirror Architect*, *Symbiotic Ecology*, *Dissonance Choir*).
+   - **02 // Defense Arsenal & Special Hardware:** 6 menara utama (sprite kanvas `drawTowerSprite`, biaya, role, bar statistik `DMG / SPD / RNG`, dan kedua cabang evolusi Tier III berwarna sesuai cabang), plus sorotan **Photon Prism** (`drawPrismDockIcon`) dan **Titan Mech Pilot (`[TAB]`)**.
+   - **03 // Full 17-Sector Campaign Atlas & Monster Unik:** filter Act (`ALL 17`, `ACT I: FRONTIER`, `ACT II: CRUCIBLE`, `ACT III: OMEGA`) yang menjaga posisi gulir (`scrollTop`), menampilkan minimap kanvas (`renderSectorMiniPreview`), monster signature (`enemyIcon` + `traitDesc`), dan tombol *deploy* langsung.
+   - **04 // Combo Lab & Closing Banner:** resep sinergi utama beserta tombol *Tonton di Live Sandbox*, matriks kontrol, CTA penutup dengan efek kilau, dan preferensi **`Skip Intro Next Time`** (`SAVE.skipLanding`).
+
+### 50.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_landing_page.js`: **LULUS (`ALL LANDING PAGE (OPSI 2) TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=89081 steps=39344`)**
+- **Seluruh 39 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 39 TEST SUITES + AUDIT + SMOKE PASSED!`).**
