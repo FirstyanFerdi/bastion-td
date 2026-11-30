@@ -2062,7 +2062,7 @@ function renderLandingPage(actFilter) {
   if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
     lpActiveAct = actFilter;
   }
-  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis') {
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical') {
     lpDemoMode = actFilter.replace('demo_', '');
   }
   const shell = $('lpShell');
@@ -2088,7 +2088,8 @@ function renderLandingPage(actFilter) {
     optics: { title: 'OPTICAL RICOCHET x3 + CROSSFIRE PIN', sub: 'Railgun membias lewat target beku & memantul di Photon Prism menghantam titik lemah belakang.' },
     comet: { title: 'CRYO-PLASMA COMET CATALYSIS', sub: 'Bola Plasma melintasi kabut Cryo menjadi komet super-cepat dengan ledakan armor shred luas.' },
     circuit: { title: 'SURFACE CIRCUIT + HARMONIC CHORD', sub: 'Listrik Tesla merambat di genangan Acid/Wet lantai sekaligus menyelaraskan chord 2 menara.' },
-    symbiosis: { title: 'POLARITY TETHER + CASCADE x5 OMEGA', sub: 'Target Plasma (+Pole) & Cryo (-Pole) saling menarik dan bertabrakan di jalur Flux Slipstream!' }
+    symbiosis: { title: 'POLARITY TETHER + CASCADE x5 OMEGA', sub: 'Target Plasma (+Pole) & Cryo (-Pole) saling menarik dan bertabrakan di jalur Flux Slipstream!' },
+    alchemical: { title: 'CRYO AIRBURST + 4-STATUS MELTDOWN', sub: 'Cryo memecah Plasma di udara jadi 3 pecahan & 4 debuff memicu Domino Status Meltdown!' }
   };
   const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
 
@@ -2140,6 +2141,7 @@ function renderLandingPage(actFilter) {
               '<button class="lp-demo-tab' + (lpDemoMode === 'comet' ? ' active' : '') + '" data-lp-demo="comet" tabindex="-1">&#10052; Cryo-Comet</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'circuit' ? ' active' : '') + '" data-lp-demo="circuit" tabindex="-1">&#9889; Circuit</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'symbiosis' ? ' active' : '') + '" data-lp-demo="symbiosis" tabindex="-1">&#9879; Polarity 29.0</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'alchemical' ? ' active' : '') + '" data-lp-demo="alchemical" tabindex="-1">&#128293; Airburst 30.0</button>' +
             '</div>' +
           '</div>' +
           '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
@@ -2574,6 +2576,26 @@ function drawHeroDiorama(dt) {
     c.beginPath(); c.arc(mx, my, 6 + Math.sin(t * 8) * 2, 0, Math.PI * 2); c.fill();
     c.font = '700 11px monospace';
     c.fillText('⚡ POLARITY SNAP -> CASCADE x5 OMEGA!', 130, 44);
+  } else if (lpDemoMode === 'alchemical') {
+    // 30.0 Airburst 3-Way Cryo-Shrapnel Split + Phase Rift Portal + Domino Meltdown
+    c.strokeStyle = '#f472b6'; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(220, 148, 28, 0, Math.PI * 2); c.stroke();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'plasma', 1, { x: 96, y: 175, angle: -0.2 }, t);
+        drawSpr(c, 'cryo', 1, { x: 185, y: 135, angle: 0 }, t);
+      } catch (_) {}
+    }
+    const burstPhase = (t * 0.9) % 1;
+    const bx = 185 + burstPhase * 130, by = 135 + burstPhase * 55;
+    for (let k = -1; k <= 1; k++) {
+      c.fillStyle = '#67e8f9';
+      c.beginPath(); c.arc(bx, by + k * burstPhase * 34, 5, 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = 'rgba(232, 121, 249, 0.7)'; c.lineWidth = 2.5;
+    c.beginPath(); c.arc(enemies[2].x, enemies[2].y, 18 + (t * 28) % 34, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#e879f9'; c.font = '700 11px monospace';
+    c.fillText('☢ AIRBURST 3x + 4-STATUS MELTDOWN!', 145, 44);
   } else {
     // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
     c.fillStyle = 'rgba(163, 230, 53, 0.20)';

@@ -547,6 +547,8 @@ function render() {
   drawTopologicalFieldVfx(c, time);
   // 29.0 The Chrono-Flux & Phase Symbiosis Battlefield VFX
   drawSymbiosisFieldVfx(c, time);
+  // 30.0 The Alchemical Airburst & Phase Contagion Battlefield VFX
+  drawAlchemicalFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -758,6 +760,8 @@ function render() {
   drawTopologicalHUD(c, time);
   // 29.0 The Chrono-Flux & Phase Symbiosis Compact Cascade Pill
   drawSymbiosisHUD(c, time);
+  // 30.0 The Alchemical Airburst & Phase Contagion Compact Pill
+  drawAlchemicalHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -4972,6 +4976,89 @@ function drawSymbiosisHUD(c, time) {
   } else {
     c.fillStyle = '#e879f9';
     c.fillText('POL:' + (sy.polaritySnapCount || 0) + ' SLP:' + (sy.slipstreamBoostCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawAlchemicalFieldVfx(c, time) {
+  if (!G || !G.alchemical) return;
+  const al = G.alchemical;
+  c.save();
+
+  // 1. Heat Siphon Superheated Steam Pockets
+  if (al.steamPockets && al.steamPockets.length > 0) {
+    for (const sp of al.steamPockets) {
+      const a = clamp((sp.life || 0) / (sp.maxLife || 3.5), 0, 1);
+      c.fillStyle = 'rgba(224, 242, 254, ' + (a * 0.14) + ')';
+      c.strokeStyle = 'rgba(125, 211, 252, ' + (a * 0.55) + ')';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.arc(sp.x, sp.y, sp.r || 52, 0, TAU); c.fill(); c.stroke();
+    }
+  }
+
+  // 2. Tactician Phase Rift Tiles
+  if (al.phaseRifts && al.phaseRifts.length > 0) {
+    for (const rf of al.phaseRifts) {
+      const a = clamp((rf.life || 0) / (rf.maxLife || 8.0), 0, 1);
+      c.save();
+      c.translate(rf.x, rf.y);
+      c.rotate((time || 0) * 1.4);
+      c.strokeStyle = 'rgba(244, 114, 182, ' + (0.4 + 0.5 * a) + ')';
+      c.lineWidth = 2.2;
+      c.setLineDash([7, 5]);
+      c.beginPath(); c.arc(0, 0, rf.r || 36, 0, TAU); c.stroke();
+      c.setLineDash([]);
+      c.restore();
+    }
+  }
+
+  // 3. Phase Beacon Homing Arcs & Contagion Rings
+  if (al.beaconArcs && al.beaconArcs.length > 0) {
+    for (const ba of al.beaconArcs) {
+      const a = clamp((ba.life || 0) / (ba.maxLife || 0.28), 0, 1);
+      c.strokeStyle = 'rgba(251, 191, 36, ' + a + ')';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(ba.x1, ba.y1); c.lineTo(ba.x2, ba.y2); c.stroke();
+    }
+  }
+  if (al.contagionRings && al.contagionRings.length > 0) {
+    for (const cr of al.contagionRings) {
+      const k = 1 - clamp((cr.life || 0) / (cr.maxLife || 0.45), 0, 1);
+      c.strokeStyle = 'rgba(232, 121, 249, ' + (1 - k) + ')';
+      c.lineWidth = 3;
+      c.beginPath(); c.arc(cr.x, cr.y, 12 + ((cr.r || 95) - 12) * k, 0, TAU); c.stroke();
+    }
+  }
+  c.restore();
+}
+
+function drawAlchemicalHUD(c, time) {
+  if (!G || !G.alchemical) return;
+  const al = G.alchemical;
+  const hasAct = (al.airburstCount || 0) > 0 || (al.contagionCount || 0) > 0 || (al.siphonCount || 0) > 0 ||
+    (al.mortarMirrorCount || 0) > 0 || (al.riftSpawnCount || 0) > 0 || (al.weaverThreats && al.weaverThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 572, by = 96, bw = 166, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (al.weaverThreats && al.weaverThreats.length > 0) ? 'rgba(244, 114, 182, 0.82)' : 'rgba(192, 132, 252, 0.70)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#f472b6';
+  c.fillText('MLD:' + (al.contagionCount || 0) + ' AB:' + (al.airburstCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (al.weaverThreats && al.weaverThreats.length > 0) {
+    c.fillStyle = '#fbbf24';
+    c.fillText('WVR:' + al.weaverThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#7dd3fc';
+    c.fillText('SIF:' + (al.siphonCount || 0) + ' RFT:' + (al.riftSpawnCount || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

@@ -1176,6 +1176,10 @@ const ED = {
   flux_anchor: { name: 'Flux Polarity Inverter', hp: 540, speed: 54, r: 16, armor: 0.35, reward: 46, leak: 2, isFluxAnchor: true, mass: 2.8, color: '#fb7185' },
   echo_leech: { name: 'Slipstream Echo-Leech', hp: 360, speed: 84, r: 14, armor: 0.20, reward: 38, leak: 2, isEchoLeech: true, mass: 1.1, color: '#38bdf8' },
   paradox_catalyst: { name: 'Chrono-Vault Catalyst', hp: 1450, speed: 42, r: 22, armor: 0.45, reward: 95, leak: 3, isParadoxCatalyst: true, mass: 4.0, color: '#fde047' },
+  // 30.0 The Alchemical Airburst & Phase Contagion: Entropy Weaver Collective
+  null_absorber: { name: 'Null Catalyst Sponge', hp: 560, speed: 52, r: 16, armor: 0.35, reward: 48, leak: 2, isNullAbsorber: true, mass: 2.9, color: '#a855f7' },
+  blink_hijacker: { name: 'Phase Blink Hijacker', hp: 350, speed: 82, r: 14, armor: 0.18, reward: 40, leak: 2, isBlinkHijacker: true, mass: 1.2, color: '#f472b6' },
+  swarm_herald: { name: 'Counter-Battery Herald', hp: 780, speed: 44, r: 19, armor: 0.42, reward: 68, leak: 3, isSwarmHerald: true, mass: 3.8, color: '#f59e0b' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1335,6 +1339,13 @@ function buildSpawns(n) {
     const synList = analyzeQuantumSyndicate(n);
     for (let qIdx = 0; qIdx < synList.length; qIdx++) {
       add(5.2 + qIdx * 2.5, synList[qIdx]);
+    }
+  }
+  // 30.0 The Entropy Weaver Collective: Counter-Spawns for Contagion, Beacon & Heat Siphon
+  if (typeof analyzeEntropyWeavers === 'function') {
+    const weavList = analyzeEntropyWeavers(n);
+    for (let wIdx = 0; wIdx < weavList.length; wIdx++) {
+      add(5.6 + wIdx * 2.6, weavList[wIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3602,7 +3613,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     slag_magnet_juggernaut: 4.5,
     flux_anchor: 2.8,
     echo_leech: 1.1,
-    paradox_catalyst: 4.0
+    paradox_catalyst: 4.0,
+    null_absorber: 2.9,
+    blink_hijacker: 1.2,
+    swarm_herald: 3.8
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3766,6 +3780,57 @@ const CHRONO_SYMBIOSIS_CONFIG = {
     triggerCount: 2,
     shieldGain: 80,
     catalystRewardCores: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 30.0: THE ALCHEMICAL AIRBURST & PHASE CONTAGION ENGINE
+   Mid-Air Airbursts, Mortar Mirror, Heat Siphon, Phase Beacons,
+   4-Status Domino Meltdown, Phase Rifts & Entropy Weaver AI
+   ============================================================ */
+const ALCHEMICAL_AIRBURST_CONFIG = {
+  airburst: {
+    fragCount: 3,
+    fragSpreadRad: 0.36,
+    fragDmgRatio: 0.42,
+    fragDistPx: 145
+  },
+  heatSiphon: {
+    radiusTiles: 1.8,
+    minTowerHeat: 55,
+    steamDuration: 3.5,
+    steamShredBonus: 0.18
+  },
+  beacon: {
+    duration: 2.5,
+    homingRadiusTiles: 3.5,
+    minDebuffs: 2,
+    bonusDmgMult: 1.18
+  },
+  contagion: {
+    minStatuses: 4,
+    radiusPx: 95,
+    spreadCount: 3,
+    implosionDmg: 120,
+    cdCutSec: 1.0,
+    cooldownSec: 1.8
+  },
+  phaseRift: {
+    duration: 8.0,
+    radiusPx: 36,
+    triggerEraCount: 3,
+    dupDmgRatio: 0.45
+  },
+  weavers: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    absorberRadius: 100,
+    absorberHeal: 95,
+    hijackBlinkPx: 85,
+    heraldMortarCd: 6.5,
+    heraldJackpotCores: 2
   }
 };
 

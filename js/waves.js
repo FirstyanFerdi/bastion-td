@@ -201,6 +201,11 @@ function onWaveClear() {
       G.symbiosis.motifFreq.relay = Math.floor((G.symbiosis.motifFreq.relay || 0) * 0.5);
     }
   }
+  if (G.alchemical && G.alchemical.motifFreq) {
+    G.alchemical.motifFreq.contagion = Math.floor((G.alchemical.motifFreq.contagion || 0) * 0.5);
+    G.alchemical.motifFreq.siphon = Math.floor((G.alchemical.motifFreq.siphon || 0) * 0.5);
+    G.alchemical.motifFreq.beacon = Math.floor((G.alchemical.motifFreq.beacon || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

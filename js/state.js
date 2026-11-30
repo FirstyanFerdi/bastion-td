@@ -512,6 +512,24 @@ function newGame(keepSpeed) {
       discoveredSymbiosis: {},
       motifFreq: { slipstream: 0, polarity: 0, relay: 0 },
       syndicateThreats: []
+    },
+    // 30.0 The Alchemical Airburst & Phase Contagion Engine
+    alchemical: {
+      airburstCount: 0,
+      mortarMirrorCount: 0,
+      siphonCount: 0,
+      beaconCount: 0,
+      contagionCount: 0,
+      riftSpawnCount: 0,
+      pentaMasterworkCount: 0,
+      discoveredPenta: {},
+      steamPockets: [],
+      phaseRifts: [],
+      beaconArcs: [],
+      contagionRings: [],
+      recentEraTags: [],
+      motifFreq: { contagion: 0, siphon: 0, beacon: 0 },
+      weaverThreats: []
     }
   };
   initDoctrineSkills();
@@ -1476,6 +1494,10 @@ function mechSwingBlade() {
       }
     }
   }
+  // 30.0 Titan Mech Thermal Blade Sweep reflects nearby hostile mortars too
+  if (typeof reflectMortarsFromShockwave === 'function') {
+    reflectMortarsFromShockwave(m.x, m.y, cfg.bladeRadius, null);
+  }
   return true;
 }
 
@@ -2395,6 +2417,11 @@ function dealDamage(e, amount, type, src, opts) {
 
   if (type === 'phys') {
     let effArmor = Math.max(0, (e.armor || 0) - (e.shred || 0));
+    if (typeof isInSteamPocket === 'function' && isInSteamPocket(e.x, e.y)) {
+      const shBonus = (typeof getAlchemicalCfg === 'function') ? getAlchemicalCfg().heatSiphon.steamShredBonus : 0.18;
+      e.shred = Math.min(e.armor || 0, (e.shred || 0) + shBonus);
+      effArmor = Math.max(0, effArmor - shBonus);
+    }
     // Commander Skill: AP Sabot Rounds ignores 75% armor
     if (G && G.sabotRoundsT > 0) effArmor *= 0.25;
     if (src && src.type === 'gatling' && hasPerk('depleted_uranium')) effArmor = Math.max(0, effArmor - 0.25);
@@ -2848,6 +2875,13 @@ function dealDamage(e, amount, type, src, opts) {
   // 29.0 Apply Electro-Magnetic Polarity Tether on living targets after damage & reactions resolve
   if (e.hp > 0 && !e.dead && typeof processPolarityTether === 'function' && (!opts || (!opts.noPolarity && !opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain && !opts.isDebrisShot && !opts.noShrapnel))) {
     processPolarityTether(e, type, src, opts);
+  }
+  // 30.0 Phase Beacon Activation (Crit on >=2 debuffs) & 4-Status Critical Contagion Meltdown
+  if (e.hp > 0 && !e.dead && opts && opts.crit && !opts.isBeacon && typeof triggerPhaseBeacon === 'function') {
+    triggerPhaseBeacon(e, src, opts);
+  }
+  if (e.hp > 0 && !e.dead && typeof checkStatusCriticalMeltdown === 'function' && (!opts || (!opts.isMeltdown && !opts.isReaction && !opts.isGridSpillover))) {
+    checkStatusCriticalMeltdown(e, src, opts);
   }
   Sfx.play('hit');
   if (e.hp <= 0) killEnemy(e, src);
@@ -4754,10 +4788,27 @@ function detonateMortar(m) {
         e.staggerT = 2.5;
       }
     }
+    if (m.isHeraldReflect && G) {
+      const cfg30 = (typeof getAlchemicalCfg === 'function') ? getAlchemicalCfg().weavers : { heraldJackpotCores: 2 };
+      for (const foe of (G.enemies || [])) {
+        if (!foe.dead && foe.shield > 0) { foe.shield = 0; foe.shieldT = 0; }
+      }
+      if (typeof addCores === 'function') addCores(cfg30.heraldJackpotCores || 2);
+      if (typeof addText === 'function') addText(m.tx, m.ty - 38, '★ HERALD COUNTER-BATTERY: ALL SHIELDS SHATTERED & +2 CORES! ★', '#fde047', 15);
+      if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('victory');
+    }
   } else {
     if (typeof shake === 'function') shake(8.0);
     burst(m.tx, m.ty, 20, '#f97316', 130, 0.5, 3.5, true);
     addRing(m.tx, m.ty, 15, 80, 0.4, '#ea580c', 3);
+    if (m.suppressSiphon && G.towers) {
+      for (const tw of G.towers) {
+        if (Math.hypot(tw.x - m.tx, tw.y - m.ty) <= 75) {
+          tw.siphonSuppressedT = 6.0;
+          if (typeof addText === 'function') addText(tw.x, tw.y - 20, 'SIPHON JAMMED!', '#f59e0b', 11);
+        }
+      }
+    }
     if (G.mech && G.mech.active && Math.hypot(G.mech.x - m.tx, G.mech.y - m.ty) <= (m.radius || 45)) {
       G.mech.hp = Math.max(0, G.mech.hp - 120);
       addText(G.mech.x, G.mech.y - 20, '-120 MECH HP', '#ef4444', 14);
@@ -7767,6 +7818,8 @@ function updateBastion20Systems(dt) {
   updateHarmonicSystems(dt);
   // 29.0 The Chrono-Flux & Phase Symbiosis Systems
   updateSymbiosisSystems(dt);
+  // 30.0 The Alchemical Airburst & Phase Contagion Systems
+  updateAlchemicalSystems(dt);
 }
 
 /* ============================================================
@@ -9199,10 +9252,12 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags26 = ['crossfire_pin', 'overkill_relay', 'grid_spillover', 'corpse_detonation', 'ice_tomb', 'voltaic_corpse', 'barricade_nova'];
     const tags27 = ['prism_bounce', 'tri_pen_resonance', 'debris_barrage', 'crater_echo', 'chord_volley'];
     const tags29 = ['flux_slipstream', 'polarity_tether', 'relay_imprint', 'relay_mech_imprint', 'hazard_echo', 'cascade_omega', 'wave_collision'];
+    const tags30 = ['cryo_airburst', 'mortar_mirror', 'heat_siphon', 'phase_beacon', 'status_contagion', 'phase_rift'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
     const has29 = clean.some(s => tags29.includes(s));
+    const has30 = clean.some(s => tags30.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9213,7 +9268,16 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0);
+    if (typeof maybeSpawnPhaseRift === 'function') {
+      const activeEras = [];
+      if (has25) activeEras.push('25');
+      if (has26) activeEras.push('26');
+      if (has27) activeEras.push('27');
+      if (has29) activeEras.push('29');
+      if (has30) activeEras.push('30');
+      maybeSpawnPhaseRift(activeEras, x, y);
+    }
     if (has25 && has26) {
       // Citadel climate bonus on Cross-Axiom discoveries
     }
@@ -9255,6 +9319,18 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addCores === 'function') addCores(1);
         } else {
           G.symbiosis.discoveredSymbiosis[mwSig]++;
+        }
+      }
+      if (eraCount >= 5 && G.alchemical) {
+        if (!G.alchemical.discoveredPenta[mwSig]) {
+          G.alchemical.discoveredPenta[mwSig] = 1;
+          G.alchemical.pentaMasterworkCount = (G.alchemical.pentaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 100;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 100;
+          bountyGold += 100;
+          if (typeof addCores === 'function') addCores(1);
+        } else {
+          G.alchemical.discoveredPenta[mwSig]++;
         }
       }
     }
@@ -10977,6 +11053,321 @@ function updateSymbiosisSystems(dt) {
   };
   decayList(sy.slipstreams);
   decayList(sy.tetherArcs);
+}
+
+/* ============================================================
+   30.0 THE ALCHEMICAL AIRBURST & PHASE CONTAGION ENGINE FUNCTIONS
+   ============================================================ */
+
+function getAlchemicalCfg() {
+  return (typeof ALCHEMICAL_AIRBURST_CONFIG !== 'undefined') ? ALCHEMICAL_AIRBURST_CONFIG : {
+    airburst: { fragCount: 3, fragSpreadRad: 0.36, fragDmgRatio: 0.42, fragDistPx: 145 },
+    heatSiphon: { radiusTiles: 1.8, minTowerHeat: 55, steamDuration: 3.5, steamShredBonus: 0.18 },
+    beacon: { duration: 2.5, homingRadiusTiles: 3.5, minDebuffs: 2, bonusDmgMult: 1.18 },
+    contagion: { minStatuses: 4, radiusPx: 95, spreadCount: 3, implosionDmg: 120, cdCutSec: 1.0, cooldownSec: 1.8 },
+    phaseRift: { duration: 8.0, radiusPx: 36, triggerEraCount: 3, dupDmgRatio: 0.45 },
+    weavers: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, absorberRadius: 100, absorberHeal: 95, hijackBlinkPx: 85, heraldMortarCd: 6.5, heraldJackpotCores: 2 }
+  };
+}
+
+function isInSteamPocket(px, py) {
+  if (!G || !G.alchemical || !G.alchemical.steamPockets) return false;
+  for (const sp of G.alchemical.steamPockets) {
+    if (sp && sp.life > 0 && Math.hypot(px - sp.x, py - sp.y) <= (sp.r || 48)) return true;
+  }
+  return false;
+}
+
+function countEnemyStatuses(e) {
+  if (!e) return 0;
+  let cnt = 0;
+  if (e.slowT > 0 || e.freezeT > 0 || e.stunT > 0) cnt++;
+  if (e.shred > 0) cnt++;
+  if (e.thermiteT > 0 || e.bleedT > 0) cnt++;
+  if (e.brittleT > 0) cnt++;
+  if (e.acidT > 0) cnt++;
+  if (e.pole) cnt++;
+  return cnt;
+}
+
+function triggerAirburstSplits(cx, cy, radiusPx, triggerType, src) {
+  if (!G || !G.proj || !G.alchemical || G.proj.length === 0) return 0;
+  const cfg = getAlchemicalCfg().airburst;
+  const count = cfg.fragCount || 3;
+  const spread = cfg.fragSpreadRad || 0.36;
+  const ratio = cfg.fragDmgRatio || 0.42;
+  const fDist = cfg.fragDistPx || 145;
+  let splits = 0;
+
+  for (let i = G.proj.length - 1; i >= 0; i--) {
+    const p = G.proj[i];
+    if (!p || p.isAirburstFrag || p.type === 'singularity_orb' || p.isPrismFragment) continue;
+    if (Math.hypot((p.x || 0) - cx, (p.y || 0) - cy) <= radiusPx) {
+      const baseAng = Math.atan2((p.ty || p.y) - p.y, (p.tx || p.x) - p.x);
+      const baseChain = (typeof appendChainStep === 'function') ? appendChainStep(p.chain || ['plasma'], 'cryo_airburst') : ['plasma', 'cryo_airburst'];
+      G.proj.splice(i, 1);
+      for (let k = 0; k < count; k++) {
+        const ang = baseAng + (k - (count - 1) / 2) * spread;
+        G.proj.push({
+          x: p.x, y: p.y,
+          tx: p.x + Math.cos(ang) * fDist,
+          ty: p.y + Math.sin(ang) * fDist,
+          dmg: Math.max(8, Math.round((p.dmg || 45) * ratio)),
+          splash: Math.max(28, (p.splash || 55) * 0.65),
+          shred: (p.shred || 0.15) + 0.08,
+          src: p.src || src,
+          trail: 0,
+          cryoInfused: true,
+          isAirburstFrag: true,
+          speedMult: (p.speedMult || 1.0) * 1.25,
+          chain: baseChain.slice()
+        });
+      }
+      splits++;
+      G.alchemical.airburstCount = (G.alchemical.airburstCount || 0) + 1;
+      if (typeof burst === 'function') burst(p.x, p.y, 12, '#67e8f9', 110, 0.35, 3, true);
+      if (typeof addText === 'function') addText(p.x, p.y - 18, '❄ CRYO-SHRAPNEL AIRBURST!', '#67e8f9', 13);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(baseChain, p.x, p.y);
+    }
+  }
+  return splits;
+}
+
+function reflectMortarsFromShockwave(cx, cy, radiusPx, src) {
+  if (!G || !G.incomingMortars || !G.alchemical || G.incomingMortars.length === 0) return 0;
+  let reflected = 0;
+  for (const m of G.incomingMortars) {
+    if (!m || m.reflected) continue;
+    if (Math.hypot((m.x || 0) - cx, (m.y || 0) - cy) <= (radiusPx || 65) + 28) {
+      m.reflected = true;
+      if (m.isHeraldMortar) m.isHeraldReflect = true;
+      let targetX = m.originX || (cx + 120), targetY = m.originY || cy;
+      if (G.enemies && G.enemies.length > 0) {
+        const foe = G.enemies.find(e => !e.dead);
+        if (foe) { targetX = foe.x; targetY = foe.y; }
+      }
+      m.sx = m.x; m.sy = m.y;
+      m.tx = targetX; m.ty = targetY;
+      m.progress = 0;
+      m.speed = 1.35;
+      m.damage = Math.round((m.damage || 200) * 2.0);
+      reflected++;
+      G.alchemical.mortarMirrorCount = (G.alchemical.mortarMirrorCount || 0) + 1;
+      if (typeof addText === 'function') addText(m.x, m.y - 20, '🛡 KINETIC MORTAR MIRROR 2x!', '#38bdf8', 13);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([src && src.type ? src.type : 'blast', 'mortar_mirror'], m.x, m.y);
+    }
+  }
+  return reflected;
+}
+
+function processCryoHeatSiphon(cryoTower) {
+  if (!G || !G.towers || !G.alchemical || !cryoTower) return null;
+  const cfg = getAlchemicalCfg().heatSiphon;
+  const radPx = (cfg.radiusTiles || 1.8) * (typeof TILE !== 'undefined' ? TILE : 56);
+  const minH = cfg.minTowerHeat || 55;
+  let siphoned = null;
+
+  for (const tw of G.towers) {
+    if (!tw || tw === cryoTower || tw.type === 'relay' || tw.type === 'cryo') continue;
+    if ((tw.siphonSuppressedT || 0) > 0) continue;
+    if ((tw.heat || 0) >= minH && Math.hypot(tw.x - cryoTower.x, tw.y - cryoTower.y) <= radPx) {
+      tw.heat = Math.round(tw.heat * 0.5);
+      cryoTower.cd = (cryoTower.cd || 0) * 0.85;
+      const sx = (cryoTower.x + tw.x) * 0.5;
+      const sy = (cryoTower.y + tw.y) * 0.5;
+      G.alchemical.steamPockets.push({ x: sx, y: sy, r: 52, life: cfg.steamDuration || 3.5, maxLife: cfg.steamDuration || 3.5 });
+      G.alchemical.siphonCount = (G.alchemical.siphonCount || 0) + 1;
+      G.alchemical.motifFreq.siphon = (G.alchemical.motifFreq.siphon || 0) + 1;
+      siphoned = tw;
+      if (typeof burst === 'function') burst(sx, sy, 10, '#e0f2fe', 90, 0.35, 2.5, true);
+      if (typeof addText === 'function') addText(sx, sy - 18, '♨ HEAT SIPHON STEAM!', '#7dd3fc', 12);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['cryo', tw.type || 'tower', 'heat_siphon'], sx, sy);
+      break;
+    }
+  }
+  return siphoned;
+}
+
+function triggerPhaseBeacon(e, src, opts) {
+  if (!G || !G.alchemical || !e || e.dead) return false;
+  const cfg = getAlchemicalCfg().beacon;
+  if (countEnemyStatuses(e) < (cfg.minDebuffs || 2)) return false;
+  if (e.beaconT > 0.5) return false;
+
+  e.beaconT = cfg.duration || 2.5;
+  G.alchemical.beaconCount = (G.alchemical.beaconCount || 0) + 1;
+  G.alchemical.motifFreq.beacon = (G.alchemical.motifFreq.beacon || 0) + 1;
+  if (typeof addText === 'function') addText(e.x, e.y - 26, '✦ PHASE BEACON LOCK!', '#fbbf24', 12);
+  if (typeof evaluateEmergentNovelty === 'function') {
+    const ch = (opts && opts.chain) ? appendChainStep(opts.chain, 'phase_beacon') : [src && src.type ? src.type : 'crit', 'phase_beacon'];
+    evaluateEmergentNovelty(ch, e.x, e.y);
+  }
+  return true;
+}
+
+function checkStatusCriticalMeltdown(e, src, opts) {
+  if (!G || !G.alchemical || !e || e.dead || e.isNullAbsorber) return null;
+  const cfg = getAlchemicalCfg().contagion;
+  const now = G.time || 0;
+  if (now - (e.lastMeltdownT || -9) < (cfg.cooldownSec || 1.8)) return null;
+  if (countEnemyStatuses(e) < (cfg.minStatuses || 4)) return null;
+
+  e.lastMeltdownT = now;
+  // Consume 2 volatile states for controlled Domino Contagion pacing
+  if (e.thermiteT > 0) e.thermiteT = 0;
+  else if (e.acidT > 0) e.acidT = 0;
+  if (e.brittleT > 0) e.brittleT = 0;
+  else if (e.slowT > 0) e.slowT *= 0.5;
+
+  const rad = cfg.radiusPx || 95;
+  const dmg = cfg.implosionDmg || 120;
+  G.alchemical.contagionCount = (G.alchemical.contagionCount || 0) + 1;
+  G.alchemical.motifFreq.contagion = (G.alchemical.motifFreq.contagion || 0) + 1;
+  G.alchemical.contagionRings.push({ x: e.x, y: e.y, r: rad, life: 0.45, maxLife: 0.45 });
+
+  if (typeof addRing === 'function') addRing(e.x, e.y, 10, rad, 0.45, '#c084fc', 4);
+  if (typeof burst === 'function') burst(e.x, e.y, 20, '#c084fc', 150, 0.45, 3.5, true);
+  if (typeof addText === 'function') addText(e.x, e.y - 30, '☢ STATUS MELTDOWN CONTAGION!', '#e879f9', 14);
+  if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('reaction');
+
+  if (G.skills) {
+    for (const sk in G.skills) {
+      if (G.skills[sk] && G.skills[sk].cd > 0) G.skills[sk].cd = Math.max(0, G.skills[sk].cd - (cfg.cdCutSec || 1.0));
+    }
+  }
+
+  const baseChain = (opts && opts.chain) ? appendChainStep(opts.chain, 'status_contagion') : ['meltdown', 'status_contagion'];
+  let infected = 0;
+  if (G.enemies) {
+    for (const foe of G.enemies) {
+      if (foe.dead || foe === e || foe.isNullAbsorber) continue;
+      if (Math.hypot(foe.x - e.x, foe.y - e.y) <= rad) {
+        if (infected < (cfg.spreadCount || 3)) {
+          foe.slowAmt = Math.max(foe.slowAmt || 0, 0.35);
+          foe.slowT = Math.max(foe.slowT || 0, 2.2);
+          foe.brittle = Math.max(foe.brittle || 0, 0.25);
+          foe.brittleT = Math.max(foe.brittleT || 0, 2.5);
+          infected++;
+        }
+        dealDamage(foe, dmg, 'energy', src, { isMeltdown: true, isNoveltyEvaluated: true, chain: baseChain });
+      }
+    }
+  }
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(baseChain, e.x, e.y);
+  return { infected, chain: baseChain };
+}
+
+function maybeSpawnPhaseRift(eraTags, x, y) {
+  if (!G || !G.alchemical || !Array.isArray(eraTags) || eraTags.length === 0) return null;
+  const al = G.alchemical;
+  const cfg = getAlchemicalCfg().phaseRift;
+  for (const tag of eraTags) {
+    if (al.recentEraTags[al.recentEraTags.length - 1] !== tag) al.recentEraTags.push(tag);
+  }
+  if (al.recentEraTags.length > 6) al.recentEraTags.splice(0, al.recentEraTags.length - 6);
+  const uniq = new Set(al.recentEraTags.slice(-3));
+  if (uniq.size >= (cfg.triggerEraCount || 3)) {
+    al.recentEraTags = [];
+    const rx = typeof x === 'number' ? x : 480;
+    const ry = typeof y === 'number' ? y : 260;
+    const rift = { x: rx, y: ry, r: cfg.radiusPx || 36, life: cfg.duration || 8.0, maxLife: cfg.duration || 8.0 };
+    al.phaseRifts.push(rift);
+    al.riftSpawnCount = (al.riftSpawnCount || 0) + 1;
+    if (typeof addRing === 'function') addRing(rx, ry, 8, rift.r, 0.5, '#f472b6', 3);
+    if (typeof addText === 'function') addText(rx, ry - 24, '✦ PHASE RIFT OPENED!', '#f472b6', 13);
+    return rift;
+  }
+  return null;
+}
+
+function checkPhaseRiftDuplicate(x1, y1, x2, y2, baseDmg, type, src, chain) {
+  if (!G || !G.alchemical || !G.alchemical.phaseRifts || G.alchemical.phaseRifts.length === 0) return false;
+  const cfg = getAlchemicalCfg().phaseRift;
+  for (const rf of G.alchemical.phaseRifts) {
+    if (!rf || rf.life <= 0) continue;
+    const dist = (typeof pointToSegDist29 === 'function') ? pointToSegDist29(rf.x, rf.y, x1, y1, x2, y2) : Math.hypot(rf.x - x1, rf.y - y1);
+    if (dist <= (rf.r || 36)) {
+      const target = G.enemies ? G.enemies.find(e => !e.dead && Math.hypot(e.x - rf.x, e.y - rf.y) <= 180) : null;
+      if (target) {
+        const dupChain = (typeof appendChainStep === 'function') ? appendChainStep(chain || [type], 'phase_rift') : [type, 'phase_rift'];
+        if (typeof addFx === 'function') addFx('tracer', rf.x, rf.y, target.x, target.y, 0.14, '#f472b6', 2.8);
+        dealDamage(target, Math.max(12, Math.round(baseDmg * (cfg.dupDmgRatio || 0.45))), type, src, { isReaction: true, chain: dupChain });
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function analyzeEntropyWeavers(wave) {
+  if (!G || !G.alchemical) return [];
+  const cfg = getAlchemicalCfg().weavers;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) + ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.alchemical.weaverThreats = [];
+    return [];
+  }
+
+  const freq = G.alchemical.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.contagion || 0) >= trig) { picks.push('null_absorber'); names.push('ABSORBER'); }
+  if ((freq.beacon || 0) >= trig) { picks.push('blink_hijacker'); names.push('HIJACKER'); }
+  if ((freq.siphon || 0) >= trig) { picks.push('swarm_herald'); names.push('HERALD'); }
+
+  G.alchemical.weaverThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateAlchemicalSystems(dt) {
+  if (!G || !G.alchemical) return;
+  const al = G.alchemical;
+  const cfg = getAlchemicalCfg().weavers;
+
+  // Null Catalyst Sponge drains nearby debuffs to heal itself and armor up
+  if (G.enemies && G.enemies.length > 0) {
+    const absR = cfg.absorberRadius || 100;
+    for (const e of G.enemies) {
+      if (e.dead || !e.isNullAbsorber) continue;
+      e.absCd = (e.absCd !== undefined ? e.absCd : 1.2) - dt;
+      if (e.absCd <= 0) {
+        e.absCd = 2.0;
+        let drained = 0;
+        for (const o of G.enemies) {
+          if (o.dead || o === e || Math.hypot(o.x - e.x, o.y - e.y) > absR) continue;
+          if (o.slowT > 0 || o.brittleT > 0 || o.thermiteT > 0 || o.acidT > 0) {
+            o.slowT = 0; o.brittleT = 0; o.thermiteT = 0; o.acidT = 0;
+            drained++;
+          }
+        }
+        if (drained > 0) {
+          e.hp = Math.min(e.maxHp, e.hp + drained * (cfg.absorberHeal || 95));
+          e.armor = Math.min(0.85, (e.armor || 0.35) + 0.06 * drained);
+          if (typeof addText === 'function') addText(e.x, e.y - 24, 'CATALYST SPONGE +' + drained, '#a855f7', 12);
+        }
+      }
+    }
+  }
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(al.steamPockets);
+  decay(al.phaseRifts);
+  decay(al.beaconArcs);
+  decay(al.contagionRings);
 }
 
 

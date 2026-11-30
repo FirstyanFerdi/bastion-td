@@ -88,6 +88,14 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     poleT: 0,
     lastPolaritySnapT: -9,
     immuneElem: null,
+    // 30.0 The Alchemical Airburst & Phase Contagion Properties
+    isNullAbsorber: !!(d && d.isNullAbsorber) || type === 'null_absorber',
+    isBlinkHijacker: !!(d && d.isBlinkHijacker) || type === 'blink_hijacker',
+    isSwarmHerald: !!(d && d.isSwarmHerald) || type === 'swarm_herald',
+    beaconT: 0,
+    lastMeltdownT: -9,
+    heraldCd: 4.5,
+    hijackBlinkCd: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -256,6 +264,35 @@ function updateEnemy(e, dt) {
   if (e.brittleT > 0) { e.brittleT -= dt; if (e.brittleT <= 0) e.brittle = 0; }
   if (e.stunT > 0) e.stunT -= dt;
   if (e.dmgT > 0) e.dmgT -= dt;
+  if (e.beaconT > 0) e.beaconT -= dt;
+  if (e.hijackBlinkCd > 0) e.hijackBlinkCd -= dt;
+
+  // 30.0 Entropy Weaver Collective Updates
+  if (!e.dead && !(e.stunT > 0) && G) {
+    if (e.isSwarmHerald) {
+      e.heraldCd = (e.heraldCd !== undefined ? e.heraldCd : 4.5) - dt;
+      if (e.heraldCd <= 0 && G.towers && G.towers.length > 0 && typeof spawnHostileMortar === 'function') {
+        const cfg = (typeof getAlchemicalCfg === 'function') ? getAlchemicalCfg().weavers : { heraldMortarCd: 6.5 };
+        e.heraldCd = cfg.heraldMortarCd || 6.5;
+        const tgtT = G.towers.find(tw => tw.type === 'cryo' || (tw.heat || 0) >= 40) || G.towers[0];
+        if (tgtT) {
+          const m = spawnHostileMortar(e.x, e.y, tgtT.x, tgtT.y, e);
+          if (m) { m.isHeraldMortar = true; m.suppressSiphon = true; }
+        }
+      }
+    }
+    if (e.isBlinkHijacker && e.hijackBlinkCd <= 0 && !(e.freezeT > 0) && G.alchemical) {
+      const cfg = (typeof getAlchemicalCfg === 'function') ? getAlchemicalCfg().weavers : { hijackBlinkPx: 85 };
+      const nearBeacon = G.enemies && G.enemies.some(o => !o.dead && o.beaconT > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 130);
+      const onRift = G.alchemical.phaseRifts && G.alchemical.phaseRifts.some(rf => rf.life > 0 && Math.hypot(rf.x - e.x, rf.y - e.y) <= (rf.r || 36) + 12);
+      if (nearBeacon || onRift) {
+        e.hijackBlinkCd = 3.0;
+        const pLen = e.pathId === 1 && typeof PLEN_BREACH !== 'undefined' ? PLEN_BREACH : (typeof PLEN !== 'undefined' ? PLEN : 9999);
+        e.d = Math.min(pLen - 14, (e.d || 0) + (cfg.hijackBlinkPx || 85));
+        if (typeof addText === 'function') addText(e.x, e.y - 22, 'PHASE BLINK!', '#f472b6', 12);
+      }
+    }
+  }
 
   // 14.0 Sublimation Steam Cloud Debuff: In-cloud detection
   e.inSteamCloud = false;

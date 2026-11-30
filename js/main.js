@@ -842,6 +842,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   HARMONIC_RICOCHET_CONFIG, resolvePrismBounce, triggerSingularityPenResonance, magnetizeDebrisFromShockwave, amplifyCraterExplosion, processSynchronousChord, analyzeDissonanceChoir, updateHarmonicSystems,
   // 29.0 The Chrono-Flux & Phase Symbiosis Exports
   CHRONO_SYMBIOSIS_CONFIG, getSymbiosisCfg, recordFluxSlipstream, isInFluxSlipstream, checkSlipstreamBoost, processPolarityTether, imprintRelayElement, triggerHazardReverberation, advanceCascadeFrenzy, analyzeQuantumSyndicate, updateSymbiosisSystems,
+  // 30.0 The Alchemical Airburst & Phase Contagion Exports
+  ALCHEMICAL_AIRBURST_CONFIG, getAlchemicalCfg, isInSteamPocket, countEnemyStatuses, triggerAirburstSplits, reflectMortarsFromShockwave, processCryoHeatSiphon, triggerPhaseBeacon, checkStatusCriticalMeltdown, maybeSpawnPhaseRift, checkPhaseRiftDuplicate, analyzeEntropyWeavers, updateAlchemicalSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

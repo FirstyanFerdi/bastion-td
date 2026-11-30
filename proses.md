@@ -3083,3 +3083,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=189922 steps=29708`)**
 - **Seluruh 40 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 40 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
+---
+
+## 52. Implementasi Bastion TD 30.0: *The Alchemical Airburst & Phase Contagion Engine* (Opsi B)
+
+### 52.1 Tiga Aksioma Baru & Sinergi Lintas-5-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0`)
+1. **Aksioma 1 — Intersepsi Ruang Udara (*Cryo-Shrapnel Airburst* & *Kinetic Counter-Battery Mortar Mirror* di [js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Pulse Airburst Catalysis (`triggerAirburstSplits`):** Gelombang `cryoPulse` yang menyapu proyektil Plasma di udara memecahnya menjadi **3 pecahan Cryo-Shrapnel** terinfusi beku (`±0.36 rad`, `42% dmg`) menghujani kerumunan.
+   - **Kinetic Mortar Mirror (`reflectMortarsFromShockwave`):** Ledakan `explode` serta tebasan `mechSwingBlade` yang mengenai mortir musuh (`G.incomingMortars`) memantulkannya balik (`2.0x damage`, *stagger*), dan pantulan mortir **`swarm_herald`** memicu *Counter-Battery Shield Shatter* + **`+2 Nanite Cores`**.
+2. **Aksioma 2 — Konveksi Panas & Pemandu Peluru (*Cryo-Thermal Heat Siphon* & *Phase Beacon*):**
+   - **Cryo-Thermal Heat Siphon (`processCryoHeatSiphon`, `isInSteamPocket`):** `Cryo Emitter` menyerap 50% panas menara di sekitarnya (`heat >= 55`, radius `1.8` petak), mempercepat cooldown Cryo (`-15%`), dan melepaskan **Superheated Steam Pocket** yang meluruhkan armor (`+18%` *shred*) terhadap serangan fisik.
+   - **Phase Beacon Lock (`triggerPhaseBeacon`, `fireGatling`):** Serangan Kritikal pada target ber-debuff `>= 2` menyalakan **Phase Beacon (`2.5s`)** yang membelokkan tembakan *Gatling* terdekat (`radius 3.5 petak`) ke target Beacon.
+3. **Aksioma 3 — Domino Infeksi 4-Status, *Phase Rift* & AI *Entropy Weaver Collective* ([js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **Status Critical Meltdown (`checkStatusCriticalMeltdown`):** Target yang mengumpulkan `>= 4` kondisi aktif sekaligus meledakkan implosi `95px` (`120 DMG`), menularkan `slow` & `brittle` ke 3 musuh di sekitarnya secara berantai (efek domino), serta memangkas cooldown Skill Commander `-1.0s`.
+   - **Tactician Phase Rift Tile (`maybeSpawnPhaseRift`, `checkPhaseRiftDuplicate`) & Penta-Era Masterwork:** Kombinasi berurutan `3` era berbeda membuka celah **Phase Rift (`8.0s`)** yang menggandakan tembakan proyektil/sinar secara gratis (`45% dmg`), sementara rantai **5 Era** membuka **Penta-Era Masterwork** (`+100 Gold` + `+1 Core`).
+   - **3 Unit AI Adaptif (*Entropy Weaver Collective* — `analyzeEntropyWeavers`):** **`null_absorber`** (*Null Catalyst Sponge*, menyedot debuff teman menjadi HP & Armor), **`blink_hijacker`** (*Phase Blink Hijacker*, melompat `+85px` saat melewati Phase Beacon / Phase Rift), serta **`swarm_herald`** (*Counter-Battery Herald*, peluncur mortir penekan Heat Siphon dengan jackpot pantulan balik).
+4. **Visual Kanvas Diegetik & *Landing Page* Opsi B ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/ui.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/ui.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawAlchemicalFieldVfx`, `drawAlchemicalHUD`, cincin Phase Beacon di `drawEnemy`, serta tab ke-5 **`🔥 Airburst 30.0`** di *Live Combat Sandbox* Landing Page dengan tetap mempertahankan **23 tombol `.cbtn`**.
+
+### 52.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_alchemical_airburst.js`: **LULUS (`ALL BASTION TD 30.0 ALCHEMICAL AIRBURST & PHASE CONTAGION TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=208279 steps=31286`)**
+- **Seluruh 41 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 41 TEST SUITES + AUDIT + SMOKE PASSED!`).**

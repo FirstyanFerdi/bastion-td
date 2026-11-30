@@ -667,6 +667,9 @@ function updateTower(t, dt) {
     t.ionOverchargeT = Math.max(0, t.ionOverchargeT - dt);
     rateMult *= 2.0;
   }
+  if (t.siphonSuppressedT > 0) {
+    t.siphonSuppressedT = Math.max(0, t.siphonSuppressedT - dt);
+  }
 
   // 9.0 Nemesis Neural Core Chip (+25% Fire Rate)
   if (t.chips && t.chips.includes('nemesis_neural_core')) {
@@ -753,6 +756,19 @@ function fireGatling(t, st, e) {
   addFx('tracer', mx, my, e.x, e.y, 0.09, color, isFlak ? 3.5 : 2);
   burst(e.x, e.y, isFlak ? 8 : 2, color, isFlak ? 110 : 70, 0.25, isFlak ? 3 : 2, false);
   dealDamage(e, gActor.dmg, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain, fromAngle: gAng });
+  // 30.0 Phase Beacon Homing Curve & Phase Rift Duplicate Shot
+  if (G && G.alchemical && !(e.beaconT > 0) && G.enemies) {
+    const bRad = ((typeof getAlchemicalCfg === 'function') ? getAlchemicalCfg().beacon.homingRadiusTiles : 3.5) * TILE;
+    const beacon = G.enemies.find(b => !b.dead && b !== e && b.beaconT > 0 && Math.hypot(b.x - e.x, b.y - e.y) <= bRad);
+    if (beacon) {
+      addFx('tracer', e.x, e.y, beacon.x, beacon.y, 0.12, '#fbbf24', 2.4);
+      if (G.alchemical.beaconArcs) G.alchemical.beaconArcs.push({ x1: e.x, y1: e.y, x2: beacon.x, y2: beacon.y, life: 0.28, maxLife: 0.28 });
+      dealDamage(beacon, gActor.dmg * 0.65, 'phys', t, { isBeacon: true, chain: appendChainStep(gActor.chain || ['gatling'], 'phase_beacon') });
+    }
+  }
+  if (typeof checkPhaseRiftDuplicate === 'function') {
+    checkPhaseRiftDuplicate(mx, my, e.x, e.y, gActor.dmg, 'phys', t, gActor.chain);
+  }
   if (gActor.ionized && G.enemies) {
     const o = G.enemies.find(foe => !foe.dead && foe !== e && Math.hypot(foe.x - e.x, foe.y - e.y) <= 85);
     if (o) {
@@ -809,6 +825,7 @@ function firePlasma(t, st, e) {
   if (typeof applyMediumCoupling === 'function') applyMediumCoupling(pObj, mx, my, mx, my, 'plasma');
   if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(pObj, mx, my, tx, ty);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, 'plasma', t);
+  if (typeof checkPhaseRiftDuplicate === 'function') checkPhaseRiftDuplicate(mx, my, tx, ty, st.dmg, 'plasma', t, pObj.chain);
   G.proj.push(pObj);
   t.recoil = 1; t.flash = 1;
   burst(mx, my, 6, '#fdba74', 90, 0.3, 3, true);
@@ -840,10 +857,13 @@ function explode(p) {
   }
   if (G && G.sector === 'caldera') p.splash = (p.splash || 55) * 1.15;
   if (p.slipstreamBoosted) p.splash = (p.splash || 55) * 1.12;
-  // 29.0 Emergent Hazard Reverberation
+  // 29.0 Emergent Hazard Reverberation & 30.0 Kinetic Mortar Mirror Reflection
   if (typeof triggerHazardReverberation === 'function') {
     const hEcho = triggerHazardReverberation(p.x, p.y, p.chain);
     if (hEcho && hEcho.chain) p.chain = hEcho.chain;
+  }
+  if (typeof reflectMortarsFromShockwave === 'function') {
+    reflectMortarsFromShockwave(p.x, p.y, p.splash || 55, p.src);
   }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {
@@ -967,6 +987,9 @@ function cryoPulse(t, st, rangePx, effRate) {
     ? applyMediumCoupling({ dmg: st.dmg, chain: ['cryo'] }, t.x, t.y, t.x + rangePx * 0.6, t.y, 'cryo')
     : { chain: ['cryo'] };
   if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'cryo', t);
+  // 30.0 Mid-Air Cryo-Shrapnel Airburst & Thermal Heat Siphon
+  if (typeof triggerAirburstSplits === 'function') triggerAirburstSplits(t.x, t.y, rangePx, 'cryo', t);
+  if (typeof processCryoHeatSiphon === 'function') processCryoHeatSiphon(t);
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1158,6 +1181,10 @@ function fireRail(t, st, e) {
   // 27.0 Photon Prism Directional Optical Ricochet (Opsi A: Railgun up to 3 bounces)
   if (typeof resolvePrismBounce === 'function') {
     resolvePrismBounce(mx, my, a, len, dmg, rActor.ionized ? 'energy' : 'phys', t, rActor.chain, crit);
+  }
+  // 30.0 Phase Rift Duplicate Shot along Railgun Beam
+  if (typeof checkPhaseRiftDuplicate === 'function') {
+    checkPhaseRiftDuplicate(mx, my, mx + dx * len, my + dy * len, dmg, rActor.ionized ? 'energy' : 'phys', t, rActor.chain);
   }
   const isBeam = t.branch === 'A';
   const f = addFx('rail', mx, my, mx + dx * len, my + dy * len, isBeam ? 0.4 : 0.3, crit ? '#fde047' : '#fb7185', crit ? 8 : (isBeam ? 9 : 6));
