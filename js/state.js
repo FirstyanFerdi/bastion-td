@@ -491,6 +491,27 @@ function newGame(keepSpeed) {
       prismBeams: [],
       chordRings: [],
       debrisStreaks: []
+    },
+    // 29.0 The Chrono-Flux & Phase Symbiosis Engine
+    symbiosis: {
+      slipstreams: [],
+      tetherArcs: [],
+      relayImprintCount: 0,
+      polaritySnapCount: 0,
+      slipstreamBoostCount: 0,
+      hazardEchoCount: 0,
+      cascadeTier: 0,
+      cascadeCount: 0,
+      cascadeTimer: 0,
+      maxCascadeReached: 0,
+      cascadeGoldEarned: 0,
+      omegaCoreAwardedThisWave: false,
+      waveCollisionT: 0,
+      waveCollisionActive: false,
+      singularityMasterworkCount: 0,
+      discoveredSymbiosis: {},
+      motifFreq: { slipstream: 0, polarity: 0, relay: 0 },
+      syndicateThreats: []
     }
   };
   initDoctrineSkills();
@@ -1214,6 +1235,28 @@ function updateMech(dt) {
   if (m.bladeCd > 0) m.bladeCd = Math.max(0, m.bladeCd - dt);
   if (m.vulcanCd > 0) m.vulcanCd = Math.max(0, m.vulcanCd - dt);
   if (m.swingT > 0) m.swingT = Math.max(0, m.swingT - dt * 4.5);
+  if (m.imprintT > 0) {
+    m.imprintT = Math.max(0, m.imprintT - dt);
+    if (m.imprintT <= 0) m.imprintedElem = null;
+  }
+
+  // 29.0 Titan Mech Elemental Absorption from Nearby Imprinted Relay or Charged Barricade
+  if (m.active && G.towers) {
+    const syCfg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().relayImprint : { radiusTiles: 2.2, mechBuffDuration: 6.0 };
+    const radPx = (syCfg.radiusTiles || 2.2) * (typeof TILE !== 'undefined' ? TILE : 56);
+    for (const tw of G.towers) {
+      if (tw && tw.type === 'relay' && tw.imprintedElem && tw.imprintT > 0 && !(tw.empT > 0)) {
+        if (Math.hypot(tw.x - m.x, tw.y - m.y) <= radPx) {
+          if (m.imprintedElem !== tw.imprintedElem && typeof addText === 'function') {
+            addText(m.x, m.y - 28, 'MECH IMPRINT: ' + tw.imprintedElem.toUpperCase(), '#38bdf8', 12);
+          }
+          m.imprintedElem = tw.imprintedElem;
+          m.imprintT = syCfg.mechBuffDuration || 6.0;
+          break;
+        }
+      }
+    }
+  }
 
   const baseDist = Math.hypot(m.x - BASE_PT.x, m.y - BASE_PT.y);
   const nearBase = baseDist <= 60;
@@ -1325,6 +1368,9 @@ function mechFireVulcan(tx, ty) {
 
   addFx('tracer', bx, by, bx + nx * 450, by + ny * 450, 0.08, '#38bdf8', 2.8);
   burst(bx, by, 3, '#f59e0b', 70, 0.15, 2, false);
+  if (typeof recordFluxSlipstream === 'function') {
+    recordFluxSlipstream(bx, by, bx + nx * 240, by + ny * 240, m.imprintedElem === 'plasma' ? '#fb923c' : '#38bdf8');
+  }
   if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('mech_vulcan');
 
   // Raycast hit enemy
@@ -1343,6 +1389,10 @@ function mechFireVulcan(tx, ty) {
   }
   if (hitEnemy) {
     dealDamage(hitEnemy, cfg.vulcanDmg, 'phys', null);
+    if (m.imprintedElem && m.imprintT > 0 && !hitEnemy.dead) {
+      const bonusDmg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().relayImprint.mechVulcanBonus : 14;
+      dealDamage(hitEnemy, bonusDmg, m.imprintedElem, null, { isReaction: true, chain: ['mech_vulcan', 'relay_mech_imprint'] });
+    }
     burst(hitEnemy.x, hitEnemy.y, 4, '#38bdf8', 90, 0.25, 2.5, true);
   }
   // 9.0 Vulcan Direct Fire Damage to Destructible Crags
@@ -1387,8 +1437,18 @@ function mechSwingBlade() {
       if (diff <= cfg.bladeArc / 2) {
         cleaved++;
         dealDamage(e, cfg.bladeDmg, 'plasma', null);
+        if (m.imprintedElem && m.imprintT > 0 && !e.dead) {
+          const bladeBonus = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().relayImprint.mechBladeBonus : 120;
+          if (m.imprintedElem === 'cryo') {
+            e.slowAmt = Math.max(e.slowAmt || 0, 0.55); e.slowT = Math.max(e.slowT || 0, 2.5);
+            e.brittle = Math.max(e.brittle || 0, 0.30); e.brittleT = Math.max(e.brittleT || 0, 3.0);
+          } else if (m.imprintedElem === 'energy') {
+            e.stunT = Math.max(e.stunT || 0, 0.9);
+          }
+          dealDamage(e, bladeBonus, m.imprintedElem, null, { isReaction: true, chain: ['mech_blade', 'relay_mech_imprint'] });
+        }
         burst(e.x, e.y, 10, '#f59e0b', 130, 0.35, 3, true);
-        addText(e.x, e.y - e.r - 18, 'THERMAL CLEAVE!', '#f59e0b', 13);
+        addText(e.x, e.y - e.r - 18, m.imprintedElem ? (m.imprintedElem.toUpperCase() + ' CLEAVE!') : 'THERMAL CLEAVE!', '#f59e0b', 13);
       }
     }
   }
@@ -2077,6 +2137,12 @@ function dealDamage(e, amount, type, src, opts) {
   // 27.0 Synchronous Harmonic Chord Volley (<= 0.18s cross-archetype strike)
   if (typeof processSynchronousChord === 'function' && !e.dead && (!opts || (!opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain && !opts.isDebrisShot && !opts.isChordSecondary && !opts.noShrapnel))) {
     a = processSynchronousChord(e, src, a, opts);
+  }
+
+  // 29.0 Quantum Syndicate Echo-Leech Elemental Barrier Mitigation
+  if (e.isEchoLeech && e.immuneElem && e.immuneElem === type && e.shield > 0) {
+    a *= 0.30;
+    if (Math.random() < 0.35 && typeof addText === 'function') addText(e.x, e.y - (e.r || 14) - 18, 'ECHO SIPHON -70%', '#38bdf8', 11);
   }
 
   // 20.0 Epigenetic Swarm Adaptive Gene Mutations & Tracking
@@ -2779,6 +2845,10 @@ function dealDamage(e, amount, type, src, opts) {
     evaluateEmergentNovelty(opts.chain, e.x, e.y);
   }
   e._lastChain = opts && opts.chain ? opts.chain.slice() : null;
+  // 29.0 Apply Electro-Magnetic Polarity Tether on living targets after damage & reactions resolve
+  if (e.hp > 0 && !e.dead && typeof processPolarityTether === 'function' && (!opts || (!opts.noPolarity && !opts.isReaction && !opts.isGridSpillover && !opts.isCorpseChain && !opts.isDebrisShot && !opts.noShrapnel))) {
+    processPolarityTether(e, type, src, opts);
+  }
   Sfx.play('hit');
   if (e.hp <= 0) killEnemy(e, src);
   return a;
@@ -2860,6 +2930,27 @@ function killEnemy(e, src) {
   // 26.0 Overkill Signal Relay to Nearest Neighboring Towers
   if (typeof triggerOverkillSignalRelay === 'function') {
     triggerOverkillSignalRelay(e, overkill, src, e._lastChain || ['kill']);
+  }
+  // 29.0 Wave-Collision Paradox Catalyst Jackpot Reward (skills reset + +2 Cores + Barricade heal on >=2-step chain kill)
+  if (e.isParadoxCatalyst && G && G.symbiosis) {
+    const scfg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().syndicate : { catalystRewardCores: 2 };
+    const hasChainKill = !!(e._lastChain && e._lastChain.length >= 2) || (G.symbiosis.cascadeTier >= 2);
+    if (hasChainKill) {
+      if (typeof addCores === 'function') addCores(scfg.catalystRewardCores || 2);
+      if (G.skills) {
+        for (const sk in G.skills) {
+          if (G.skills[sk] && typeof G.skills[sk].cd === 'number') G.skills[sk].cd = 0;
+        }
+      }
+      if (G.barricades) {
+        for (const bar of G.barricades) {
+          if (bar && bar.hp > 0) bar.hp = Math.min(bar.maxHp || 350, bar.hp + Math.round((bar.maxHp || 350) * 0.5));
+        }
+      }
+      if (typeof burst === 'function') burst(e.x, e.y, 26, '#fde047', 160, 0.55, 4, true);
+      if (typeof addText === 'function') addText(e.x, e.y - 32, '★ CATALYST JACKPOT: SKILLS RESET & +2 CORES! ★', '#fde047', 15);
+      if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('victory');
+    }
   }
   const dmgType = e.lastDmgType || 'phys';
   if (dmgType === 'phys' || dmgType === 'kinetic') {
@@ -7674,6 +7765,8 @@ function updateBastion20Systems(dt) {
   updateTopologicalSystems(dt);
   // 27.0 The Resonant Ricochet & Acoustic Topology Systems
   updateHarmonicSystems(dt);
+  // 29.0 The Chrono-Flux & Phase Symbiosis Systems
+  updateSymbiosisSystems(dt);
 }
 
 /* ============================================================
@@ -9081,7 +9174,9 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
 
   const lenMult = 1 + 0.35 * (clean.length - 1);
   const rareBonus = clean.length >= (cfg.rareCoreMinLength || 4) ? 1.5 : 1.0;
-  let bountyGold = Math.max(2, Math.round((cfg.baseDiscoveryGold || 22) * (clean.length - 1) * freshness * rareBonus));
+  const wcMult = (G.symbiosis && G.symbiosis.waveCollisionActive && typeof getSymbiosisCfg === 'function')
+    ? (getSymbiosisCfg().waveCollision.bountyMult || 2.0) : 1.0;
+  let bountyGold = Math.max(2, Math.round((cfg.baseDiscoveryGold || 22) * (clean.length - 1) * freshness * rareBonus * wcMult));
 
   G.gold = (G.gold || 0) + bountyGold;
   em.totalBonusGold = (em.totalBonusGold || 0) + bountyGold;
@@ -9103,9 +9198,11 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags25 = ['cryo_infuse', 'steam_vent', 'gravity_slingshot', 'cryo_refract', 'surface_circuit', 'thermobaric_piston', 'kinetic_bowling', 'conduit_ionize', 'cryo_plasma_boom', 'thermal_shock', 'cryo_steam_piston'];
     const tags26 = ['crossfire_pin', 'overkill_relay', 'grid_spillover', 'corpse_detonation', 'ice_tomb', 'voltaic_corpse', 'barricade_nova'];
     const tags27 = ['prism_bounce', 'tri_pen_resonance', 'debris_barrage', 'crater_echo', 'chord_volley'];
+    const tags29 = ['flux_slipstream', 'polarity_tether', 'relay_imprint', 'relay_mech_imprint', 'hazard_echo', 'cascade_omega', 'wave_collision'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
+    const has29 = clean.some(s => tags29.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9116,7 +9213,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0);
     if (has25 && has26) {
       // Citadel climate bonus on Cross-Axiom discoveries
     }
@@ -9135,7 +9232,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       } else {
         G.topology.discoveredMasterworks[mwSig]++;
       }
-      if (eraCount === 3 && G.harmonic) {
+      if (eraCount >= 3 && G.harmonic) {
         const isNewApex = !G.harmonic.discoveredApex[mwSig];
         if (isNewApex) {
           G.harmonic.discoveredApex[mwSig] = 1;
@@ -9146,6 +9243,18 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           isGrandApexMw = true;
         } else {
           G.harmonic.discoveredApex[mwSig]++;
+        }
+      }
+      if (eraCount >= 4 && G.symbiosis) {
+        if (!G.symbiosis.discoveredSymbiosis[mwSig]) {
+          G.symbiosis.discoveredSymbiosis[mwSig] = 1;
+          G.symbiosis.singularityMasterworkCount = (G.symbiosis.singularityMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 75;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 75;
+          bountyGold += 75;
+          if (typeof addCores === 'function') addCores(1);
+        } else {
+          G.symbiosis.discoveredSymbiosis[mwSig]++;
         }
       }
     }
@@ -9175,7 +9284,8 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     addText(px, py - 24, tag, em.activeBanner.color, isNew ? 15 : 13);
   }
   if (isNew && typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('matrix_unlock');
-  return { sig, isNew, freshness, bountyGold, multiplier: lenMult * freshness };
+  const cascadeTier = (typeof advanceCascadeFrenzy === 'function') ? advanceCascadeFrenzy(clean, px, py) : 0;
+  return { sig, isNew, freshness, bountyGold, multiplier: lenMult * freshness, cascadeTier };
 }
 
 /**
@@ -10539,6 +10649,334 @@ function updateHarmonicSystems(dt) {
   decayArr(h.prismBeams);
   decayArr(h.chordRings);
   decayArr(h.debrisStreaks);
+}
+
+/* ============================================================
+   29.0 THE CHRONO-FLUX & PHASE SYMBIOSIS ENGINE FUNCTIONS
+   ============================================================ */
+
+function getSymbiosisCfg() {
+  return (typeof CHRONO_SYMBIOSIS_CONFIG !== 'undefined') ? CHRONO_SYMBIOSIS_CONFIG : {
+    slipstream: { duration: 2.6, maxActive: 14, width: 28, projVelMult: 1.40, dmgBoostMult: 1.15, pierceBonus: 1, dragRatio: 0.20, leechSpeedMult: 2.0 },
+    polarity: { poleDuration: 2.4, snapRadius: 115, snapCooldown: 0.9, midSlamDmg: 95, pullRatio: 0.42, repulsorJumpPx: 42 },
+    relayImprint: { duration: 4.5, radiusTiles: 2.2, mechBuffDuration: 6.0, mechVulcanBonus: 14, mechBladeBonus: 120 },
+    cascade: { windowSec: 4.0, maxTier: 5, frenzyRateBoost: 0.12, overclockCdCut: 0.25, mechBatteryGain: 15, omegaGoldBonus: 45 },
+    waveCollision: { duration: 16.0, bountyMult: 2.0 },
+    syndicate: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, shieldGain: 80, catalystRewardCores: 2 }
+  };
+}
+
+function pointToSegDist29(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1, vy = y2 - y1;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq <= 0.0001) return Math.hypot(px - x1, py - y1);
+  const t = clamp(((px - x1) * vx + (py - y1) * vy) / lenSq, 0, 1);
+  return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+}
+
+function recordFluxSlipstream(x1, y1, x2, y2, color) {
+  if (!G || !G.symbiosis) return null;
+  const cfg = getSymbiosisCfg().slipstream;
+  const list = G.symbiosis.slipstreams || (G.symbiosis.slipstreams = []);
+  const ss = { x1, y1, x2, y2, life: cfg.duration || 2.6, maxLife: cfg.duration || 2.6, color: color || '#38bdf8' };
+  list.push(ss);
+  if (list.length > (cfg.maxActive || 14)) list.shift();
+  return ss;
+}
+
+function isInFluxSlipstream(px, py) {
+  if (!G || !G.symbiosis || !G.symbiosis.slipstreams) return false;
+  const w = getSymbiosisCfg().slipstream.width || 28;
+  for (const ss of G.symbiosis.slipstreams) {
+    if (ss && ss.life > 0 && pointToSegDist29(px, py, ss.x1, ss.y1, ss.x2, ss.y2) <= w) return true;
+  }
+  return false;
+}
+
+function checkSlipstreamBoost(actorObj, x1, y1, x2, y2) {
+  if (!actorObj || !G || !G.symbiosis || !G.symbiosis.slipstreams || G.symbiosis.slipstreams.length === 0) return actorObj;
+  const cfg = getSymbiosisCfg().slipstream;
+  const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
+  if (isInFluxSlipstream(mx, my) || isInFluxSlipstream(x1, y1) || isInFluxSlipstream(x2, y2)) {
+    actorObj.slipstreamBoosted = true;
+    actorObj.speedMult = (actorObj.speedMult || 1) * (cfg.projVelMult || 1.40);
+    actorObj.dmg = Math.round((actorObj.dmg || 0) * (cfg.dmgBoostMult || 1.15));
+    actorObj.pierceBonus = (actorObj.pierceBonus || 0) + (cfg.pierceBonus || 1);
+    actorObj.chain = (typeof appendChainStep === 'function') ? appendChainStep(actorObj.chain || [], 'flux_slipstream') : ['flux_slipstream'];
+    G.symbiosis.slipstreamBoostCount = (G.symbiosis.slipstreamBoostCount || 0) + 1;
+    G.symbiosis.motifFreq.slipstream = (G.symbiosis.motifFreq.slipstream || 0) + 1;
+  }
+  return actorObj;
+}
+
+function processPolarityTether(e, type, src, opts) {
+  if (!G || !G.symbiosis || !e || e.dead) return null;
+  const cfg = getSymbiosisCfg().polarity;
+  let newPole = null;
+  if (type === 'plasma' || (src && src.type === 'plasma') || e.thermiteT > 0) newPole = 'pos';
+  else if (type === 'cryo' || type === 'energy' || (src && (src.type === 'cryo' || src.type === 'tesla'))) newPole = 'neg';
+  if (!newPole) return null;
+
+  const now = G.time || 0;
+  e.pole = newPole;
+  e.poleT = cfg.poleDuration || 2.4;
+  if (now - (e.lastPolaritySnapT || -9) < (cfg.snapCooldown || 0.9)) return null;
+
+  const rMax = cfg.snapRadius || 115;
+
+  // Quantum Syndicate: Flux Anchor reverses Polarity into an Explosive Repulsor Push!
+  if (e.isFluxAnchor && G.enemies) {
+    e.lastPolaritySnapT = now;
+    const jump = cfg.repulsorJumpPx || 42;
+    let pushed = 0;
+    for (const o of G.enemies) {
+      if (o.dead || o === e || Math.hypot(o.x - e.x, o.y - e.y) > rMax) continue;
+      if (typeof o.d === 'number') {
+        const pLen = o.pathId === 1 && typeof PLEN_BREACH !== 'undefined' ? PLEN_BREACH : (typeof PLEN !== 'undefined' ? PLEN : 9999);
+        o.d = Math.min(pLen - 12, o.d + jump);
+      }
+      pushed++;
+      G.symbiosis.tetherArcs.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, mx: o.x, my: o.y, life: 0.45, maxLife: 0.45, inverted: true });
+    }
+    if (pushed > 0 && typeof addText === 'function') addText(e.x, e.y - 26, 'FLUX REPULSOR!', '#fb7185', 13);
+    return { inverted: true, pushed };
+  }
+
+  // Seek closest opposite-pole living target
+  let partner = null, bestDist = rMax + 1;
+  const opp = newPole === 'pos' ? 'neg' : 'pos';
+  if (G.enemies) {
+    for (const o of G.enemies) {
+      if (o.dead || o === e || o.pole !== opp || !(o.poleT > 0) || o.isFluxAnchor) continue;
+      if (now - (o.lastPolaritySnapT || -9) < (cfg.snapCooldown || 0.9)) continue;
+      const d = Math.hypot(o.x - e.x, o.y - e.y);
+      if (d <= rMax && d < bestDist) {
+        bestDist = d;
+        partner = o;
+      }
+    }
+  }
+  if (!partner) return null;
+
+  e.pole = null; e.poleT = 0;
+  partner.pole = null; partner.poleT = 0;
+  e.lastPolaritySnapT = now;
+  partner.lastPolaritySnapT = now;
+
+  const mx = (e.x + partner.x) * 0.5;
+  const my = (e.y + partner.y) * 0.5;
+  const pull = cfg.pullRatio || 0.42;
+
+  if (typeof e.d === 'number' && typeof partner.d === 'number' && e.pathId === partner.pathId && !e.isAnchor && !partner.isAnchor) {
+    const midD = (e.d + partner.d) * 0.5;
+    e.d += (midD - e.d) * pull;
+    partner.d += (midD - partner.d) * pull;
+  }
+  e.x += (mx - e.x) * pull; e.y += (my - e.y) * pull;
+  partner.x += (mx - partner.x) * pull; partner.y += (my - partner.y) * pull;
+
+  G.symbiosis.polaritySnapCount = (G.symbiosis.polaritySnapCount || 0) + 1;
+  G.symbiosis.motifFreq.polarity = (G.symbiosis.motifFreq.polarity || 0) + 1;
+  G.symbiosis.tetherArcs.push({ x1: e.x, y1: e.y, x2: partner.x, y2: partner.y, mx, my, life: 0.48, maxLife: 0.48, inverted: false });
+
+  if (typeof burst === 'function') burst(mx, my, 14, '#c084fc', 110, 0.38, 3, true);
+  if (typeof addRing === 'function') addRing(mx, my, 6, 48, 0.35, '#a855f7', 2.5);
+  if (typeof addText === 'function') addText(mx, my - 22, '⚡ POLARITY SNAP!', '#e879f9', 13);
+  if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('shockwave');
+
+  let chain = (opts && opts.chain) ? opts.chain.slice() : [newPole === 'pos' ? 'plasma' : 'cryo'];
+  chain = (typeof appendChainStep === 'function') ? appendChainStep(chain, 'polarity_tether') : chain.concat(['polarity_tether']);
+
+  // Interlock with 25.0 Kinetic Bowling & 27.0 Crater Echo & 29.0 Hazard Reverberation
+  if (typeof amplifyCraterExplosion === 'function') {
+    const amp = amplifyCraterExplosion(mx, my, 50);
+    if (amp && amp.amplified && amp.chainTag) chain = appendChainStep(chain, amp.chainTag);
+  }
+  if (typeof triggerHazardReverberation === 'function') {
+    const hazRes = triggerHazardReverberation(mx, my, chain);
+    if (hazRes && hazRes.chain) chain = hazRes.chain;
+  }
+  if (typeof resolveKineticCollision === 'function' && !e.isAnchor) {
+    resolveKineticCollision(e, 14, chain);
+  }
+
+  const slamDmg = cfg.midSlamDmg || 95;
+  dealDamage(e, slamDmg, 'phys', src, { noPolarity: true, isReaction: true, isNoveltyEvaluated: true, chain });
+  dealDamage(partner, slamDmg, 'phys', src, { noPolarity: true, isReaction: true, isNoveltyEvaluated: true, chain });
+
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(chain, mx, my);
+  return { partner, mx, my, chain };
+}
+
+function imprintRelayElement(x, y, elemType, src) {
+  if (!G || !G.symbiosis || !G.towers || !elemType) return null;
+  const cfg = getSymbiosisCfg().relayImprint;
+  const rPx = (cfg.radiusTiles || 2.2) * (typeof TILE !== 'undefined' ? TILE : 56);
+  let touched = null;
+  for (const tw of G.towers) {
+    if (!tw || tw.type !== 'relay' || tw.empT > 0) continue;
+    if (Math.hypot(tw.x - x, tw.y - y) <= rPx) {
+      if (tw.imprintedElem !== elemType) {
+        G.symbiosis.relayImprintCount = (G.symbiosis.relayImprintCount || 0) + 1;
+        G.symbiosis.motifFreq.relay = (G.symbiosis.motifFreq.relay || 0) + 1;
+      }
+      tw.imprintedElem = elemType;
+      tw.imprintT = cfg.duration || 4.5;
+      touched = tw;
+    }
+  }
+  return touched;
+}
+
+function triggerHazardReverberation(x, y, chain) {
+  if (!G || !G.fuelCells || !G.symbiosis) return null;
+  for (const fc of G.fuelCells) {
+    if (!fc || fc.dead || fc.reverberated) continue;
+    if (Math.hypot((fc.x || 0) - x, (fc.y || 0) - y) <= 68) {
+      fc.reverberated = true;
+      G.symbiosis.hazardEchoCount = (G.symbiosis.hazardEchoCount || 0) + 1;
+      const nextChain = (typeof appendChainStep === 'function') ? appendChainStep(chain || ['emergent'], 'hazard_echo') : ['hazard_echo'];
+      if (typeof addRing === 'function') addRing(fc.x, fc.y, 8, 95, 0.4, fc.color || '#f97316', 3.5);
+      if (typeof burst === 'function') burst(fc.x, fc.y, 16, fc.color || '#f97316', 140, 0.4, 3, true);
+      if (typeof addText === 'function') addText(fc.x, fc.y - 24, '★ HAZARD ECHO! ★', fc.color || '#fbbf24', 13);
+      if (G.enemies) {
+        for (const foe of G.enemies) {
+          if (!foe.dead && Math.hypot(foe.x - fc.x, foe.y - fc.y) <= 95 + (foe.r || 12)) {
+            dealDamage(foe, 110, fc.type === 'cryo_tank' ? 'cryo' : 'plasma', null, { noPolarity: true, isReaction: true, isNoveltyEvaluated: true, chain: nextChain });
+          }
+        }
+      }
+      return { fc, chain: nextChain };
+    }
+  }
+  return null;
+}
+
+function advanceCascadeFrenzy(chainClean, x, y) {
+  if (!G || !G.symbiosis) return 0;
+  const sy = G.symbiosis;
+  const cfg = getSymbiosisCfg().cascade;
+  sy.cascadeCount = (sy.cascadeCount || 0) + 1;
+  sy.cascadeTimer = cfg.windowSec || 4.0;
+
+  let nextTier = 1;
+  if (sy.cascadeCount >= 8) nextTier = 5;
+  else if (sy.cascadeCount >= 5) nextTier = 4;
+  else if (sy.cascadeCount >= 3) nextTier = 3;
+  else if (sy.cascadeCount >= 2) nextTier = 2;
+
+  const prevTier = sy.cascadeTier || 0;
+  sy.cascadeTier = nextTier;
+  if (nextTier > (sy.maxCascadeReached || 0)) sy.maxCascadeReached = nextTier;
+
+  if (nextTier > prevTier) {
+    if (nextTier === 3 && G.towers) {
+      for (const tw of G.towers) {
+        if (tw.cd > 0) tw.cd *= (1 - (cfg.overclockCdCut || 0.25));
+      }
+      if (G.mech) G.mech.battery = Math.min(100, (G.mech.battery || 0) + (cfg.mechBatteryGain || 15));
+      if (typeof addText === 'function') addText(x || 480, (y || 250) - 36, '⚡ CASCADE x3 OVERCLOCK!', '#38bdf8', 14);
+    } else if (nextTier === 5) {
+      const wcMult = sy.waveCollisionActive ? (getSymbiosisCfg().waveCollision.bountyMult || 2.0) : 1.0;
+      const bonusG = Math.round((cfg.omegaGoldBonus || 45) * wcMult);
+      G.gold = (G.gold || 0) + bonusG;
+      sy.cascadeGoldEarned = (sy.cascadeGoldEarned || 0) + bonusG;
+      if (!sy.omegaCoreAwardedThisWave && typeof addCores === 'function') {
+        sy.omegaCoreAwardedThisWave = true;
+        addCores(1);
+      }
+      if (typeof addText === 'function') addText(x || 480, (y || 250) - 40, '★ OMEGA CASCADE x5 +' + bonusG + 'G! ★', '#fde047', 15);
+      if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('streak');
+    }
+  }
+  return sy.cascadeTier;
+}
+
+function analyzeQuantumSyndicate(wave) {
+  if (!G || !G.symbiosis) return [];
+  const cfg = getSymbiosisCfg().syndicate;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.symbiosis.syndicateThreats = [];
+    return [];
+  }
+
+  const freq = G.symbiosis.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.polarity || 0) >= trig) { picks.push('flux_anchor'); names.push('FLUX-ANCHOR'); }
+  if ((freq.slipstream || 0) >= trig || (freq.relay || 0) >= trig) { picks.push('echo_leech'); names.push('ECHO-LEECH'); }
+
+  G.symbiosis.syndicateThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateSymbiosisSystems(dt) {
+  if (!G || !G.symbiosis) return;
+  const sy = G.symbiosis;
+  const cfg = getSymbiosisCfg();
+
+  // Decay Cascade Timer
+  if (sy.cascadeTimer > 0) {
+    sy.cascadeTimer -= dt;
+    if (sy.cascadeTimer <= 0) {
+      sy.cascadeTimer = 0;
+      sy.cascadeTier = 0;
+      sy.cascadeCount = 0;
+    }
+  }
+
+  // Decay Wave Collision Timer
+  if (sy.waveCollisionT > 0) {
+    sy.waveCollisionT -= dt;
+    if (sy.waveCollisionT <= 0) {
+      sy.waveCollisionT = 0;
+      sy.waveCollisionActive = false;
+    }
+  }
+
+  // Decay Relay Imprints & Let Echo-Leech Siphon Nearby Imprints into Barriers
+  const radPx = (cfg.relayImprint.radiusTiles || 2.2) * (typeof TILE !== 'undefined' ? TILE : 56);
+  if (G.towers) {
+    for (const tw of G.towers) {
+      if (tw && tw.imprintT > 0) {
+        tw.imprintT -= dt;
+        if (tw.imprintT <= 0) { tw.imprintT = 0; tw.imprintedElem = null; }
+      }
+      if (tw && tw.type === 'relay' && tw.imprintedElem && G.enemies) {
+        for (const e of G.enemies) {
+          if (e.dead || !e.isEchoLeech || e.immuneElem) continue;
+          if (Math.hypot(e.x - tw.x, e.y - tw.y) <= radPx) {
+            e.immuneElem = tw.imprintedElem;
+            tw.imprintedElem = null;
+            tw.imprintT = 0;
+            e.maxShield = Math.max(e.maxShield || 0, cfg.syndicate.shieldGain || 80);
+            e.shield = Math.min(e.maxShield, (e.shield || 0) + (cfg.syndicate.shieldGain || 80));
+            if (typeof addText === 'function') addText(e.x, e.y - 24, 'RELAY SIPHONED!', '#38bdf8', 12);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const decayList = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decayList(sy.slipstreams);
+  decayList(sy.tetherArcs);
 }
 
 

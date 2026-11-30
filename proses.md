@@ -3057,3 +3057,29 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=89081 steps=39344`)**
 - **Seluruh 39 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 39 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
+---
+
+## 51. Implementasi Bastion TD 29.0: *The Chrono-Flux & Phase Symbiosis Engine* (Opsi B)
+
+### 51.1 Tiga Aksioma Baru & Sinergi Lintas-Era (`25.0 × 26.0 × 27.0 × 29.0`)
+1. **Aksioma 1 — Momentum Ruang (*Flux Slipstream* & *Electro-Magnetic Polarity Tether* di [js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js)):**
+   - **Flux Slipstream (`recordFluxSlipstream`, `checkSlipstreamBoost`):** Sinar `fireRail` dan tembakan `mechFireVulcan` membuka koridor *Slipstream* selama `2.6s`; proyektil `plasma`/`rail` lain yang melintasi garis tersebut menerima `+40% Projectile Velocity`, `+15% Damage`, dan `+1 Pierce`, sementara musuh reguler melambat (`-20%` kecepatan).
+   - **Polarity Tether (`processPolarityTether`):** Serangan Plasma/Thermite menandai `+Pole` dan Cryo/Tesla menandai `-Pole`; dua musuh hidup berkutub berlawanan dalam radius `115px` ditarik bertabrakan di titik tengah, memicu `Kinetic Bowling (25.0)`, `Crater Echo (27.0)`, dan `Hazard Reverberation`. Dijalankan tepat sesudah perhitungan damage & reaksi inti selesai agar reaksi dasar seperti *Superconductor* tidak terpotong.
+2. **Aksioma 2 — Simbiosis Jaringan (*Relay & Titan Mech Elemental Imprint* + *Hazard Reverberation*):**
+   - **`imprintRelayElement` & `updateMech`:** Serangan elemen di sekitar `Fission Relay` menanamkan aura elemen ke menara `relay`; **Titan Mech** yang melintas menyerap lapisan elemen (`Cryo`, `Plasma`, `Energy`, `Phys`) ke `Vulcan` (+14 bonus) dan `Thermal Blade` (+120 bonus + efek status).
+   - **`triggerHazardReverberation`:** Reaksi emergen di dekat hazard peta aktif melepaskan satu pulsa gema pra-ledakan gratis (`110 DMG`, tag `hazard_echo`).
+3. **Aksioma 3 — Domino Cascade (`x1–x5`), *Wave Collision* & AI *The Quantum Syndicate* ([js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js)):**
+   - **`advanceCascadeFrenzy` & Quad-Era Singularity Masterwork:** Tiap rantai memperpanjang timer *Cascade* hingga **Tier 5 OMEGA** (memicu `+Frenzy Rate`, `-25% Cooldown Overclock` di Tier 3, serta `+45G` & `+1 Nanite Core` perdana di Tier 5), sekaligus mengganjar rantai **4 Era (`25.0 + 26.0 + 27.0 + 29.0`)** dengan `+75 Gold` + `+1 Core`.
+   - **`callWave` Wave Collision (`2.0x` Bounty) & 3 Unit Counter AI:** Memanggil gelombang baru saat musuh masih hidup mengaktifkan status **Wave Collision (`2.0x` Gold Bounty)** serta memunculkan **`paradox_catalyst`** (bila dibunuh dengan rantai `>= 2` langkah: mereset cooldown Skill Commander + memulihkan Barricade `+50%` + `+2 Nanite Cores`), dilengkapi **`flux_anchor`** (*Repulsor* pembalik Polarity) dan **`echo_leech`** (*Slipstream* `2.0x` + penyedot imprint `Relay`).
+4. **Visual Diegetik Kanvas & Showcase Landing Page Opsi B ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/ui.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/ui.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawSymbiosisFieldVfx`, `drawSymbiosisHUD`, serta tab demo ke-4 **`⚗ Polarity 29.0`** pada *Live Combat Sandbox* di Landing Page tanpa menambah tombol topbar (tetap ketat **23 `.cbtn`**).
+
+### 51.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_chrono_symbiosis.js`: **LULUS (`ALL BASTION TD 29.0 CHRONO-FLUX & PHASE SYMBIOSIS TESTS PASSED!`)**
+- `node tests/test_reactions.js`: **LULUS (`ALL 4 ELEMENTAL REACTIONS VERIFIED SUCCESSFULLY!`)**
+- `node tests/test_landing_page.js`: **LULUS (`ALL LANDING PAGE (OPSI 2) TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=189922 steps=29708`)**
+- **Seluruh 40 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 40 TEST SUITES + AUDIT + SMOKE PASSED!`).**

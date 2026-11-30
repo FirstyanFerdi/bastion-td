@@ -576,6 +576,19 @@ function drawEnemy(c, e, time) {
     c.beginPath(); c.moveTo(-r * 0.5, -r * 0.6); c.lineTo(-r * 0.1, -r * 0.1); c.lineTo(-r * 0.4, r * 0.3); c.moveTo(-r * 0.1, -r * 0.1); c.lineTo(r * 0.4, r * 0.1); c.stroke();
   }
   if (e.stunT > 0) { c.fillStyle = 'rgba(186,230,253,0.5)'; c.strokeStyle = '#e0f2fe'; c.lineWidth = 2; rr(c, -r - 3, -r - 3, r * 2 + 6, r * 2 + 6, 6); c.fill(); c.stroke(); }
+  if (e.pole) {
+    c.save();
+    c.strokeStyle = e.pole === 'pos' ? '#fb923c' : '#38bdf8';
+    c.lineWidth = 1.8;
+    c.setLineDash([4, 3]);
+    c.beginPath(); c.arc(0, 0, r + 8, e.anim * 2, e.anim * 2 + TAU); c.stroke();
+    c.restore();
+  }
+  if (e.immuneElem) {
+    c.strokeStyle = e.immuneElem === 'plasma' ? '#f97316' : (e.immuneElem === 'cryo' ? '#38bdf8' : '#facc15');
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, r + 5, 0, TAU); c.stroke();
+  }
   if (e.shield > 0) {
     const pct = clamp(e.shield / e.maxShield, 0, 1);
     c.fillStyle = 'rgba(34,211,238,' + (0.1 + 0.12 * pct) + ')'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();

@@ -165,9 +165,14 @@ function callWave() {
     G.callStreak = Math.min(4, (G.callStreak || 1) + 1);
     G.adrenalineHeat = Math.min(5, (G.adrenalineHeat || 1) + 1);
     G.adrenalineT = 15.0; // 15s adrenaline rush
+    if (G.symbiosis) {
+      const wcDur = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().waveCollision.duration : 16.0;
+      G.symbiosis.waveCollisionActive = true;
+      G.symbiosis.waveCollisionT = wcDur;
+    }
     shake(8);
     if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('streak');
-    addText(W / 2, 80, '🔥 ADRENALINE STREAK ' + G.callStreak + 'x! (+ ' + Math.round((G.callStreak - 1) * 40) + '% GOLD & +' + Math.round((G.callStreak - 1) * 50) + '% SCORE)', '#fbbf24', 20);
+    addText(W / 2, 80, '🔥 WAVE COLLISION x2 BOUNTY & ADRENALINE ' + G.callStreak + 'x! ★ PARADOX CATALYST INBOUND ★', '#fbbf24', 18);
     if (typeof recordCodexDiscovery === 'function') recordCodexDiscovery('adrenaline_rush', 'anomaly');
   } else {
     G.callStreak = 1;
@@ -186,6 +191,16 @@ function onWaveClear() {
   G.adrenalineT = 0;
   G.adrenalineHeat = 1;
   G.chronosSpearAvailable = true;
+  if (G.symbiosis) {
+    G.symbiosis.waveCollisionActive = false;
+    G.symbiosis.waveCollisionT = 0;
+    G.symbiosis.omegaCoreAwardedThisWave = false;
+    if (G.symbiosis.motifFreq) {
+      G.symbiosis.motifFreq.slipstream = Math.floor((G.symbiosis.motifFreq.slipstream || 0) * 0.5);
+      G.symbiosis.motifFreq.polarity = Math.floor((G.symbiosis.motifFreq.polarity || 0) * 0.5);
+      G.symbiosis.motifFreq.relay = Math.floor((G.symbiosis.motifFreq.relay || 0) * 0.5);
+    }
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

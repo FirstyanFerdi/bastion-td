@@ -673,6 +673,12 @@ function updateTower(t, dt) {
     rateMult *= 1.25;
   }
 
+  // 29.0 Domino Cascade Tier Rate Boost
+  if (G && G.symbiosis && G.symbiosis.cascadeTier >= 2 && typeof getSymbiosisCfg === 'function') {
+    const boost = getSymbiosisCfg().cascade.frenzyRateBoost || 0.12;
+    rateMult *= (1 + boost * Math.min(3, G.symbiosis.cascadeTier - 1));
+  }
+
   let effRate = st.rate * rateMult;
   if (t.type === 'gatling' && t.branch === 'A') {
     effRate = lerp(st.rate, st.maxRate, t.spinup || 0) * rateMult;
@@ -801,6 +807,8 @@ function firePlasma(t, st, e) {
     chain: ['plasma'], speedMult: 1.0
   };
   if (typeof applyMediumCoupling === 'function') applyMediumCoupling(pObj, mx, my, mx, my, 'plasma');
+  if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(pObj, mx, my, tx, ty);
+  if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, 'plasma', t);
   G.proj.push(pObj);
   t.recoil = 1; t.flash = 1;
   burst(mx, my, 6, '#fdba74', 90, 0.3, 3, true);
@@ -831,6 +839,12 @@ function explode(p) {
     return;
   }
   if (G && G.sector === 'caldera') p.splash = (p.splash || 55) * 1.15;
+  if (p.slipstreamBoosted) p.splash = (p.splash || 55) * 1.12;
+  // 29.0 Emergent Hazard Reverberation
+  if (typeof triggerHazardReverberation === 'function') {
+    const hEcho = triggerHazardReverberation(p.x, p.y, p.chain);
+    if (hEcho && hEcho.chain) p.chain = hEcho.chain;
+  }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {
     const amp = amplifyCraterExplosion(p.x, p.y, p.splash);
@@ -952,6 +966,7 @@ function cryoPulse(t, st, rangePx, effRate) {
   const cryoActor = (typeof applyMediumCoupling === 'function')
     ? applyMediumCoupling({ dmg: st.dmg, chain: ['cryo'] }, t.x, t.y, t.x + rangePx * 0.6, t.y, 'cryo')
     : { chain: ['cryo'] };
+  if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'cryo', t);
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1045,6 +1060,7 @@ function fireTesla(t, st, e) {
   if (hit.length > 0 && typeof transmuteCorpseMatter === 'function') {
     transmuteCorpseMatter(hit[0].x, hit[0].y, 'energy', st.dmg, t, ['tesla']);
   }
+  if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'energy', t);
 
   // 6.0 Neural Synapse: Tesla + Relay (Conduit Perimeter Lightning)
   const tSyns = typeof getTowerSynapses === 'function' ? getTowerSynapses(t) : [];
@@ -1073,6 +1089,9 @@ function fireRail(t, st, e) {
   const rActor = (typeof applyMediumCoupling === 'function')
     ? applyMediumCoupling({ dmg, chain: ['rail'] }, mx, my, mx + dx * len, my + dy * len, 'rail')
     : { dmg, chain: ['rail'] };
+  if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(rActor, mx, my, mx + dx * len, my + dy * len);
+  if (typeof recordFluxSlipstream === 'function') recordFluxSlipstream(mx, my, mx + dx * len * 0.72, my + dy * len * 0.72, rActor.ionized ? '#22d3ee' : '#fb7185');
+  if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
   for (const o of G.enemies) {
@@ -1082,7 +1101,7 @@ function fireRail(t, st, e) {
     if (Math.abs(rx * dy - ry * dx) <= o.r + 7) hits.push({ o, proj });
   }
   hits.sort((p, q) => p.proj - q.proj);
-  const n = Math.min(st.pierce, hits.length);
+  const n = Math.min(st.pierce + (rActor.pierceBonus || 0), hits.length);
   for (let i = 0; i < n; i++) {
     const o = hits[i].o;
     o.revealT = 3.0; // reveals stealth

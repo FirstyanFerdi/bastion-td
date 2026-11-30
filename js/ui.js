@@ -2062,7 +2062,7 @@ function renderLandingPage(actFilter) {
   if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
     lpActiveAct = actFilter;
   }
-  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit') {
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis') {
     lpDemoMode = actFilter.replace('demo_', '');
   }
   const shell = $('lpShell');
@@ -2087,7 +2087,8 @@ function renderLandingPage(actFilter) {
   const demoCaptions = {
     optics: { title: 'OPTICAL RICOCHET x3 + CROSSFIRE PIN', sub: 'Railgun membias lewat target beku & memantul di Photon Prism menghantam titik lemah belakang.' },
     comet: { title: 'CRYO-PLASMA COMET CATALYSIS', sub: 'Bola Plasma melintasi kabut Cryo menjadi komet super-cepat dengan ledakan armor shred luas.' },
-    circuit: { title: 'SURFACE CIRCUIT + HARMONIC CHORD', sub: 'Listrik Tesla merambat di genangan Acid/Wet lantai sekaligus menyelaraskan chord 2 menara.' }
+    circuit: { title: 'SURFACE CIRCUIT + HARMONIC CHORD', sub: 'Listrik Tesla merambat di genangan Acid/Wet lantai sekaligus menyelaraskan chord 2 menara.' },
+    symbiosis: { title: 'POLARITY TETHER + CASCADE x5 OMEGA', sub: 'Target Plasma (+Pole) & Cryo (-Pole) saling menarik dan bertabrakan di jalur Flux Slipstream!' }
   };
   const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
 
@@ -2138,6 +2139,7 @@ function renderLandingPage(actFilter) {
               '<button class="lp-demo-tab' + (lpDemoMode === 'optics' ? ' active' : '') + '" data-lp-demo="optics" tabindex="-1">&#9670; Prism 3x</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'comet' ? ' active' : '') + '" data-lp-demo="comet" tabindex="-1">&#10052; Cryo-Comet</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'circuit' ? ' active' : '') + '" data-lp-demo="circuit" tabindex="-1">&#9889; Circuit</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'symbiosis' ? ' active' : '') + '" data-lp-demo="symbiosis" tabindex="-1">&#9879; Polarity 29.0</button>' +
             '</div>' +
           '</div>' +
           '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
@@ -2551,6 +2553,27 @@ function drawHeroDiorama(dt) {
       c.font = '700 11px monospace';
       c.fillText('CRYO-PLASMA COMET!', Math.min(350, cx - 20), cy - 22);
     }
+  } else if (lpDemoMode === 'symbiosis') {
+    // 29.0 Polarity Tether Snap (+Pole vs -Pole) + Flux Slipstream + Relay Imprint
+    c.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    c.lineWidth = 14;
+    c.beginPath(); c.moveTo(95, 165); c.lineTo(395, 115); c.stroke();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'relay', 1, { x: 185, y: 158, angle: 0 }, t);
+        drawSpr(c, 'plasma', 1, { x: 96, y: 170, angle: -0.2 }, t);
+        drawSpr(c, 'cryo', 1, { x: 350, y: 145, angle: 0 }, t);
+      } catch (_) {}
+    }
+    const mx = (enemies[0].x + enemies[2].x) * 0.5;
+    const my = (enemies[0].y + enemies[2].y) * 0.5;
+    c.strokeStyle = '#e879f9';
+    c.lineWidth = 2.6;
+    c.beginPath(); c.moveTo(enemies[0].x, enemies[0].y); c.lineTo(mx, my); c.lineTo(enemies[2].x, enemies[2].y); c.stroke();
+    c.fillStyle = '#fde047';
+    c.beginPath(); c.arc(mx, my, 6 + Math.sin(t * 8) * 2, 0, Math.PI * 2); c.fill();
+    c.font = '700 11px monospace';
+    c.fillText('⚡ POLARITY SNAP -> CASCADE x5 OMEGA!', 130, 44);
   } else {
     // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
     c.fillStyle = 'rgba(163, 230, 53, 0.20)';

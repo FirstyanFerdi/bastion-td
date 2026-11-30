@@ -840,6 +840,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   TOPOLOGICAL_ALCHEMY_CONFIG, processCrossfirePinning, triggerOverkillSignalRelay, processGridSpillover, transmuteCorpseMatter, chargeBarricadeCapacitor, detonateBarricadeNova, analyzeSymbioticEcology, updateTopologicalSystems,
   // 27.0 The Resonant Ricochet & Acoustic Topology Exports
   HARMONIC_RICOCHET_CONFIG, resolvePrismBounce, triggerSingularityPenResonance, magnetizeDebrisFromShockwave, amplifyCraterExplosion, processSynchronousChord, analyzeDissonanceChoir, updateHarmonicSystems,
+  // 29.0 The Chrono-Flux & Phase Symbiosis Exports
+  CHRONO_SYMBIOSIS_CONFIG, getSymbiosisCfg, recordFluxSlipstream, isInFluxSlipstream, checkSlipstreamBoost, processPolarityTether, imprintRelayElement, triggerHazardReverberation, advanceCascadeFrenzy, analyzeQuantumSyndicate, updateSymbiosisSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

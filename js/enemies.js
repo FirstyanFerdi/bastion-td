@@ -80,6 +80,14 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     isJammer: !!(d && d.isJammer) || type === 'resonance_jammer',
     isSlagMagnet: !!(d && d.isSlagMagnet) || type === 'slag_magnet_juggernaut',
     nullCracked: false,
+    // 29.0 The Chrono-Flux & Phase Symbiosis Properties
+    isFluxAnchor: !!(d && d.isFluxAnchor) || type === 'flux_anchor',
+    isEchoLeech: !!(d && d.isEchoLeech) || type === 'echo_leech',
+    isParadoxCatalyst: !!(d && d.isParadoxCatalyst) || type === 'paradox_catalyst',
+    pole: null,
+    poleT: 0,
+    lastPolaritySnapT: -9,
+    immuneElem: null,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -1133,6 +1141,13 @@ function updateEnemy(e, dt) {
   // Sektor 03 Bio-Quarantine: Corrosive Acid Runoffs (continuous armor shred)
   if (G && G.sector === 'quarantine' && e.armor > 0) {
     e.shred = Math.min(e.armor, e.shred + e.armor * 0.15 * dt);
+  }
+
+  if (e.poleT > 0) { e.poleT -= dt; if (e.poleT <= 0) e.pole = null; }
+  if (e.stunT <= 0 && !e.dead && G && G.symbiosis && G.symbiosis.slipstreams && G.symbiosis.slipstreams.length > 0 && typeof isInFluxSlipstream === 'function' && isInFluxSlipstream(e.x, e.y)) {
+    const sCfg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().slipstream : { leechSpeedMult: 2.0, dragRatio: 0.20 };
+    if (e.isEchoLeech) sp *= (sCfg.leechSpeedMult || 2.0);
+    else if (e.type !== 'boss' && !e.isAnchor) sp *= (1 - (sCfg.dragRatio || 0.20));
   }
 
   e.curSpeed = sp;

@@ -1172,6 +1172,10 @@ const ED = {
   null_prism_walker: { name: 'Null-Prism Refraction Walker', hp: 440, speed: 66, r: 15, armor: 0.30, reward: 40, leak: 2, isNullPrism: true, mass: 1.6 },
   resonance_jammer: { name: 'Harmonic Resonance Jammer', hp: 510, speed: 58, r: 16, armor: 0.25, reward: 46, leak: 2, isJammer: true, mass: 2.0 },
   slag_magnet_juggernaut: { name: 'Slag-Magnet Juggernaut', hp: 920, speed: 40, r: 20, armor: 0.40, reward: 64, leak: 3, isSlagMagnet: true, mass: 4.5 },
+  // 29.0 The Chrono-Flux & Phase Symbiosis: The Quantum Syndicate AI Counter-Units
+  flux_anchor: { name: 'Flux Polarity Inverter', hp: 540, speed: 54, r: 16, armor: 0.35, reward: 46, leak: 2, isFluxAnchor: true, mass: 2.8, color: '#fb7185' },
+  echo_leech: { name: 'Slipstream Echo-Leech', hp: 360, speed: 84, r: 14, armor: 0.20, reward: 38, leak: 2, isEchoLeech: true, mass: 1.1, color: '#38bdf8' },
+  paradox_catalyst: { name: 'Chrono-Vault Catalyst', hp: 1450, speed: 42, r: 22, armor: 0.45, reward: 95, leak: 3, isParadoxCatalyst: true, mass: 4.0, color: '#fde047' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1324,6 +1328,17 @@ function buildSpawns(n) {
     for (let cIdx = 0; cIdx < choirList.length; cIdx++) {
       add(4.8 + cIdx * 2.7, choirList[cIdx]);
     }
+  }
+
+  // 29.0 The Quantum Syndicate: Adaptive Counters & Early-Wave Collision Jackpot
+  if (typeof analyzeQuantumSyndicate === 'function') {
+    const synList = analyzeQuantumSyndicate(n);
+    for (let qIdx = 0; qIdx < synList.length; qIdx++) {
+      add(5.2 + qIdx * 2.5, synList[qIdx]);
+    }
+  }
+  if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
+    add(1.8, 'paradox_catalyst');
   }
 
   // Elite Champion Affixes (wave >= 6, ~25% chance for non-swarm, non-boss)
@@ -3584,7 +3599,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     martyr_dampener: 0.8,
     null_prism_walker: 1.6,
     resonance_jammer: 2.0,
-    slag_magnet_juggernaut: 4.5
+    slag_magnet_juggernaut: 4.5,
+    flux_anchor: 2.8,
+    echo_leech: 1.1,
+    paradox_catalyst: 4.0
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3695,6 +3713,59 @@ const HARMONIC_RICOCHET_CONFIG = {
     slagVacuumRadius: 140,
     slagArmorGain: 0.08,
     slagShieldGain: 45
+  }
+};
+
+/* ============================================================
+   BASTION TD 29.0: THE CHRONO-FLUX & PHASE SYMBIOSIS ENGINE
+   Flux Slipstreams, Polarity Tether Snap, Relay Imprint,
+   Cascade Domino Frenzy, Wave Collision & Quantum Syndicate AI
+   ============================================================ */
+const CHRONO_SYMBIOSIS_CONFIG = {
+  slipstream: {
+    duration: 2.6,
+    maxActive: 14,
+    width: 28,
+    projVelMult: 1.40,
+    dmgBoostMult: 1.15,
+    pierceBonus: 1,
+    dragRatio: 0.20,
+    leechSpeedMult: 2.0
+  },
+  polarity: {
+    poleDuration: 2.4,
+    snapRadius: 115,
+    snapCooldown: 0.9,
+    midSlamDmg: 95,
+    pullRatio: 0.42,
+    repulsorJumpPx: 42
+  },
+  relayImprint: {
+    duration: 4.5,
+    radiusTiles: 2.2,
+    mechBuffDuration: 6.0,
+    mechVulcanBonus: 14,
+    mechBladeBonus: 120
+  },
+  cascade: {
+    windowSec: 4.0,
+    maxTier: 5,
+    frenzyRateBoost: 0.12,
+    overclockCdCut: 0.25,
+    mechBatteryGain: 15,
+    omegaGoldBonus: 45
+  },
+  waveCollision: {
+    duration: 16.0,
+    bountyMult: 2.0
+  },
+  syndicate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    shieldGain: 80,
+    catalystRewardCores: 2
   }
 };
 

@@ -545,6 +545,8 @@ function render() {
   drawEmergentFieldVfx(c, time);
   // 26.0 The Topological Crucible Battlefield VFX
   drawTopologicalFieldVfx(c, time);
+  // 29.0 The Chrono-Flux & Phase Symbiosis Battlefield VFX
+  drawSymbiosisFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -754,6 +756,8 @@ function render() {
   drawEmergentCrucibleHUD(c, time);
   // 26.0 The Topological Crucible Compact Status Pill
   drawTopologicalHUD(c, time);
+  // 29.0 The Chrono-Flux & Phase Symbiosis Compact Cascade Pill
+  drawSymbiosisHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -4869,5 +4873,105 @@ function drawEmergentCrucibleHUD(c, time) {
     c.fillText(b.sub || '', sW / 2, py + 25);
   }
 
+  c.restore();
+}
+
+function drawSymbiosisFieldVfx(c, time) {
+  if (!G || !G.symbiosis) return;
+  const sy = G.symbiosis;
+  c.save();
+
+  // 1. Flux Slipstream Corridors
+  if (sy.slipstreams && sy.slipstreams.length > 0) {
+    for (const ss of sy.slipstreams) {
+      const a = clamp((ss.life || 0) / (ss.maxLife || 2.6), 0, 1);
+      c.strokeStyle = ss.color || '#38bdf8';
+      c.globalAlpha = a * 0.24;
+      c.lineWidth = 14;
+      c.lineCap = 'round';
+      c.beginPath(); c.moveTo(ss.x1, ss.y1); c.lineTo(ss.x2, ss.y2); c.stroke();
+      c.globalAlpha = a * 0.65;
+      c.lineWidth = 2;
+      c.setLineDash([8, 6]);
+      c.beginPath(); c.moveTo(ss.x1, ss.y1); c.lineTo(ss.x2, ss.y2); c.stroke();
+      c.setLineDash([]);
+    }
+    c.globalAlpha = 1;
+  }
+
+  // 2. Polarity Tether Arcs & Repulsor Blasts
+  if (sy.tetherArcs && sy.tetherArcs.length > 0) {
+    for (const ta of sy.tetherArcs) {
+      const a = clamp((ta.life || 0) / (ta.maxLife || 0.48), 0, 1);
+      c.globalAlpha = a;
+      c.strokeStyle = ta.inverted ? '#fb7185' : '#e879f9';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(ta.x1, ta.y1);
+      c.lineTo(ta.mx, ta.my);
+      c.lineTo(ta.x2, ta.y2);
+      c.stroke();
+      c.fillStyle = ta.inverted ? '#fb7185' : '#fde047';
+      c.beginPath(); c.arc(ta.mx, ta.my, 4 + (1 - a) * 6, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // 3. Fission Relay & Titan Mech Elemental Imprint Auras
+  if (G.towers) {
+    for (const tw of G.towers) {
+      if (tw && tw.type === 'relay' && tw.imprintedElem && tw.imprintT > 0) {
+        const col = tw.imprintedElem === 'plasma' ? '#fb923c' : (tw.imprintedElem === 'cryo' ? '#38bdf8' : (tw.imprintedElem === 'energy' ? '#facc15' : '#cbd5e1'));
+        c.strokeStyle = col;
+        c.globalAlpha = 0.45 + 0.25 * Math.sin((time || 0) * 6);
+        c.lineWidth = 2;
+        c.setLineDash([5, 4]);
+        c.beginPath(); c.arc(tw.x, tw.y, 26, 0, TAU); c.stroke();
+        c.setLineDash([]);
+      }
+    }
+  }
+  if (G.mech && G.mech.active && G.mech.imprintedElem && G.mech.imprintT > 0) {
+    const col = G.mech.imprintedElem === 'plasma' ? '#fb923c' : (G.mech.imprintedElem === 'cryo' ? '#38bdf8' : '#facc15');
+    c.strokeStyle = col;
+    c.globalAlpha = 0.75;
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(G.mech.x, G.mech.y, 24, 0, TAU); c.stroke();
+  }
+  c.globalAlpha = 1;
+  c.restore();
+}
+
+function drawSymbiosisHUD(c, time) {
+  if (!G || !G.symbiosis) return;
+  const sy = G.symbiosis;
+  const hasActivity = (sy.cascadeTier || 0) > 0 || sy.waveCollisionActive ||
+    (sy.polaritySnapCount || 0) > 0 || (sy.slipstreamBoostCount || 0) > 0 ||
+    (sy.syndicateThreats && sy.syndicateThreats.length > 0);
+  if (!hasActivity) return;
+
+  c.save();
+  const bx = 400, by = 96, bw = 166, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = sy.waveCollisionActive ? 'rgba(251, 191, 36, 0.85)' :
+    ((sy.cascadeTier || 0) >= 5 ? 'rgba(232, 121, 249, 0.85)' : 'rgba(56, 189, 248, 0.65)');
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill();
+  c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = sy.cascadeTier >= 5 ? '#fde047' : '#38bdf8';
+  c.fillText('CSC x' + Math.max(1, sy.cascadeTier || 0) + (sy.waveCollisionActive ? ' · WC2x' : ''), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (sy.syndicateThreats && sy.syndicateThreats.length > 0) {
+    c.fillStyle = '#fb7185';
+    c.fillText('SYN:' + sy.syndicateThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#e879f9';
+    c.fillText('POL:' + (sy.polaritySnapCount || 0) + ' SLP:' + (sy.slipstreamBoostCount || 0), bx + bw - 7, by + 14.5);
+  }
   c.restore();
 }
