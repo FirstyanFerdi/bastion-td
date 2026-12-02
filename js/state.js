@@ -530,6 +530,24 @@ function newGame(keepSpeed) {
       recentEraTags: [],
       motifFreq: { contagion: 0, siphon: 0, beacon: 0 },
       weaverThreats: []
+    },
+    // 31.0 The Resonance Field & Kinetic Domino Engine
+    resonanceDomino: {
+      lattices: [],
+      wallPulses: [],
+      supernovaRings: [],
+      ragdollTrails: [],
+      latticeCount: 0,
+      wallPulseCount: 0,
+      supernovaCount: 0,
+      ragdollCount: 0,
+      hvtClaimedCount: 0,
+      solarFlareCount: 0,
+      hexaMasterworkCount: 0,
+      discoveredHexa: {},
+      hvtTimerCd: 8.0,
+      motifFreq: { lattice: 0, supernova: 0, ragdoll: 0 },
+      broodThreats: []
     }
   };
   initDoctrineSkills();
@@ -2786,11 +2804,28 @@ function dealDamage(e, amount, type, src, opts) {
   if (opts.crit && G && G.phoenix && G.phoenix.scarredBastion) {
     a *= (1.0 + (typeof PHOENIX_CONFIG !== 'undefined' ? PHOENIX_CONFIG.standoff.scarredCritBonus : 0.25));
   }
+  // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
+  if (e.aegisBarrierT > 0 && opts.crit) {
+    opts.crit = false;
+    a *= 0.65;
+    if (typeof addText === 'function' && Math.random() < 0.35) addText(e.x, e.y - 22, 'AEGIS BARRIER!', '#818cf8', 11);
+  } else if (!opts.crit && !(e.isResonanceLeech) && !(e.aegisBarrierT > 0) && typeof isPointInTriLattice === 'function' && isPointInTriLattice(e.x, e.y)) {
+    const lCrit = (typeof getResonanceCfg === 'function') ? getResonanceCfg().lattice.critBonus : 0.18;
+    if (Math.random() < (lCrit || 0.18)) {
+      opts.crit = true;
+      a *= 1.5;
+      opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [type], 'tri_lattice') : ['tri_lattice'];
+    }
+  }
   e.flash = 1;
   let toHp = a;
+  let brokenShieldAmt = 0;
   if (e.shield > 0) {
     if (a <= e.shield) { e.shield -= a; toHp = 0; }
-    else { toHp = a - e.shield; e.shield = 0; e.shieldT = 0; burst(e.x, e.y, 8, '#67e8f9', 90, 0.4, 2.5, true); }
+    else { brokenShieldAmt = e.shield; toHp = a - e.shield; e.shield = 0; e.shieldT = 0; burst(e.x, e.y, 8, '#67e8f9', 90, 0.4, 2.5, true); }
+  }
+  if (brokenShieldAmt > 0 && !opts.isSupernova && typeof triggerShieldOverloadSupernova === 'function') {
+    triggerShieldOverloadSupernova(e, brokenShieldAmt, src, opts);
   }
   e.hp -= toHp;
   e.lastDmgType = type;
@@ -3308,6 +3343,15 @@ function killEnemy(e, src) {
       }
     }
   }
+  // 31.0 Tri-Lattice Kill Temporal Snap, HVT Bounty & Overkill Ragdoll Missile Corpse Displacement
+  if (typeof triggerLatticeKillSnap === 'function') triggerLatticeKillSnap(e.x, e.y, src, e._lastChain);
+  if (e.hvtTimer > 0 && typeof claimChronoHvt === 'function') claimChronoHvt(e, e._lastChain);
+  let corpseX = e.x, corpseY = e.y;
+  const ragOk = Math.max(0, -(e.hp || 0));
+  if (typeof launchOverkillRagdoll === 'function') {
+    const ragRes = launchOverkillRagdoll(e, ragOk, src, e._lastChain);
+    if (ragRes && typeof ragRes.x === 'number') { corpseX = ragRes.x; corpseY = ragRes.y; }
+  }
   if (e.type !== 'swarm' && G && G.corpses) {
     if (G.corpses.length < 16) {
       const baseCorpseDur = (typeof SINGULARITY_CONFIG !== 'undefined' ? SINGULARITY_CONFIG.corpseDuration : 8.0);
@@ -3316,8 +3360,8 @@ function killEnemy(e, src) {
         id: Math.random(),
         type: e.type,
         kind: e.type,
-        x: e.x,
-        y: e.y,
+        x: corpseX,
+        y: corpseY,
         r: e.r || 14,
         maxHp: e.maxHp || e.hpMax || 300,
         hp: e.maxHp || e.hpMax || 300,
@@ -7820,6 +7864,8 @@ function updateBastion20Systems(dt) {
   updateSymbiosisSystems(dt);
   // 30.0 The Alchemical Airburst & Phase Contagion Systems
   updateAlchemicalSystems(dt);
+  // 31.0 The Resonance Field & Kinetic Domino Systems
+  updateResonanceDominoSystems(dt);
 }
 
 /* ============================================================
@@ -9253,11 +9299,13 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags27 = ['prism_bounce', 'tri_pen_resonance', 'debris_barrage', 'crater_echo', 'chord_volley'];
     const tags29 = ['flux_slipstream', 'polarity_tether', 'relay_imprint', 'relay_mech_imprint', 'hazard_echo', 'cascade_omega', 'wave_collision'];
     const tags30 = ['cryo_airburst', 'mortar_mirror', 'heat_siphon', 'phase_beacon', 'status_contagion', 'phase_rift'];
+    const tags31 = ['tri_lattice', 'wall_resonance', 'shield_supernova', 'overkill_ragdoll', 'hvt_bounty', 'solar_burnout'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
     const has29 = clean.some(s => tags29.includes(s));
     const has30 = clean.some(s => tags30.includes(s));
+    const has31 = clean.some(s => tags31.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9268,7 +9316,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9276,6 +9324,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has27) activeEras.push('27');
       if (has29) activeEras.push('29');
       if (has30) activeEras.push('30');
+      if (has31) activeEras.push('31');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9331,6 +9380,18 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addCores === 'function') addCores(1);
         } else {
           G.alchemical.discoveredPenta[mwSig]++;
+        }
+      }
+      if (eraCount >= 6 && G.resonanceDomino) {
+        if (!G.resonanceDomino.discoveredHexa[mwSig]) {
+          G.resonanceDomino.discoveredHexa[mwSig] = 1;
+          G.resonanceDomino.hexaMasterworkCount = (G.resonanceDomino.hexaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 150;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 150;
+          bountyGold += 150;
+          if (typeof addCores === 'function') addCores(2);
+        } else {
+          G.resonanceDomino.discoveredHexa[mwSig]++;
         }
       }
     }
@@ -11368,6 +11429,306 @@ function updateAlchemicalSystems(dt) {
   decay(al.phaseRifts);
   decay(al.beaconArcs);
   decay(al.contagionRings);
+}
+
+/* ============================================================
+   31.0 THE RESONANCE FIELD & KINETIC DOMINO ENGINE FUNCTIONS
+   ============================================================ */
+
+function getResonanceCfg() {
+  return (typeof RESONANCE_DOMINO_CONFIG !== 'undefined') ? RESONANCE_DOMINO_CONFIG : {
+    lattice: { maxEdgeTiles: 3.0, critBonus: 0.18, snapSlowAmt: 0.55, snapDur: 0.50, leechSpeedBoost: 1.45 },
+    wallResonance: { pushPx: 35, capChargeGain: 15, barHitRadiusPx: 62 },
+    shieldSupernova: { radiusPx: 80, dmgRatio: 0.65, cdCutRatio: 0.20, towerRadiusTiles: 2.2, martyrRadiusPx: 100, martyrBarrierDur: 3.0 },
+    ragdoll: { minOverkillRatio: 0.45, launchPx: 110, hitWidthPx: 26, stunDur: 0.75, baseDmg: 110, juggHeal: 120 },
+    hvt: { intervalSec: 13.5, durationSec: 6.0, bonusGold: 35, rewardCores: 1 },
+    solarGamble: { minHeat: 95, dmgMult: 2.5, zoneRadiusPx: 110 },
+    brood: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2 }
+  };
+}
+
+function rebuildTriLattices() {
+  if (!G || !G.resonanceDomino || !G.towers) return [];
+  const cfg = getResonanceCfg().lattice;
+  const maxD = (cfg.maxEdgeTiles || 3.0) * (typeof TILE !== 'undefined' ? TILE : 56);
+  const tws = G.towers;
+  const out = [];
+  for (let i = 0; i < tws.length && out.length < 6; i++) {
+    for (let j = i + 1; j < tws.length && out.length < 6; j++) {
+      if (tws[i].type === tws[j].type || Math.hypot(tws[i].x - tws[j].x, tws[i].y - tws[j].y) > maxD) continue;
+      for (let k = j + 1; k < tws.length && out.length < 6; k++) {
+        const t3 = tws[k];
+        if (t3.type === tws[i].type || t3.type === tws[j].type) continue;
+        if (Math.hypot(tws[i].x - t3.x, tws[i].y - t3.y) <= maxD && Math.hypot(tws[j].x - t3.x, tws[j].y - t3.y) <= maxD) {
+          out.push({
+            p1: { x: tws[i].x, y: tws[i].y },
+            p2: { x: tws[j].x, y: tws[j].y },
+            p3: { x: t3.x, y: t3.y },
+            cx: (tws[i].x + tws[j].x + t3.x) / 3,
+            cy: (tws[i].y + tws[j].y + t3.y) / 3
+          });
+        }
+      }
+    }
+  }
+  G.resonanceDomino.lattices = out;
+  return out;
+}
+
+function isPointInTriLattice(px, py) {
+  if (!G || !G.resonanceDomino || !G.resonanceDomino.lattices || G.resonanceDomino.lattices.length === 0) return null;
+  for (const lat of G.resonanceDomino.lattices) {
+    if (typeof isPointInTriangle === 'function' && isPointInTriangle({ x: px, y: py }, lat.p1, lat.p2, lat.p3)) return lat;
+    if (typeof pointInTriangle === 'function' && pointInTriangle(px, py, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y)) return lat;
+  }
+  return null;
+}
+
+function triggerLatticeKillSnap(x, y, src, chain) {
+  const lat = isPointInTriLattice(x, y);
+  if (!lat || !G || !G.resonanceDomino) return 0;
+  const cfg = getResonanceCfg().lattice;
+  G.resonanceDomino.latticeCount = (G.resonanceDomino.latticeCount || 0) + 1;
+  G.resonanceDomino.motifFreq.lattice = (G.resonanceDomino.motifFreq.lattice || 0) + 1;
+
+  let snapped = 0;
+  if (G.enemies) {
+    for (const o of G.enemies) {
+      if (o.dead || o.isResonanceLeech) continue;
+      if (isPointInTriLattice(o.x, o.y) === lat) {
+        o.slowAmt = Math.max(o.slowAmt || 0, cfg.snapSlowAmt || 0.55);
+        o.slowT = Math.max(o.slowT || 0, cfg.snapDur || 0.50);
+        snapped++;
+      }
+    }
+  }
+  if (snapped > 0 && typeof addText === 'function') addText(x, y - 24, '△ TEMPORAL SNAP!', '#22d3ee', 12);
+  if (typeof evaluateEmergentNovelty === 'function') {
+    const ch = (typeof appendChainStep === 'function') ? appendChainStep(chain || [src && src.type ? src.type : 'kill'], 'tri_lattice') : ['kill', 'tri_lattice'];
+    evaluateEmergentNovelty(ch, x, y);
+  }
+  return snapped;
+}
+
+function triggerWallResonancePulse(x, y, chain) {
+  if (!G || !G.barricades || !G.resonanceDomino || G.barricades.length === 0) return null;
+  const cfg = getResonanceCfg().wallResonance;
+  const hitR = cfg.barHitRadiusPx || 62;
+  let barHit = null;
+
+  for (const bar of G.barricades) {
+    if (!bar || bar.hp <= 0) continue;
+    if (Math.hypot((bar.x || 0) - x, (bar.y || 0) - y) <= hitR) {
+      barHit = bar;
+      bar.capCharge = Math.min(bar.maxCap || 120, (bar.capCharge || 0) + (cfg.capChargeGain || 15));
+      G.resonanceDomino.wallPulseCount = (G.resonanceDomino.wallPulseCount || 0) + 1;
+      G.resonanceDomino.wallPulses.push({ x: bar.x, y: bar.y, r: 78, life: 0.4, maxLife: 0.4 });
+
+      if (G.enemies) {
+        for (const e of G.enemies) {
+          if (e.dead || e.isAnchor) continue;
+          if (Math.hypot(e.x - bar.x, e.y - bar.y) <= 78) {
+            if (typeof e.d === 'number') e.d = Math.max(0, e.d - (cfg.pushPx || 35));
+            else e.x -= (cfg.pushPx || 35);
+            if (e.isGravityJugg) {
+              e.armor = Math.max(0, (e.armor || 0.55) - 0.60);
+              if (typeof addText === 'function') addText(e.x, e.y - 26, 'GRAVITY SHATTERED!', '#fde047', 13);
+            }
+          }
+        }
+      }
+      if (typeof addRing === 'function') addRing(bar.x, bar.y, 8, 78, 0.4, '#fbbf24', 3.5);
+      if (typeof addText === 'function') addText(bar.x, bar.y - 24, '🧱 WALL RESONANCE!', '#fbbf24', 13);
+      if (typeof evaluateEmergentNovelty === 'function') {
+        const ch = (typeof appendChainStep === 'function') ? appendChainStep(chain || ['plasma'], 'wall_resonance') : ['plasma', 'wall_resonance'];
+        evaluateEmergentNovelty(ch, bar.x, bar.y);
+      }
+      break;
+    }
+  }
+  return barHit;
+}
+
+function triggerShieldOverloadSupernova(e, brokenShield, src, opts) {
+  if (!G || !G.resonanceDomino || !e) return null;
+  const cfg = getResonanceCfg().shieldSupernova;
+  G.resonanceDomino.supernovaCount = (G.resonanceDomino.supernovaCount || 0) + 1;
+  G.resonanceDomino.motifFreq.supernova = (G.resonanceDomino.motifFreq.supernova || 0) + 1;
+  G.resonanceDomino.supernovaRings.push({ x: e.x, y: e.y, r: cfg.radiusPx || 80, life: 0.45, maxLife: 0.45 });
+
+  if (typeof addRing === 'function') addRing(e.x, e.y, 10, cfg.radiusPx || 80, 0.45, '#38bdf8', 3.5);
+  if (typeof addText === 'function') addText(e.x, e.y - 28, '💥 SHIELD SUPERNOVA!', '#38bdf8', 14);
+
+  // Parasite Brood Counter: EMP Capacitor Drone absorbs supernova into crit-immune barrier
+  if (G.enemies) {
+    const martyr = G.enemies.find(m => !m.dead && m.isShieldMartyr && Math.hypot(m.x - e.x, m.y - e.y) <= (cfg.martyrRadiusPx || 100));
+    if (martyr) {
+      martyr.aegisBarrierT = cfg.martyrBarrierDur || 3.0;
+      if (typeof addText === 'function') addText(martyr.x, martyr.y - 24, 'MARTYR AEGIS!', '#fbbf24', 12);
+      return { absorbed: true, martyr };
+    }
+    const sDmg = Math.max(18, Math.round(brokenShield * (cfg.dmgRatio || 0.65)));
+    for (const o of G.enemies) {
+      if (o.dead || o === e) continue;
+      if (Math.hypot(o.x - e.x, o.y - e.y) <= (cfg.radiusPx || 80)) {
+        dealDamage(o, sDmg, 'energy', src, { isSupernova: true, isReaction: true, isNoveltyEvaluated: true });
+      }
+    }
+  }
+
+  if (G.towers) {
+    const tRad = (cfg.towerRadiusTiles || 2.2) * (typeof TILE !== 'undefined' ? TILE : 56);
+    for (const tw of G.towers) {
+      if (tw.cd > 0 && Math.hypot(tw.x - e.x, tw.y - e.y) <= tRad) {
+        tw.cd *= (1 - (cfg.cdCutRatio || 0.20));
+      }
+    }
+  }
+
+  const ch = (opts && opts.chain) ? appendChainStep(opts.chain, 'shield_supernova') : ['emp', 'shield_supernova'];
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(ch, e.x, e.y);
+  return { shattered: brokenShield, chain: ch };
+}
+
+function launchOverkillRagdoll(e, overkill, src, chain) {
+  if (!G || !G.resonanceDomino || !e || e.type === 'boss') return null;
+  const cfg = getResonanceCfg().ragdoll;
+  if (overkill < (e.maxHp || 100) * (cfg.minOverkillRatio || 0.45)) return null;
+
+  const launchDist = cfg.launchPx || 110;
+  let landX = e.x - launchDist, landY = e.y;
+  if (typeof e.d === 'number' && typeof posAt === 'function') {
+    const targetD = Math.max(0, e.d - launchDist);
+    const pt = posAt(targetD, e.seg || 0, e.pathId || 0);
+    if (pt) { landX = pt.x; landY = pt.y; }
+  }
+
+  G.resonanceDomino.ragdollCount = (G.resonanceDomino.ragdollCount || 0) + 1;
+  G.resonanceDomino.motifFreq.ragdoll = (G.resonanceDomino.motifFreq.ragdoll || 0) + 1;
+  G.resonanceDomino.ragdollTrails.push({ x1: e.x, y1: e.y, x2: landX, y2: landY, life: 0.45, maxLife: 0.45 });
+  if (typeof addText === 'function') addText(landX, landY - 22, '☄ OVERKILL RAGDOLL!', '#fb7185', 13);
+
+  const ch = (typeof appendChainStep === 'function') ? appendChainStep(chain || ['overkill'], 'overkill_ragdoll') : ['overkill', 'overkill_ragdoll'];
+
+  if (G.enemies) {
+    // Check Parasite Brood Gravity Juggernaut catch
+    const jugg = G.enemies.find(j => !j.dead && j.isGravityJugg && Math.hypot(j.x - landX, j.y - landY) <= 56);
+    if (jugg && (jugg.armor || 0.55) > 0.25) {
+      jugg.hp = Math.min(jugg.maxHp, jugg.hp + (cfg.juggHeal || 120));
+      if (typeof addText === 'function') addText(jugg.x, jugg.y - 24, 'CATCH +120 HP!', '#818cf8', 12);
+    } else {
+      for (const foe of G.enemies) {
+        if (foe.dead || foe === e) continue;
+        const dSeg = (typeof pointToSegDist29 === 'function') ? pointToSegDist29(foe.x, foe.y, e.x, e.y, landX, landY) : Math.hypot(foe.x - landX, foe.y - landY);
+        if (dSeg <= (cfg.hitWidthPx || 26) + (foe.r || 12)) {
+          if (foe.type !== 'boss') foe.stunT = Math.max(foe.stunT || 0, cfg.stunDur || 0.75);
+          dealDamage(foe, cfg.baseDmg || 110, 'phys', src, { isReaction: true, isNoveltyEvaluated: true, chain: ch });
+        }
+      }
+    }
+  }
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(ch, landX, landY);
+  return { x: landX, y: landY, chain: ch };
+}
+
+function spawnChronoHvtMark() {
+  if (!G || !G.enemies || !G.resonanceDomino || G.enemies.length === 0) return null;
+  const cfg = getResonanceCfg().hvt;
+  const cand = G.enemies.find(e => !e.dead && !(e.hvtTimer > 0) && (e.hp || 0) >= 60);
+  if (!cand) return null;
+  cand.hvtTimer = cfg.durationSec || 6.0;
+  if (typeof addText === 'function') addText(cand.x, cand.y - 26, '⏳ HVT BOUNTY MARK!', '#fde047', 13);
+  return cand;
+}
+
+function claimChronoHvt(e, chain) {
+  if (!G || !G.resonanceDomino || !e || !(e.hvtTimer > 0)) return false;
+  const cfg = getResonanceCfg().hvt;
+  const hasChain = (chain && chain.length >= 2) || (G.symbiosis && G.symbiosis.cascadeTier >= 1);
+  if (!hasChain) return false;
+
+  e.hvtTimer = 0;
+  G.resonanceDomino.hvtClaimedCount = (G.resonanceDomino.hvtClaimedCount || 0) + 1;
+  G.gold = (G.gold || 0) + (cfg.bonusGold || 35);
+  if (typeof addCores === 'function') addCores(cfg.rewardCores || 1);
+  if (typeof advanceCascadeFrenzy === 'function') advanceCascadeFrenzy(['hvt_bounty'], e.x, e.y);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(appendChainStep(chain || ['kill'], 'hvt_bounty'), e.x, e.y);
+  if (typeof addText === 'function') addText(e.x, e.y - 34, '★ HVT CLAIMED +' + (cfg.bonusGold || 35) + 'G +1 CORE! ★', '#fde047', 14);
+  if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('coin');
+  return true;
+}
+
+function checkSolarFlareBurnout(t, target, baseDmg) {
+  if (!G || !G.resonanceDomino || !t || !target) return false;
+  const cfg = getResonanceCfg().solarGamble;
+  if ((t.heat || 0) < (cfg.minHeat || 95)) return false;
+
+  const rad = cfg.zoneRadiusPx || 110;
+  const nearRift = G.alchemical && G.alchemical.phaseRifts && G.alchemical.phaseRifts.some(rf => rf.life > 0 && Math.hypot(rf.x - t.x, rf.y - t.y) <= rad);
+  const nearSlip = G.symbiosis && G.symbiosis.slipstreams && G.symbiosis.slipstreams.some(ss => ss.life > 0 && ((typeof pointToSegDist29 === 'function' ? pointToSegDist29(t.x, t.y, ss.x1, ss.y1, ss.x2, ss.y2) : 999) <= rad));
+  if (!nearRift && !nearSlip) return false;
+
+  t.heat = 40;
+  G.resonanceDomino.solarFlareCount = (G.resonanceDomino.solarFlareCount || 0) + 1;
+  const burstDmg = Math.max(45, Math.round((baseDmg || 50) * (cfg.dmgMult || 2.5)));
+  if (typeof addFx === 'function') addFx('rail', t.x, t.y, target.x, target.y, 0.25, '#f97316', 5);
+  if (typeof burst === 'function') burst(target.x, target.y, 16, '#fb923c', 130, 0.4, 3, true);
+  if (typeof addText === 'function') addText(t.x, t.y - 26, '☀ SOLAR FLARE VOLLEY 2.5x!', '#fb923c', 13);
+  dealDamage(target, burstDmg, 'plasma', t, { isReaction: true, chain: [t.type || 'tower', 'solar_burnout'] });
+  return true;
+}
+
+function analyzeResonanceBrood(wave) {
+  if (!G || !G.resonanceDomino) return [];
+  const cfg = getResonanceCfg().brood;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) + ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0) + ((G.alchemical && G.alchemical.pentaMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.resonanceDomino.broodThreats = [];
+    return [];
+  }
+
+  const freq = G.resonanceDomino.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.lattice || 0) >= trig) { picks.push('resonance_leech'); names.push('DISRUPTOR'); }
+  if ((freq.supernova || 0) >= trig) { picks.push('shield_martyr'); names.push('MARTYR-DRONE'); }
+  if ((freq.ragdoll || 0) >= trig) { picks.push('gravity_juggernaut'); names.push('GRAV-JUGG'); }
+
+  G.resonanceDomino.broodThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateResonanceDominoSystems(dt) {
+  if (!G || !G.resonanceDomino) return;
+  const rd = G.resonanceDomino;
+  const cfg = getResonanceCfg();
+
+  if (G.state === 'active' && G.enemies && G.enemies.length > 0) {
+    rd.hvtTimerCd = (rd.hvtTimerCd !== undefined ? rd.hvtTimerCd : 8.0) - dt;
+    if (rd.hvtTimerCd <= 0) {
+      rd.hvtTimerCd = cfg.hvt.intervalSec || 13.5;
+      spawnChronoHvtMark();
+    }
+  }
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(rd.wallPulses);
+  decay(rd.supernovaRings);
+  decay(rd.ragdollTrails);
 }
 
 

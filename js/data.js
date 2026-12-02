@@ -1180,6 +1180,10 @@ const ED = {
   null_absorber: { name: 'Null Catalyst Sponge', hp: 560, speed: 52, r: 16, armor: 0.35, reward: 48, leak: 2, isNullAbsorber: true, mass: 2.9, color: '#a855f7' },
   blink_hijacker: { name: 'Phase Blink Hijacker', hp: 350, speed: 82, r: 14, armor: 0.18, reward: 40, leak: 2, isBlinkHijacker: true, mass: 1.2, color: '#f472b6' },
   swarm_herald: { name: 'Counter-Battery Herald', hp: 780, speed: 44, r: 19, armor: 0.42, reward: 68, leak: 3, isSwarmHerald: true, mass: 3.8, color: '#f59e0b' },
+  // 31.0 The Resonance Field & Kinetic Domino: The Resonance Parasite Brood
+  resonance_leech: { name: 'Lattice Disruptor', hp: 460, speed: 70, r: 15, armor: 0.25, reward: 44, leak: 2, isResonanceLeech: true, mass: 1.6, color: '#22d3ee' },
+  shield_martyr: { name: 'EMP Capacitor Drone', hp: 410, speed: 64, r: 14, armor: 0.22, reward: 42, leak: 2, isShieldMartyr: true, mass: 1.4, color: '#fbbf24' },
+  gravity_juggernaut: { name: 'Momentum Anchor Juggernaut', hp: 1050, speed: 38, r: 21, armor: 0.55, reward: 78, leak: 3, isGravityJugg: true, mass: 4.8, color: '#818cf8' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1346,6 +1350,13 @@ function buildSpawns(n) {
     const weavList = analyzeEntropyWeavers(n);
     for (let wIdx = 0; wIdx < weavList.length; wIdx++) {
       add(5.6 + wIdx * 2.6, weavList[wIdx]);
+    }
+  }
+  // 31.0 The Resonance Parasite Brood: Counter-Spawns for Lattice, Supernova & Ragdoll Dominance
+  if (typeof analyzeResonanceBrood === 'function') {
+    const broodList = analyzeResonanceBrood(n);
+    for (let bIdx = 0; bIdx < broodList.length; bIdx++) {
+      add(6.0 + bIdx * 2.6, broodList[bIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3616,7 +3627,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     paradox_catalyst: 4.0,
     null_absorber: 2.9,
     blink_hijacker: 1.2,
-    swarm_herald: 3.8
+    swarm_herald: 3.8,
+    resonance_leech: 1.6,
+    shield_martyr: 1.4,
+    gravity_juggernaut: 4.8
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3831,6 +3845,59 @@ const ALCHEMICAL_AIRBURST_CONFIG = {
     hijackBlinkPx: 85,
     heraldMortarCd: 6.5,
     heraldJackpotCores: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 31.0: THE RESONANCE FIELD & KINETIC DOMINO ENGINE
+   Tri-Lattice Field, Barricade Wall Resonance, Shield Supernova,
+   Death-Body Ragdoll Bowling, Chrono HVT Bounties & Parasite Brood
+   ============================================================ */
+const RESONANCE_DOMINO_CONFIG = {
+  lattice: {
+    maxEdgeTiles: 3.0,
+    critBonus: 0.18,
+    snapSlowAmt: 0.55,
+    snapDur: 0.50,
+    leechSpeedBoost: 1.45
+  },
+  wallResonance: {
+    pushPx: 35,
+    capChargeGain: 15,
+    barHitRadiusPx: 62
+  },
+  shieldSupernova: {
+    radiusPx: 80,
+    dmgRatio: 0.65,
+    cdCutRatio: 0.20,
+    towerRadiusTiles: 2.2,
+    martyrRadiusPx: 100,
+    martyrBarrierDur: 3.0
+  },
+  ragdoll: {
+    minOverkillRatio: 0.45,
+    launchPx: 110,
+    hitWidthPx: 26,
+    stunDur: 0.75,
+    baseDmg: 110,
+    juggHeal: 120
+  },
+  hvt: {
+    intervalSec: 13.5,
+    durationSec: 6.0,
+    bonusGold: 35,
+    rewardCores: 1
+  },
+  solarGamble: {
+    minHeat: 95,
+    dmgMult: 2.5,
+    zoneRadiusPx: 110
+  },
+  brood: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
   }
 };
 

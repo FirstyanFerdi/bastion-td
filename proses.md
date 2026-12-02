@@ -3108,3 +3108,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=208279 steps=31286`)**
 - **Seluruh 41 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 41 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
+---
+
+## 53. Implementasi Bastion TD 31.0: *The Resonance Field & Kinetic Domino Engine* (Opsi A)
+
+### 53.1 Tiga Aksioma Baru & Sinergi Lintas-6-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0`)
+1. **Aksioma 1 — Geometri Struktur Aktif (*Tri-Tower Resonance Lattice* & *Barricade Wall Resonance* di [js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Tri-Lattice Field (`rebuildTriLattices`, `isPointInTriLattice`, `triggerLatticeKillSnap`):** Tiga menara berbeda tipe dengan jarak antar-sisi `<= 3.0` petak otomatis membentuk medan segitiga resonansi yang memberi `+18%` peluang Crit dan melepaskan *Temporal Snap Slow* (`0.5s`, `-55%` kecepatan) kepada musuh sekitar tiap kali ada kill di dalam segitiga.
+   - **Domino Shock-Wall (`triggerWallResonancePulse`):** Ledakan di dekat Barricade (`radius 62px`) memantulkan gelombang kejut yang mementalkan musuh mundur `-35px` di jalur sekaligus mengisi `+15` kapasitor barikade (`26.0`).
+2. **Aksioma 2 — Transmutasi Kegagalan Musuh (*Shield Overload Supernova* & *Death-Body Overkill Ragdoll*):**
+   - **Shield Overload Supernova (`triggerShieldOverloadSupernova`):** Saat *Shield* musuh pecah hingga `0`, sisa energinya meledak sebagai pulsa EMP (`radius 80px`) merusak shield sekitar dan memangkas `-20%` cooldown menara dalam `2.2` petak.
+   - **Death-Body Missile (`launchOverkillRagdoll`):** Kill non-boss dengan *overkill* `>= 45% MaxHP` melontarkan mayat mundur `-110px` sepanjang jalur (`110 phys DMG` + `0.75s` *stun* beruntun) dan meletakkan `Corpse` baru di titik jatuh untuk dialkimia di **26.0**.
+3. **Aksioma 3 — Greed Loop, *Solar Flare Gamble* & AI *The Resonance Parasite Brood* ([js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **HVT Chrono-Target (`spawnChronoHvtMark`, `claimChronoHvt`) & Hexa-Era Masterwork:** Menumbangkan target HVT bertanda `6.0s` dengan kombo `>= 2` langkah memberi `+35G`, `+1 Nanite Core`, dan mempercepat *Cascade*; rantai **6 Era (`25.0–31.0`)** membuka `+150 Gold` + `+2 Cores`.
+   - **Thermal Burnout Gamble (`checkSolarFlareBurnout`):** Menara bersuhu `>= 95` di dekat `Phase Rift` atau `Flux Slipstream` menembakkan `2.5x` *Solar Flare Volley* gratis lalu mendingin ke `40` suhu.
+   - **3 Unit AI Counter (*Resonance Parasite Brood* — `analyzeResonanceBrood`):** **`resonance_leech`** (`+45%` cepat di dalam Tri-Lattice), **`shield_martyr`** (menyerap Shield Supernova menjadi *Aegis Barrier* kebal Crit), dan **`gravity_juggernaut`** (menangkap Ragdoll Missile kecuali diretakkan oleh *Wall Resonance* / *Polarity Tether*).
+4. **Visual Kanvas Diegetik ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawResonanceDominoFieldVfx`, `drawResonanceDominoHUD` (kapsul kompak di kanan kanvas), reticle HVT & cincin Aegis di `drawEnemy`, serta mempertahankan ketat **23 tombol `.cbtn`**.
+
+### 53.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_resonance_domino.js`: **LULUS (`ALL BASTION TD 31.0 RESONANCE FIELD & KINETIC DOMINO TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=105053 steps=46770`)**
+- **Seluruh 42 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 42 TEST SUITES + AUDIT + SMOKE PASSED!`).**

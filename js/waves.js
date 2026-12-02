@@ -206,6 +206,11 @@ function onWaveClear() {
     G.alchemical.motifFreq.siphon = Math.floor((G.alchemical.motifFreq.siphon || 0) * 0.5);
     G.alchemical.motifFreq.beacon = Math.floor((G.alchemical.motifFreq.beacon || 0) * 0.5);
   }
+  if (G.resonanceDomino && G.resonanceDomino.motifFreq) {
+    G.resonanceDomino.motifFreq.lattice = Math.floor((G.resonanceDomino.motifFreq.lattice || 0) * 0.5);
+    G.resonanceDomino.motifFreq.supernova = Math.floor((G.resonanceDomino.motifFreq.supernova || 0) * 0.5);
+    G.resonanceDomino.motifFreq.ragdoll = Math.floor((G.resonanceDomino.motifFreq.ragdoll || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

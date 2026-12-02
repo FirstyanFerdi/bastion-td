@@ -351,6 +351,7 @@ function placeTower(col, row, type) {
     addText(t.x, t.y - 24, t.leyline.name.toUpperCase(), t.leyline.color, 12);
   }
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
+  if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('place');
   return t;
@@ -398,6 +399,7 @@ function sellTower(t) {
   burst(t.x, t.y, 22, '#fbbf24', 120, 0.6, 3, true);
   addText(t.x, t.y - 20, '+' + v, '#fbbf24', 16);
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
+  if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('sell'); G.uiDirty = true;
 }
@@ -734,6 +736,9 @@ function updateTower(t, dt) {
   t.angle += clamp(diff, -maxTurn, maxTurn);
   if (t.cd <= 0 && Math.abs(angDiff(t.angle, desired)) < 0.14) {
     t.cd = 1 / effRate;
+    if ((t.heat || 0) >= 95 && typeof checkSolarFlareBurnout === 'function') {
+      checkSolarFlareBurnout(t, target, st.dmg);
+    }
     if (t.type === 'gatling') fireGatling(t, st, target);
     else if (t.type === 'plasma') firePlasma(t, st, target);
     else if (t.type === 'rail') fireRail(t, st, target);
@@ -864,6 +869,9 @@ function explode(p) {
   }
   if (typeof reflectMortarsFromShockwave === 'function') {
     reflectMortarsFromShockwave(p.x, p.y, p.splash || 55, p.src);
+  }
+  if (typeof triggerWallResonancePulse === 'function') {
+    triggerWallResonancePulse(p.x, p.y, p.chain);
   }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {

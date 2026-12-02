@@ -549,6 +549,8 @@ function render() {
   drawSymbiosisFieldVfx(c, time);
   // 30.0 The Alchemical Airburst & Phase Contagion Battlefield VFX
   drawAlchemicalFieldVfx(c, time);
+  // 31.0 The Resonance Field & Kinetic Domino Battlefield VFX
+  drawResonanceDominoFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -762,6 +764,8 @@ function render() {
   drawSymbiosisHUD(c, time);
   // 30.0 The Alchemical Airburst & Phase Contagion Compact Pill
   drawAlchemicalHUD(c, time);
+  // 31.0 The Resonance Field & Kinetic Domino Compact Pill
+  drawResonanceDominoHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5059,6 +5063,91 @@ function drawAlchemicalHUD(c, time) {
   } else {
     c.fillStyle = '#7dd3fc';
     c.fillText('SIF:' + (al.siphonCount || 0) + ' RFT:' + (al.riftSpawnCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawResonanceDominoFieldVfx(c, time) {
+  if (!G || !G.resonanceDomino) return;
+  const rd = G.resonanceDomino;
+  c.save();
+
+  // 1. Tri-Tower Resonance Lattice Fields
+  if (rd.lattices && rd.lattices.length > 0) {
+    for (const lat of rd.lattices) {
+      c.fillStyle = 'rgba(34, 211, 238, 0.08)';
+      c.strokeStyle = 'rgba(34, 211, 238, ' + (0.35 + 0.15 * Math.sin((time || 0) * 3)) + ')';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(lat.p1.x, lat.p1.y);
+      c.lineTo(lat.p2.x, lat.p2.y);
+      c.lineTo(lat.p3.x, lat.p3.y);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+  }
+
+  // 2. Wall Resonance & Shield Supernova Rings
+  if (rd.wallPulses && rd.wallPulses.length > 0) {
+    for (const wp of rd.wallPulses) {
+      const k = 1 - clamp((wp.life || 0) / (wp.maxLife || 0.4), 0, 1);
+      c.strokeStyle = 'rgba(251, 191, 36, ' + (1 - k) + ')';
+      c.lineWidth = 2.6;
+      c.beginPath(); c.arc(wp.x, wp.y, 12 + ((wp.r || 78) - 12) * k, 0, TAU); c.stroke();
+    }
+  }
+  if (rd.supernovaRings && rd.supernovaRings.length > 0) {
+    for (const sr of rd.supernovaRings) {
+      const k = 1 - clamp((sr.life || 0) / (sr.maxLife || 0.45), 0, 1);
+      c.strokeStyle = 'rgba(56, 189, 248, ' + (1 - k) + ')';
+      c.lineWidth = 2.8;
+      c.beginPath(); c.arc(sr.x, sr.y, 10 + ((sr.r || 80) - 10) * k, 0, TAU); c.stroke();
+    }
+  }
+
+  // 3. Overkill Ragdoll Missile Trails
+  if (rd.ragdollTrails && rd.ragdollTrails.length > 0) {
+    for (const rt of rd.ragdollTrails) {
+      const a = clamp((rt.life || 0) / (rt.maxLife || 0.45), 0, 1);
+      c.strokeStyle = 'rgba(251, 113, 133, ' + a + ')';
+      c.lineWidth = 3;
+      c.setLineDash([6, 4]);
+      c.beginPath(); c.moveTo(rt.x1, rt.y1); c.lineTo(rt.x2, rt.y2); c.stroke();
+      c.setLineDash([]);
+    }
+  }
+  c.restore();
+}
+
+function drawResonanceDominoHUD(c, time) {
+  if (!G || !G.resonanceDomino) return;
+  const rd = G.resonanceDomino;
+  const hasAct = (rd.lattices && rd.lattices.length > 0) || (rd.supernovaCount || 0) > 0 ||
+    (rd.ragdollCount || 0) > 0 || (rd.hvtClaimedCount || 0) > 0 ||
+    (rd.broodThreats && rd.broodThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 744, by = 96, bw = 166, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (rd.broodThreats && rd.broodThreats.length > 0) ? 'rgba(129, 140, 248, 0.85)' : 'rgba(34, 211, 238, 0.70)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#22d3ee';
+  c.fillText('LAT:' + (rd.lattices ? rd.lattices.length : 0) + ' RAG:' + (rd.ragdollCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (rd.broodThreats && rd.broodThreats.length > 0) {
+    c.fillStyle = '#818cf8';
+    c.fillText('BRD:' + rd.broodThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#fde047';
+    c.fillText('SNV:' + (rd.supernovaCount || 0) + ' HVT:' + (rd.hvtClaimedCount || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

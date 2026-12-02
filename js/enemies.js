@@ -96,6 +96,12 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     lastMeltdownT: -9,
     heraldCd: 4.5,
     hijackBlinkCd: 0,
+    // 31.0 The Resonance Field & Kinetic Domino Properties
+    isResonanceLeech: !!(d && d.isResonanceLeech) || type === 'resonance_leech',
+    isShieldMartyr: !!(d && d.isShieldMartyr) || type === 'shield_martyr',
+    isGravityJugg: !!(d && d.isGravityJugg) || type === 'gravity_juggernaut',
+    hvtTimer: 0,
+    aegisBarrierT: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -266,6 +272,8 @@ function updateEnemy(e, dt) {
   if (e.dmgT > 0) e.dmgT -= dt;
   if (e.beaconT > 0) e.beaconT -= dt;
   if (e.hijackBlinkCd > 0) e.hijackBlinkCd -= dt;
+  if (e.hvtTimer > 0) e.hvtTimer = Math.max(0, e.hvtTimer - dt);
+  if (e.aegisBarrierT > 0) e.aegisBarrierT = Math.max(0, e.aegisBarrierT - dt);
 
   // 30.0 Entropy Weaver Collective Updates
   if (!e.dead && !(e.stunT > 0) && G) {
@@ -1181,6 +1189,10 @@ function updateEnemy(e, dt) {
   }
 
   if (e.poleT > 0) { e.poleT -= dt; if (e.poleT <= 0) e.pole = null; }
+  if (e.isResonanceLeech && !e.dead && !(e.stunT > 0) && typeof isPointInTriLattice === 'function' && isPointInTriLattice(e.x, e.y)) {
+    const lCfg = (typeof getResonanceCfg === 'function') ? getResonanceCfg().lattice : { leechSpeedBoost: 1.45 };
+    sp *= (lCfg.leechSpeedBoost || 1.45);
+  }
   if (e.stunT <= 0 && !e.dead && G && G.symbiosis && G.symbiosis.slipstreams && G.symbiosis.slipstreams.length > 0 && typeof isInFluxSlipstream === 'function' && isInFluxSlipstream(e.x, e.y)) {
     const sCfg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().slipstream : { leechSpeedMult: 2.0, dragRatio: 0.20 };
     if (e.isEchoLeech) sp *= (sCfg.leechSpeedMult || 2.0);
