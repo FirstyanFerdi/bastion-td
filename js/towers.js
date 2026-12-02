@@ -250,6 +250,7 @@ function getTowerAmmoType(type) {
 }
 
 function consumeTowerAmmo(t) {
+  if (t && t.leyline && typeof pulseLeylineRipple === 'function') pulseLeylineRipple(t);
   if (!G || !G.logistics) return;
   if (G.aegisOverchargeT > 0 || G.harmonicCadenceT > 0) return;
   // 18.0 Ion Surge: Zero ammo burn for energy towers
@@ -682,6 +683,12 @@ function updateTower(t, dt) {
   if (G && G.symbiosis && G.symbiosis.cascadeTier >= 2 && typeof getSymbiosisCfg === 'function') {
     const boost = getSymbiosisCfg().cascade.frenzyRateBoost || 0.12;
     rateMult *= (1 + boost * Math.min(3, G.symbiosis.cascadeTier - 1));
+  }
+  // 32.0 Leyline Ripple Shared Temporary Buff
+  if (t.leylineRippleT > 0 && t.leylineRippleBuff) {
+    const rSpd = (typeof getHorizonCfg === 'function') ? getHorizonCfg().leylineRipple.speedBoost : 1.25;
+    if (t.leylineRippleBuff === 'accelerator') rateMult *= (rSpd || 1.25);
+    else if (t.leylineRippleBuff === 'sensor') rangeMult *= 1.25;
   }
 
   let effRate = st.rate * rateMult;
@@ -1122,6 +1129,7 @@ function fireRail(t, st, e) {
     : { dmg, chain: ['rail'] };
   if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(rActor, mx, my, mx + dx * len, my + dy * len);
   if (typeof recordFluxSlipstream === 'function') recordFluxSlipstream(mx, my, mx + dx * len * 0.72, my + dy * len * 0.72, rActor.ionized ? '#22d3ee' : '#fb7185');
+  if (typeof registerRayAndCheckKnot === 'function') registerRayAndCheckKnot(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];

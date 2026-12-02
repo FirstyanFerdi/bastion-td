@@ -551,6 +551,8 @@ function render() {
   drawAlchemicalFieldVfx(c, time);
   // 31.0 The Resonance Field & Kinetic Domino Battlefield VFX
   drawResonanceDominoFieldVfx(c, time);
+  // 32.0 The Vector Intersection & Kinetic Shear Battlefield VFX
+  drawHorizonFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -766,6 +768,8 @@ function render() {
   drawAlchemicalHUD(c, time);
   // 31.0 The Resonance Field & Kinetic Domino Compact Pill
   drawResonanceDominoHUD(c, time);
+  // 32.0 The Vector Intersection & Kinetic Shear Compact Pill
+  drawHorizonHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5148,6 +5152,71 @@ function drawResonanceDominoHUD(c, time) {
   } else {
     c.fillStyle = '#fde047';
     c.fillText('SNV:' + (rd.supernovaCount || 0) + ' HVT:' + (rd.hvtClaimedCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawHorizonFieldVfx(c, time) {
+  if (!G || !G.horizon) return;
+  const hz = G.horizon;
+  c.save();
+
+  // 1. Cross-Ray Phase Knots
+  if (hz.phaseKnots && hz.phaseKnots.length > 0) {
+    for (const kn of hz.phaseKnots) {
+      const a = clamp((kn.life || 0) / (kn.maxLife || 3.0), 0, 1);
+      c.save();
+      c.translate(kn.x, kn.y);
+      c.rotate((time || 0) * 2.2);
+      c.strokeStyle = 'rgba(232, 121, 249, ' + (0.45 + 0.5 * a) + ')';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-12, -12); c.lineTo(12, 12); c.moveTo(12, -12); c.lineTo(-12, 12); c.stroke();
+      c.beginPath(); c.arc(0, 0, 16, 0, TAU); c.stroke();
+      c.restore();
+    }
+  }
+
+  // 2. Leyline Ripple Waves
+  if (hz.leylineRipples && hz.leylineRipples.length > 0) {
+    for (const lr of hz.leylineRipples) {
+      const k = 1 - clamp((lr.life || 0) / (lr.maxLife || 0.65), 0, 1);
+      c.strokeStyle = lr.color || '#38bdf8';
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 2.4;
+      c.beginPath(); c.arc(lr.x, lr.y, 14 + ((lr.r || 160) - 14) * k, 0, TAU); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+function drawHorizonHUD(c, time) {
+  if (!G || !G.horizon) return;
+  const hz = G.horizon;
+  const hasAct = (hz.phaseKnotCount || 0) > 0 || (hz.cornerSkidCount || 0) > 0 || (hz.pincerCount || 0) > 0 ||
+    (hz.sweetSpotCount || 0) > 0 || (hz.leylineRippleCount || 0) > 0 || (hz.vanguardThreats && hz.vanguardThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 197, by = 122, bw = 196, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (hz.vanguardThreats && hz.vanguardThreats.length > 0) ? 'rgba(245, 158, 11, 0.85)' : 'rgba(232, 121, 249, 0.72)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#e879f9';
+  c.fillText('KNT:' + (hz.phaseKnotCount || 0) + ' SKD:' + (hz.cornerSkidCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (hz.vanguardThreats && hz.vanguardThreats.length > 0) {
+    c.fillStyle = '#f59e0b';
+    c.fillText('VNG:' + hz.vanguardThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#fbbf24';
+    c.fillText('PNC:' + (hz.pincerCount || 0) + ' RIM:' + (hz.sweetSpotCount || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

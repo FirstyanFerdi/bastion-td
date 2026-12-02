@@ -3133,3 +3133,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=105053 steps=46770`)**
 - **Seluruh 42 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 42 TEST SUITES + AUDIT + SMOKE PASSED!`).**
+
+
+---
+
+## 54. Implementasi Bastion TD 32.0: *The Vector Intersection & Kinetic Shear Engine* (Opsi A)
+
+### 54.1 Tiga Aksioma Baru & Sinergi Lintas-7-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0 × 32.0`)
+1. **Aksioma 1 — Vektor Spasial & Gaya Sentrifugal ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Cross-Ray Phase Knot (`segmentIntersect2D`, `registerRayAndCheckKnot`):** Dua tembakan sinar (`rail` atau `mechFireVulcan`) dalam jendela `0.50s` yang berpotongan tepat di titik X otomatis membentuk *Gravitational Phase Knot* (`3.0s`, radius `70px`) yang menarik musuh ke titik silang.
+   - **Centrifugal Corner Skid (`triggerCornerSkid`, `isTurningCorner` di [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js)):** Musuh non-`gyro_stabilizer` yang sedang berbelok di tikungan jalur (`isTurningCorner`) dan terkena *Slow* atau dorongan reaksi langsung tergelincir menghantam tepi jalan (`stunT = 0.90s`, `shred += 0.25`, `off ± 14`).
+2. **Aksioma 2 — Kontrol Presisi & Geometri Jarak Menara:**
+   - **Targeting Pincer Inversion (`processTargetingPincer`):** Hantaman bergantian dari menara mode prioritas `'first'` dan `'last'`/`'strong'` dalam `2.0s` memicu *Targeting Pincer* (`1.28x` expose damage, membuka stealth/burrow `revealT = 3.5s`, pendarahan `bleedT = 2.8s`), serta meretakkan Aegis *Null Sovereign* (`+2 Nanite Cores`). Turut memperbaiki falsy check `lastPincerTime === 0` (`typeof e.lastPincerTime === 'number'`).
+   - **Perimeter Sweet-Spot Rim (`checkPerimeterSweetSpot`):** Tembakan `rail` / `plasma` yang mengenai target pada `80%–110%` radius jangkauan menara mendapat penguatan `1.30x`, `opts.crit = true`, dan tag rantai `'sweet_spot_rim'` (mengecualikan `mirror_husk` yang belum retak saat memantulkan sinar `rail` agar redaman `10%` tetap utuh).
+3. **Aksioma 3 — Gelombang Leyline, *Precision Wave Blessing* & AI *The Horizon Breaker Vanguard* ([js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **Leyline Conduit Ripple (`pulseLeylineRipple`) & Precision Blessing (`triggerPrecisionWaveBlessing`):** Setiap tembakan ke-8 dari menara bertanah *Leyline* memancarkan aura sementara (`3.0` petak, `4.0s`) ke menara sekitar; menyelesaikan wave tanpa kebocoran setelah memicu kombo 32.0 memberi `+25 Gold` dan potongan cooldown skill `-35%`.
+   - **3 Unit AI Adaptif (*Horizon Breaker Vanguard* — `analyzeHorizonVanguard`) & Hepta-Era Masterwork:** **`gyro_stabilizer`** (akselerasi tikungan `1.40x` kebal Corner Skid), **`knot_siphon`** (menghisap *Phase Knot* menjadi perisai & membalas EMP ke menara sumber), serta **`null_sovereign`** (meredam aura Leyline hingga diretakkan oleh *Targeting Pincer* / *Sweet-Spot Rim*). Rantai lintas **7 Era (`>= 7`)** membuka hadiah **Hepta-Era Masterwork (`+200 Gold` + `+3 Nanite Cores`)**.
+4. **Visual Kanvas Diegetik ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawHorizonFieldVfx`, `drawHorizonHUD` (`bx=197, by=122`), percik *Corner Skid* dan cincin amber `null_sovereign` di `drawEnemy`, ekspor lengkap di `window.__nb`, serta mempertahankan ketat **23 tombol `.cbtn`**.
+
+### 54.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_horizon_vanguard.js`: **LULUS (`ALL BASTION TD 32.0 VECTOR INTERSECTION & KINETIC SHEAR TESTS PASSED!`)**
+- `node tests/test_emergent_crucible.js`: **LULUS (`All 7 Bastion TD 25.0 Unified Emergent Crucible test suites passed!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=5 lives=0 towers=24 score=87540 steps=11163`)**
+- **Seluruh 43 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 43 TEST SUITES + AUDIT + SMOKE PASSED`).**

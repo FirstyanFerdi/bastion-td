@@ -1184,6 +1184,10 @@ const ED = {
   resonance_leech: { name: 'Lattice Disruptor', hp: 460, speed: 70, r: 15, armor: 0.25, reward: 44, leak: 2, isResonanceLeech: true, mass: 1.6, color: '#22d3ee' },
   shield_martyr: { name: 'EMP Capacitor Drone', hp: 410, speed: 64, r: 14, armor: 0.22, reward: 42, leak: 2, isShieldMartyr: true, mass: 1.4, color: '#fbbf24' },
   gravity_juggernaut: { name: 'Momentum Anchor Juggernaut', hp: 1050, speed: 38, r: 21, armor: 0.55, reward: 78, leak: 3, isGravityJugg: true, mass: 4.8, color: '#818cf8' },
+  // 32.0 The Vector Intersection & Kinetic Shear: Horizon Breaker Vanguard
+  gyro_stabilizer: { name: 'Gyroscopic Corner-Runner', hp: 450, speed: 72, r: 15, armor: 0.25, reward: 46, leak: 2, isGyroStabilizer: true, mass: 1.7, color: '#38bdf8' },
+  knot_siphon: { name: 'Laser-Node Devourer', hp: 520, speed: 58, r: 16, armor: 0.30, reward: 50, leak: 2, isKnotSiphon: true, mass: 2.2, color: '#e879f9' },
+  null_sovereign: { name: 'Leyline Nullifier Sovereign', hp: 1180, speed: 40, r: 21, armor: 0.58, reward: 88, leak: 3, isNullSovereign: true, mass: 5.0, color: '#f59e0b' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1357,6 +1361,13 @@ function buildSpawns(n) {
     const broodList = analyzeResonanceBrood(n);
     for (let bIdx = 0; bIdx < broodList.length; bIdx++) {
       add(6.0 + bIdx * 2.6, broodList[bIdx]);
+    }
+  }
+  // 32.0 The Horizon Breaker Vanguard: Counter-Spawns for Phase Knot, Corner Skid & Pincer/Leyline Dominance
+  if (typeof analyzeHorizonVanguard === 'function') {
+    const vanList = analyzeHorizonVanguard(n);
+    for (let vIdx = 0; vIdx < vanList.length; vIdx++) {
+      add(6.4 + vIdx * 2.5, vanList[vIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3630,7 +3641,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     swarm_herald: 3.8,
     resonance_leech: 1.6,
     shield_martyr: 1.4,
-    gravity_juggernaut: 4.8
+    gravity_juggernaut: 4.8,
+    gyro_stabilizer: 1.7,
+    knot_siphon: 2.2,
+    null_sovereign: 5.0
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3898,6 +3912,59 @@ const RESONANCE_DOMINO_CONFIG = {
     earlyUnlockWave: 3,
     earlyUnlockMasterworks: 2,
     triggerCount: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 32.0: THE VECTOR INTERSECTION & KINETIC SHEAR ENGINE
+   Corner Skid, Cross-Ray Phase Knot, Targeting Pincer (First/Last),
+   Sweet-Spot Rim, Leyline Ripple, Zero-Leak Blessing & Horizon Vanguard
+   ============================================================ */
+const HORIZON_VANGUARD_CONFIG = {
+  cornerSkid: {
+    stunDur: 0.90,
+    armorShred: 0.25,
+    cooldownSec: 2.5,
+    pushOffPx: 14,
+    gyroSpeedBoost: 1.40
+  },
+  phaseKnot: {
+    rayWindowSec: 0.50,
+    durationSec: 3.0,
+    pullRadiusPx: 70,
+    siphonRadiusPx: 85,
+    siphonShieldGain: 85,
+    siphonEmpDur: 1.5
+  },
+  pincer: {
+    windowSec: 2.0,
+    exposeMult: 1.28,
+    bleedDur: 2.8,
+    bleedDps: 22,
+    revealDur: 3.5
+  },
+  sweetSpot: {
+    minRangeRatio: 0.80,
+    maxRangeRatio: 1.10,
+    dmgMult: 1.30
+  },
+  leylineRipple: {
+    shotsInterval: 8,
+    radiusTiles: 3.0,
+    buffDur: 4.0,
+    speedBoost: 1.25,
+    nullRadiusPx: 150
+  },
+  precision: {
+    cdCutRatio: 0.35,
+    bonusGold: 25
+  },
+  vanguard: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    sovereignCores: 2
   }
 };
 

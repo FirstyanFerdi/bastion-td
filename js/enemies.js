@@ -102,6 +102,14 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     isGravityJugg: !!(d && d.isGravityJugg) || type === 'gravity_juggernaut',
     hvtTimer: 0,
     aegisBarrierT: 0,
+    // 32.0 The Vector Intersection & Kinetic Shear Properties
+    isGyroStabilizer: !!(d && d.isGyroStabilizer) || type === 'gyro_stabilizer',
+    isKnotSiphon: !!(d && d.isKnotSiphon) || type === 'knot_siphon',
+    isNullSovereign: !!(d && d.isNullSovereign) || type === 'null_sovereign',
+    skidCd: 0,
+    lastPincerTag: null,
+    lastPincerTime: -9,
+    sovereignCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -274,6 +282,7 @@ function updateEnemy(e, dt) {
   if (e.hijackBlinkCd > 0) e.hijackBlinkCd -= dt;
   if (e.hvtTimer > 0) e.hvtTimer = Math.max(0, e.hvtTimer - dt);
   if (e.aegisBarrierT > 0) e.aegisBarrierT = Math.max(0, e.aegisBarrierT - dt);
+  if (e.skidCd > 0) e.skidCd = Math.max(0, e.skidCd - dt);
 
   // 30.0 Entropy Weaver Collective Updates
   if (!e.dead && !(e.stunT > 0) && G) {
@@ -1192,6 +1201,10 @@ function updateEnemy(e, dt) {
   if (e.isResonanceLeech && !e.dead && !(e.stunT > 0) && typeof isPointInTriLattice === 'function' && isPointInTriLattice(e.x, e.y)) {
     const lCfg = (typeof getResonanceCfg === 'function') ? getResonanceCfg().lattice : { leechSpeedBoost: 1.45 };
     sp *= (lCfg.leechSpeedBoost || 1.45);
+  }
+  if (e.isGyroStabilizer && e.isTurningCorner && !e.dead && !(e.stunT > 0)) {
+    const gBoost = (typeof getHorizonCfg === 'function') ? getHorizonCfg().cornerSkid.gyroSpeedBoost : 1.40;
+    sp *= (gBoost || 1.40);
   }
   if (e.stunT <= 0 && !e.dead && G && G.symbiosis && G.symbiosis.slipstreams && G.symbiosis.slipstreams.length > 0 && typeof isInFluxSlipstream === 'function' && isInFluxSlipstream(e.x, e.y)) {
     const sCfg = (typeof getSymbiosisCfg === 'function') ? getSymbiosisCfg().slipstream : { leechSpeedMult: 2.0, dragRatio: 0.20 };

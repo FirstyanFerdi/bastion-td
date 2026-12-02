@@ -211,6 +211,11 @@ function onWaveClear() {
     G.resonanceDomino.motifFreq.supernova = Math.floor((G.resonanceDomino.motifFreq.supernova || 0) * 0.5);
     G.resonanceDomino.motifFreq.ragdoll = Math.floor((G.resonanceDomino.motifFreq.ragdoll || 0) * 0.5);
   }
+  if (G.horizon && G.horizon.motifFreq) {
+    G.horizon.motifFreq.knot = Math.floor((G.horizon.motifFreq.knot || 0) * 0.5);
+    G.horizon.motifFreq.skid = Math.floor((G.horizon.motifFreq.skid || 0) * 0.5);
+    G.horizon.motifFreq.pincer = Math.floor((G.horizon.motifFreq.pincer || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;
@@ -223,11 +228,12 @@ function onWaveClear() {
   const earnedCores = addCores(Math.round(1 * (adaptScoreMult > 1.5 ? 2 : 1)));
   addText(W / 2, 142, '+' + earnedCores + ' Nanite Core' + (earnedCores > 1 ? 's' : '') + (adaptScoreMult > 1.0 ? ' (Adaptability x' + adaptScoreMult.toFixed(1) + ')' : ''), '#38bdf8', 14);
 
-  // 5.0 Tactical Protocol Point for Clean Clear
+  // 5.0 Tactical Protocol Point for Clean Clear & 32.0 Precision Overdrive Blessing
   if (G.leakedThisWave === 0) {
     G.tpp = (G.tpp || 0) + 1;
     addText(W / 2, 164, '★ FLAWLESS DEFENSE: +1 TPP EARNED! ★', '#818cf8', 15);
     burst(W / 2, 164, 20, '#818cf8', 120, 0.5, 3, true);
+    if (typeof triggerPrecisionWaveBlessing === 'function') triggerPrecisionWaveBlessing();
     G.uiDirty = true;
   }
 

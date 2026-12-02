@@ -548,6 +548,23 @@ function newGame(keepSpeed) {
       hvtTimerCd: 8.0,
       motifFreq: { lattice: 0, supernova: 0, ragdoll: 0 },
       broodThreats: []
+    },
+    // 32.0 The Vector Intersection & Kinetic Shear Engine
+    horizon: {
+      recentRays: [],
+      phaseKnots: [],
+      leylineRipples: [],
+      cornerSkidCount: 0,
+      phaseKnotCount: 0,
+      pincerCount: 0,
+      sweetSpotCount: 0,
+      leylineRippleCount: 0,
+      precisionBlessings: 0,
+      heptaMasterworkCount: 0,
+      discoveredHepta: {},
+      triggeredThisWave: false,
+      motifFreq: { knot: 0, skid: 0, pincer: 0 },
+      vanguardThreats: []
     }
   };
   initDoctrineSkills();
@@ -1406,6 +1423,9 @@ function mechFireVulcan(tx, ty) {
   burst(bx, by, 3, '#f59e0b', 70, 0.15, 2, false);
   if (typeof recordFluxSlipstream === 'function') {
     recordFluxSlipstream(bx, by, bx + nx * 240, by + ny * 240, m.imprintedElem === 'plasma' ? '#fb923c' : '#38bdf8');
+  }
+  if (typeof registerRayAndCheckKnot === 'function') {
+    registerRayAndCheckKnot(bx, by, bx + nx * 260, by + ny * 260, { id: 'titan_mech', type: 'mech' });
   }
   if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('mech_vulcan');
 
@@ -2804,6 +2824,13 @@ function dealDamage(e, amount, type, src, opts) {
   if (opts.crit && G && G.phoenix && G.phoenix.scarredBastion) {
     a *= (1.0 + (typeof PHOENIX_CONFIG !== 'undefined' ? PHOENIX_CONFIG.standoff.scarredCritBonus : 0.25));
   }
+  // 32.0 Targeting Pincer Inversion (First x Last/Strong) & Range-Rim Sweet Spot
+  if (typeof processTargetingPincer === 'function' && src && !opts.isReaction && !opts.isSupernova) {
+    a = processTargetingPincer(e, src, a, opts);
+  }
+  if (typeof checkPerimeterSweetSpot === 'function' && src && !opts.isReaction && !opts.isSupernova) {
+    a = checkPerimeterSweetSpot(e, src, a, opts);
+  }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
     opts.crit = false;
@@ -2917,6 +2944,9 @@ function dealDamage(e, amount, type, src, opts) {
   }
   if (e.hp > 0 && !e.dead && typeof checkStatusCriticalMeltdown === 'function' && (!opts || (!opts.isMeltdown && !opts.isReaction && !opts.isGridSpillover))) {
     checkStatusCriticalMeltdown(e, src, opts);
+  }
+  if (e.hp > 0 && !e.dead && typeof triggerCornerSkid === 'function' && (!opts || !opts.isSkid)) {
+    triggerCornerSkid(e, src, opts);
   }
   Sfx.play('hit');
   if (e.hp <= 0) killEnemy(e, src);
@@ -7866,6 +7896,8 @@ function updateBastion20Systems(dt) {
   updateAlchemicalSystems(dt);
   // 31.0 The Resonance Field & Kinetic Domino Systems
   updateResonanceDominoSystems(dt);
+  // 32.0 The Vector Intersection & Kinetic Shear Systems
+  updateHorizonSystems(dt);
 }
 
 /* ============================================================
@@ -9300,12 +9332,14 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags29 = ['flux_slipstream', 'polarity_tether', 'relay_imprint', 'relay_mech_imprint', 'hazard_echo', 'cascade_omega', 'wave_collision'];
     const tags30 = ['cryo_airburst', 'mortar_mirror', 'heat_siphon', 'phase_beacon', 'status_contagion', 'phase_rift'];
     const tags31 = ['tri_lattice', 'wall_resonance', 'shield_supernova', 'overkill_ragdoll', 'hvt_bounty', 'solar_burnout'];
+    const tags32 = ['phase_knot', 'corner_skid', 'targeting_pincer', 'sweet_spot_rim', 'leyline_ripple', 'precision_blessing'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
     const has29 = clean.some(s => tags29.includes(s));
     const has30 = clean.some(s => tags30.includes(s));
     const has31 = clean.some(s => tags31.includes(s));
+    const has32 = clean.some(s => tags32.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9316,7 +9350,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9325,6 +9359,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has29) activeEras.push('29');
       if (has30) activeEras.push('30');
       if (has31) activeEras.push('31');
+      if (has32) activeEras.push('32');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9392,6 +9427,18 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addCores === 'function') addCores(2);
         } else {
           G.resonanceDomino.discoveredHexa[mwSig]++;
+        }
+      }
+      if (eraCount >= 7 && G.horizon) {
+        if (!G.horizon.discoveredHepta[mwSig]) {
+          G.horizon.discoveredHepta[mwSig] = 1;
+          G.horizon.heptaMasterworkCount = (G.horizon.heptaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 200;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 200;
+          bountyGold += 200;
+          if (typeof addCores === 'function') addCores(3);
+        } else {
+          G.horizon.discoveredHepta[mwSig]++;
         }
       }
     }
@@ -11729,6 +11776,308 @@ function updateResonanceDominoSystems(dt) {
   decay(rd.wallPulses);
   decay(rd.supernovaRings);
   decay(rd.ragdollTrails);
+}
+
+/* ============================================================
+   32.0 THE VECTOR INTERSECTION & KINETIC SHEAR ENGINE FUNCTIONS
+   ============================================================ */
+
+function getHorizonCfg() {
+  return (typeof HORIZON_VANGUARD_CONFIG !== 'undefined') ? HORIZON_VANGUARD_CONFIG : {
+    cornerSkid: { stunDur: 0.90, armorShred: 0.25, cooldownSec: 2.5, pushOffPx: 14, gyroSpeedBoost: 1.40 },
+    phaseKnot: { rayWindowSec: 0.50, durationSec: 3.0, pullRadiusPx: 70, siphonRadiusPx: 85, siphonShieldGain: 85, siphonEmpDur: 1.5 },
+    pincer: { windowSec: 2.0, exposeMult: 1.28, bleedDur: 2.8, bleedDps: 22, revealDur: 3.5 },
+    sweetSpot: { minRangeRatio: 0.80, maxRangeRatio: 1.10, dmgMult: 1.30 },
+    leylineRipple: { shotsInterval: 8, radiusTiles: 3.0, buffDur: 4.0, speedBoost: 1.25, nullRadiusPx: 150 },
+    precision: { cdCutRatio: 0.35, bonusGold: 25 },
+    vanguard: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, sovereignCores: 2 }
+  };
+}
+
+function segmentIntersect2D(x1, y1, x2, y2, x3, y3, x4, y4) {
+  const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+  if (Math.abs(denom) < 1e-6) return null;
+  const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / denom;
+  const u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / denom;
+  if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+    return { x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1) };
+  }
+  return null;
+}
+
+function registerRayAndCheckKnot(x1, y1, x2, y2, src) {
+  if (!G || !G.horizon) return null;
+  const hz = G.horizon;
+  const cfg = getHorizonCfg().phaseKnot;
+  const now = G.time || 0;
+  const srcId = src && src.id !== undefined ? src.id : (src && src.type ? src.type : Math.random());
+  const curRay = { x1, y1, x2, y2, time: now, srcId };
+
+  let spawnedKnot = null;
+  for (let i = hz.recentRays.length - 1; i >= 0; i--) {
+    const prev = hz.recentRays[i];
+    if (now - prev.time > (cfg.rayWindowSec || 0.50)) continue;
+    if (prev.srcId === srcId) continue;
+    const pt = segmentIntersect2D(x1, y1, x2, y2, prev.x1, prev.y1, prev.x2, prev.y2);
+    if (pt) {
+      // Vanguard Counter: Laser-Node Devourer siphons Phase Knot into Shield + EMP backlash
+      if (G.enemies) {
+        const siphoner = G.enemies.find(e => !e.dead && e.isKnotSiphon && Math.hypot(e.x - pt.x, e.y - pt.y) <= (cfg.siphonRadiusPx || 85));
+        if (siphoner) {
+          const sg = cfg.siphonShieldGain || 85;
+          siphoner.maxShield = Math.max(siphoner.maxShield || 0, sg);
+          siphoner.shield = Math.min(siphoner.maxShield, (siphoner.shield || 0) + sg);
+          if (src && typeof src === 'object') src.empT = Math.max(src.empT || 0, cfg.siphonEmpDur || 1.5);
+          if (typeof addText === 'function') addText(siphoner.x, siphoner.y - 26, 'KNOT SIPHONED!', '#e879f9', 13);
+          return { siphoned: true, siphoner };
+        }
+      }
+      spawnedKnot = { x: pt.x, y: pt.y, life: cfg.durationSec || 3.0, maxLife: cfg.durationSec || 3.0 };
+      hz.phaseKnots.push(spawnedKnot);
+      hz.phaseKnotCount = (hz.phaseKnotCount || 0) + 1;
+      hz.motifFreq.knot = (hz.motifFreq.knot || 0) + 1;
+      hz.triggeredThisWave = true;
+
+      if (G.enemies) {
+        for (const foe of G.enemies) {
+          if (foe.dead || foe.isAnchor) continue;
+          const dist = Math.hypot(foe.x - pt.x, foe.y - pt.y);
+          if (dist <= (cfg.pullRadiusPx || 70) && dist > 4) {
+            foe.x += ((pt.x - foe.x) / dist) * Math.min(20, dist * 0.45);
+            foe.y += ((pt.y - foe.y) / dist) * Math.min(20, dist * 0.45);
+            if (foe.isGyroStabilizer) foe.stunT = Math.max(foe.stunT || 0, 0.8);
+          }
+        }
+      }
+      if (typeof addRing === 'function') addRing(pt.x, pt.y, 6, 48, 0.4, '#e879f9', 3);
+      if (typeof addText === 'function') addText(pt.x, pt.y - 24, '✕ CROSS-RAY PHASE KNOT!', '#e879f9', 13);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([src && src.type ? src.type : 'rail', 'phase_knot'], pt.x, pt.y);
+      break;
+    }
+  }
+
+  hz.recentRays.push(curRay);
+  if (hz.recentRays.length > 16) hz.recentRays.shift();
+  return spawnedKnot;
+}
+
+function triggerCornerSkid(e, src, opts) {
+  if (!G || !G.horizon || !e || e.dead || !e.isTurningCorner || e.isGyroStabilizer) return false;
+  if ((e.skidCd || 0) > 0) return false;
+  if (!((e.slowT > 0) || (opts && (opts.isImpulse || opts.isReaction)))) return false;
+
+  const cfg = getHorizonCfg().cornerSkid;
+  e.skidCd = cfg.cooldownSec || 2.5;
+  if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.stunDur || 0.90);
+  e.shred = Math.min(e.armor || 0, (e.shred || 0) + (cfg.armorShred || 0.25));
+  e.off = (e.off || 0) + (Math.random() < 0.5 ? -(cfg.pushOffPx || 14) : (cfg.pushOffPx || 14));
+
+  G.horizon.cornerSkidCount = (G.horizon.cornerSkidCount || 0) + 1;
+  G.horizon.motifFreq.skid = (G.horizon.motifFreq.skid || 0) + 1;
+  G.horizon.triggeredThisWave = true;
+
+  if (typeof burst === 'function') burst(e.x, e.y, 10, '#38bdf8', 95, 0.35, 2.5, true);
+  if (typeof addText === 'function') addText(e.x, e.y - 24, '↺ CORNER SKID!', '#38bdf8', 13);
+  if (typeof evaluateEmergentNovelty === 'function') {
+    const ch = (opts && opts.chain) ? appendChainStep(opts.chain, 'corner_skid') : [src && src.type ? src.type : 'cryo', 'corner_skid'];
+    evaluateEmergentNovelty(ch, e.x, e.y);
+  }
+  return true;
+}
+
+function processTargetingPincer(e, src, a, opts) {
+  if (!G || !G.horizon || !e || !src || !src.prio) return a;
+  const cfg = getHorizonCfg().pincer;
+  const now = G.time || 0;
+  const prio = src.prio;
+  const prev = e.lastPincerTag;
+  const validPair = (prev === 'first' && (prio === 'last' || prio === 'strong')) ||
+    ((prev === 'last' || prev === 'strong') && prio === 'first');
+
+  if (validPair && (now - (typeof e.lastPincerTime === 'number' ? e.lastPincerTime : -9)) <= (cfg.windowSec || 2.0)) {
+    e.lastPincerTag = null;
+    a *= (cfg.exposeMult || 1.28);
+    e.revealT = Math.max(e.revealT || 0, cfg.revealDur || 3.5);
+    e.burrowed = false;
+    e.bleedT = Math.max(e.bleedT || 0, cfg.bleedDur || 2.8);
+    e.bleedDps = Math.max(e.bleedDps || 0, cfg.bleedDps || 22);
+
+    G.horizon.pincerCount = (G.horizon.pincerCount || 0) + 1;
+    G.horizon.motifFreq.pincer = (G.horizon.motifFreq.pincer || 0) + 1;
+    G.horizon.triggeredThisWave = true;
+
+    if (e.isNullSovereign && !e.sovereignCracked) {
+      e.sovereignCracked = true;
+      e.armor = Math.max(0, (e.armor || 0.58) - 0.35);
+      if (typeof addCores === 'function') addCores(getHorizonCfg().vanguard.sovereignCores || 2);
+      if (typeof addText === 'function') addText(e.x, e.y - 34, '★ SOVEREIGN PINCER CRACKED +2 CORES! ★', '#fde047', 14);
+    } else if (typeof addText === 'function') {
+      addText(e.x, e.y - 24, '⚔ TARGETING PINCER!', '#f59e0b', 12);
+    }
+    if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'targeting_pincer') : ['targeting_pincer'];
+    return a;
+  }
+
+  e.lastPincerTag = prio;
+  e.lastPincerTime = now;
+  return a;
+}
+
+function checkPerimeterSweetSpot(e, src, a, opts) {
+  if (!G || !G.horizon || !e || !src || typeof src.x !== 'number') return a;
+  if (src.type !== 'rail' && src.type !== 'plasma') return a;
+  if (e.isMirrorHusk && !e.mirrorCracked && src.type === 'rail') return a;
+  const cfg = getHorizonCfg().sweetSpot;
+  const tSize = typeof TILE !== 'undefined' ? TILE : 56;
+  const st = (typeof getTierData === 'function') ? getTierData(src) : { range: 4 };
+  const rangePx = (st.range || 4) * tSize;
+  const dist = Math.hypot((e.x || 0) - src.x, (e.y || 0) - src.y);
+
+  if (dist >= rangePx * (cfg.minRangeRatio || 0.80) && dist <= rangePx * (cfg.maxRangeRatio || 1.10)) {
+    a *= (cfg.dmgMult || 1.30);
+    if (opts) {
+      opts.crit = true;
+      opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type], 'sweet_spot_rim') : [src.type, 'sweet_spot_rim'];
+    }
+    G.horizon.sweetSpotCount = (G.horizon.sweetSpotCount || 0) + 1;
+    G.horizon.triggeredThisWave = true;
+
+    if (e.isNullSovereign && !e.sovereignCracked) {
+      e.sovereignCracked = true;
+      e.armor = Math.max(0, (e.armor || 0.58) - 0.35);
+      if (typeof addCores === 'function') addCores(getHorizonCfg().vanguard.sovereignCores || 2);
+      if (typeof addText === 'function') addText(e.x, e.y - 34, '★ SOVEREIGN RIM SNIPED +2 CORES! ★', '#fde047', 14);
+    } else if (typeof addText === 'function') {
+      addText(e.x, e.y - 26, '🎯 SWEET-SPOT RIM 1.3x!', '#fbbf24', 12);
+    }
+  }
+  return a;
+}
+
+function pulseLeylineRipple(t) {
+  if (!G || !G.horizon || !t || !t.leyline || !t.leyline.id) return false;
+  const cfg = getHorizonCfg().leylineRipple;
+  t.leylineShots = (t.leylineShots || 0) + 1;
+  if (t.leylineShots % (cfg.shotsInterval || 8) !== 0) return false;
+
+  // Null Sovereign suppresses nearby Leyline Ripples
+  if (G.enemies && G.enemies.some(e => !e.dead && e.isNullSovereign && !e.sovereignCracked && Math.hypot(e.x - t.x, e.y - t.y) <= (cfg.nullRadiusPx || 150))) {
+    if (typeof addText === 'function') addText(t.x, t.y - 20, 'LEYLINE NULLIFIED!', '#f59e0b', 11);
+    return false;
+  }
+
+  const radPx = (cfg.radiusTiles || 3.0) * (typeof TILE !== 'undefined' ? TILE : 56);
+  G.horizon.leylineRipples.push({ x: t.x, y: t.y, r: radPx, type: t.leyline.id, color: t.leyline.color || '#38bdf8', life: 0.65, maxLife: 0.65 });
+  G.horizon.leylineRippleCount = (G.horizon.leylineRippleCount || 0) + 1;
+  G.horizon.triggeredThisWave = true;
+
+  if (G.towers) {
+    for (const o of G.towers) {
+      if (o && o !== t && Math.hypot(o.x - t.x, o.y - t.y) <= radPx) {
+        o.leylineRippleBuff = t.leyline.id;
+        o.leylineRippleT = cfg.buffDur || 4.0;
+      }
+    }
+  }
+  if (typeof addText === 'function') addText(t.x, t.y - 24, '◎ LEYLINE RIPPLE!', t.leyline.color || '#38bdf8', 12);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([t.type || 'tower', 'leyline_ripple'], t.x, t.y);
+  return true;
+}
+
+function triggerPrecisionWaveBlessing() {
+  if (!G || !G.horizon || !G.horizon.triggeredThisWave) return false;
+  const cfg = getHorizonCfg().precision;
+  G.horizon.triggeredThisWave = false;
+  G.horizon.precisionBlessings = (G.horizon.precisionBlessings || 0) + 1;
+  G.gold = (G.gold || 0) + (cfg.bonusGold || 25);
+
+  if (G.skills) {
+    for (const sk in G.skills) {
+      if (G.skills[sk] && G.skills[sk].cd > 0) {
+        G.skills[sk].cd = Math.max(0, G.skills[sk].cd * (1 - (cfg.cdCutRatio || 0.35)));
+      }
+    }
+  }
+  const sW = typeof W !== 'undefined' ? W : 960;
+  if (typeof addText === 'function') addText(sW / 2, 186, '★ PRECISION OVERDRIVE BLESSING: +' + (cfg.bonusGold || 25) + 'G & -35% SKILL CD! ★', '#38bdf8', 14);
+  return true;
+}
+
+function analyzeHorizonVanguard(wave) {
+  if (!G || !G.horizon) return [];
+  const cfg = getHorizonCfg().vanguard;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) +
+    ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0) + ((G.alchemical && G.alchemical.pentaMasterworkCount) || 0) +
+    ((G.resonanceDomino && G.resonanceDomino.hexaMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.horizon.vanguardThreats = [];
+    return [];
+  }
+
+  const freq = G.horizon.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.skid || 0) >= trig) { picks.push('gyro_stabilizer'); names.push('GYRO'); }
+  if ((freq.knot || 0) >= trig) { picks.push('knot_siphon'); names.push('KNOT-SIPH'); }
+  if ((freq.pincer || 0) >= trig) { picks.push('null_sovereign'); names.push('SOVEREIGN'); }
+
+  G.horizon.vanguardThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateHorizonSystems(dt) {
+  if (!G || !G.horizon) return;
+  const hz = G.horizon;
+  const cfg = getHorizonCfg();
+  const now = G.time || 0;
+
+  // Prune expired rays outside intersection window
+  for (let i = hz.recentRays.length - 1; i >= 0; i--) {
+    if (now - hz.recentRays[i].time > (cfg.phaseKnot.rayWindowSec || 0.50)) hz.recentRays.splice(i, 1);
+  }
+
+  // Gentle pull from active Phase Knots on nearby enemies
+  if (hz.phaseKnots.length > 0 && G.enemies && G.enemies.length > 0) {
+    const pullR = cfg.phaseKnot.pullRadiusPx || 70;
+    for (const kn of hz.phaseKnots) {
+      for (const e of G.enemies) {
+        if (e.dead || e.isAnchor) continue;
+        const dist = Math.hypot(e.x - kn.x, e.y - kn.y);
+        if (dist <= pullR && dist > 6) {
+          e.x += ((kn.x - e.x) / dist) * Math.min(18 * dt, dist * 0.25);
+          e.y += ((kn.y - e.y) / dist) * Math.min(18 * dt, dist * 0.25);
+        }
+      }
+    }
+  }
+
+  // Decay tower Leyline Ripple buffs
+  if (G.towers) {
+    for (const tw of G.towers) {
+      if (tw && tw.leylineRippleT > 0) {
+        tw.leylineRippleT = Math.max(0, tw.leylineRippleT - dt);
+        if (tw.leylineRippleT <= 0) tw.leylineRippleBuff = null;
+      }
+    }
+  }
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(hz.phaseKnots);
+  decay(hz.leylineRipples);
 }
 
 

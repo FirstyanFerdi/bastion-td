@@ -846,6 +846,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   ALCHEMICAL_AIRBURST_CONFIG, getAlchemicalCfg, isInSteamPocket, countEnemyStatuses, triggerAirburstSplits, reflectMortarsFromShockwave, processCryoHeatSiphon, triggerPhaseBeacon, checkStatusCriticalMeltdown, maybeSpawnPhaseRift, checkPhaseRiftDuplicate, analyzeEntropyWeavers, updateAlchemicalSystems,
   // 31.0 The Resonance Field & Kinetic Domino Exports
   RESONANCE_DOMINO_CONFIG, getResonanceCfg, rebuildTriLattices, isPointInTriLattice, triggerLatticeKillSnap, triggerWallResonancePulse, triggerShieldOverloadSupernova, launchOverkillRagdoll, spawnChronoHvtMark, claimChronoHvt, checkSolarFlareBurnout, analyzeResonanceBrood, updateResonanceDominoSystems,
+  // 32.0 The Vector Intersection & Kinetic Shear Exports
+  HORIZON_VANGUARD_CONFIG, getHorizonCfg, segmentIntersect2D, registerRayAndCheckKnot, triggerCornerSkid, processTargetingPincer, checkPerimeterSweetSpot, pulseLeylineRipple, triggerPrecisionWaveBlessing, analyzeHorizonVanguard, updateHorizonSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought
