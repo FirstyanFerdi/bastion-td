@@ -110,6 +110,13 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     lastPincerTag: null,
     lastPincerTime: -9,
     sovereignCracked: false,
+    // 33.0 The Kinetic Impulse & Grid Flux Properties
+    isMagScavenger: !!(d && d.isMagScavenger) || type === 'mag_scavenger',
+    isDominoBulwark: !!(d && d.isDominoBulwark) || type === 'domino_bulwark',
+    isGridParasite: !!(d && d.isGridParasite) || type === 'grid_parasite',
+    telemetryMarkT: 0,
+    bulwarkCracked: false,
+    scavengerCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -283,6 +290,7 @@ function updateEnemy(e, dt) {
   if (e.hvtTimer > 0) e.hvtTimer = Math.max(0, e.hvtTimer - dt);
   if (e.aegisBarrierT > 0) e.aegisBarrierT = Math.max(0, e.aegisBarrierT - dt);
   if (e.skidCd > 0) e.skidCd = Math.max(0, e.skidCd - dt);
+  if (e.telemetryMarkT > 0) e.telemetryMarkT = Math.max(0, e.telemetryMarkT - dt);
 
   // 30.0 Entropy Weaver Collective Updates
   if (!e.dead && !(e.stunT > 0) && G) {

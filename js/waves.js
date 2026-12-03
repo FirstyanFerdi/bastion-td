@@ -181,6 +181,7 @@ function callWave() {
   const b = earlyBonus() * (G.callStreak || 1);
   if (b > 0) { G.gold += b; addText(W / 2, 108, '+' + b + ' early bonus', '#fbbf24', 18); Sfx.play('coin'); }
   startWave();
+  if (isMultiWave && typeof spawnTelemetrySurgeMark === 'function') spawnTelemetrySurgeMark();
 }
 function onWaveClear() {
   // Dynamic Action Tab Switcher: auto-switch to Facilities during prep
@@ -215,6 +216,12 @@ function onWaveClear() {
     G.horizon.motifFreq.knot = Math.floor((G.horizon.motifFreq.knot || 0) * 0.5);
     G.horizon.motifFreq.skid = Math.floor((G.horizon.motifFreq.skid || 0) * 0.5);
     G.horizon.motifFreq.pincer = Math.floor((G.horizon.motifFreq.pincer || 0) * 0.5);
+  }
+  if (G.continuum && G.continuum.motifFreq) {
+    G.continuum.motifFreq.shell = Math.floor((G.continuum.motifFreq.shell || 0) * 0.5);
+    G.continuum.motifFreq.domino = Math.floor((G.continuum.motifFreq.domino || 0) * 0.5);
+    G.continuum.motifFreq.surplus = Math.floor((G.continuum.motifFreq.surplus || 0) * 0.5);
+    G.continuum.motifFreq.salvage = Math.floor((G.continuum.motifFreq.salvage || 0) * 0.5);
   }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');

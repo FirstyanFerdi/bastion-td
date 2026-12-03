@@ -3158,3 +3158,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=5 lives=0 towers=24 score=87540 steps=11163`)**
 - **Seluruh 43 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 43 TEST SUITES + AUDIT + SMOKE PASSED`).**
+
+
+---
+
+## 55. Implementasi Bastion TD 33.0: *The Kinetic Impulse & Grid Flux Engine* (Opsi A)
+
+### 55.1 Tiga Aksioma Baru & Sinergi Lintas-8-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0 × 32.0 × 33.0`)
+1. **Aksioma 1 — Impuls Kinetik & Ejeksi Selongsong ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Empty-Mag Shell Cascade (`ejectReloadCanister`):** Menara `gatling` (setiap `18` tembakan) dan `rail` (setiap `4` tembakan) melontarkan selongsong panas ke jalur dalam radius `2.4` petak (`-18px` dorong + *Thermite* `2.0s`), memperpanjang durasi `caltrops` (`+2.5s`), serta memantik ledakan pada `oil` vent / `frostfire` (`65 plasma DMG` + `15% shred`).
+   - **Newtonian Bumper Domino (`resolveKineticBumperCollision`):** Dorongan mundur `>= 15px` (dari *Bowling 25.0*, *Wall Resonance 31.0*, atau *Corner Skid 32.0*) yang menabrak rekan di belakangnya dalam radius `28px` memicu rantai pantulan hingga `4` tumbukan (`stunT = 0.45s`, kerusakan fisik beruntun, dan konversi status *Slow/Freeze* menjadi *Brittle* `3.0s`).
+2. **Aksioma 2 — Surplus Grid Listrik & Jejak Relokasi Taktis:**
+   - **Grid Power Surplus Capacitor (`updateContinuumSystems`, `applyGridOvervoltOnHit`):** Mempertahankan cadangan listrik `surplus >= 20 MW` mengisi *Overvolted Grid Bolt* setiap `4.0s` (`1.35x` dmg, menguras `-80 Shield`, mendinginkan menara `-15 Heat`, dan menyulut `Surface Circuit`).
+   - **Tactical Salvage Scrap (`dropSalvageScrap`, `inheritSalvageScrap`, `detonateSalvageScrapsAt`):** Menjual menara aktif (`tier >= 1` atau `shotsFired >= 5`) meninggalkan *Salvage Capacitor Scrap* (`12.0s`) yang mewariskan *Legacy Tuning* (`+45% Attack Speed` selama `10.0s`) pada menara tetangga baru dalam `2.0` petak, atau meledak sebagai **EMP Shrapnel Nova** (`120` energi dmg, radius `110px`, `1.8s` EMP Stun) bila terkena ledakan.
+3. **Aksioma 3 — Kompresi Gelombang, *Octa-Era Masterwork* & AI *The Continuum Syndicate* ([js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js)):**
+   - **Wave Compression Telemetry Mark (`spawnTelemetrySurgeMark`, `claimTelemetryMark`):** Memanggil gelombang lebih awal (`callStreak >= 2`) menandai musuh terdepan (`5.0s`); menumbangkannya memotong seluruh cooldown skill `-25%`.
+   - **Octa-Era Masterwork (`eraCount >= 8`):** Kombinasi lintas **8 Era** (`25.0–33.0`) menganugerahi **+250 Gold**, **+4 Nanite Cores**, dan pengisian penuh kapasitor Barricade.
+   - **3 Unit Counter AI (*Continuum Syndicate* — `analyzeContinuumSyndicate`):** **`mag_scavenger`** (menyedot selongsong panas menjadi perisai & menghambat reload menara; retak oleh *Overvolt* / *Salvage Nova* +20G), **`domino_bulwark`** (kebal stun tabrakan & melemahkan *Caltrops*; retak oleh *Targeting Pincer 32.0* `-40%` armor), dan **`grid_parasite`** (memperlambat interval *Surplus Overvolt* `4.0s → 8.5s`; kena *Hot-Swap Buff* / *Surface Circuit* memicu *Backfeed* `+35G`).
+4. **Visual Kanvas Diegetik ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawContinuumFieldVfx`, `drawContinuumHUD` (`bx=197, by=148`), reticle *Telemetry Mark* & cincin *Continuum Syndicate* di `drawEnemy`, ekspor simbol 33.0 pada `window.__nb`, dengan tetap menjaga ketat **23 tombol `.cbtn`**.
+
+### 55.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_continuum_relay.js`: **LULUS (`ALL BASTION TD 33.0 KINETIC IMPULSE & GRID FLUX TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=118113 steps=55349`)**
+- **Seluruh 44 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 44 TEST SUITES + AUDIT + SMOKE PASSED`).**

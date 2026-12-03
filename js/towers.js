@@ -251,6 +251,7 @@ function getTowerAmmoType(type) {
 
 function consumeTowerAmmo(t) {
   if (t && t.leyline && typeof pulseLeylineRipple === 'function') pulseLeylineRipple(t);
+  if (t && typeof ejectReloadCanister === 'function') ejectReloadCanister(t);
   if (!G || !G.logistics) return;
   if (G.aegisOverchargeT > 0 || G.harmonicCadenceT > 0) return;
   // 18.0 Ion Surge: Zero ammo burn for energy towers
@@ -353,6 +354,7 @@ function placeTower(col, row, type) {
   }
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
+  if (typeof inheritSalvageScrap === 'function') inheritSalvageScrap(t);
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('place');
   return t;
@@ -401,6 +403,7 @@ function sellTower(t) {
   addText(t.x, t.y - 20, '+' + v, '#fbbf24', 16);
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
+  if (typeof dropSalvageScrap === 'function') dropSalvageScrap(t);
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('sell'); G.uiDirty = true;
 }
@@ -690,6 +693,11 @@ function updateTower(t, dt) {
     if (t.leylineRippleBuff === 'accelerator') rateMult *= (rSpd || 1.25);
     else if (t.leylineRippleBuff === 'sensor') rangeMult *= 1.25;
   }
+  // 33.0 Tactical Salvage Scrap Hot-Swap Legacy Tuning Buff
+  if (t.legacyTuningT > 0) {
+    const lSpd = (typeof getContinuumCfg === 'function') ? getContinuumCfg().salvageScrap.buffSpeedMult : 1.45;
+    rateMult *= (lSpd || 1.45);
+  }
 
   let effRate = st.rate * rateMult;
   if (t.type === 'gatling' && t.branch === 'A') {
@@ -879,6 +887,9 @@ function explode(p) {
   }
   if (typeof triggerWallResonancePulse === 'function') {
     triggerWallResonancePulse(p.x, p.y, p.chain);
+  }
+  if (typeof detonateSalvageScrapsAt === 'function') {
+    detonateSalvageScrapsAt(p.x, p.y, p.splash || 65);
   }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {

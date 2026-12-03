@@ -848,6 +848,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   RESONANCE_DOMINO_CONFIG, getResonanceCfg, rebuildTriLattices, isPointInTriLattice, triggerLatticeKillSnap, triggerWallResonancePulse, triggerShieldOverloadSupernova, launchOverkillRagdoll, spawnChronoHvtMark, claimChronoHvt, checkSolarFlareBurnout, analyzeResonanceBrood, updateResonanceDominoSystems,
   // 32.0 The Vector Intersection & Kinetic Shear Exports
   HORIZON_VANGUARD_CONFIG, getHorizonCfg, segmentIntersect2D, registerRayAndCheckKnot, triggerCornerSkid, processTargetingPincer, checkPerimeterSweetSpot, pulseLeylineRipple, triggerPrecisionWaveBlessing, analyzeHorizonVanguard, updateHorizonSystems,
+  // 33.0 The Kinetic Impulse & Grid Flux Exports
+  CONTINUUM_RELAY_CONFIG, getContinuumCfg, ejectReloadCanister, resolveKineticBumperCollision, applyGridOvervoltOnHit, dropSalvageScrap, inheritSalvageScrap, detonateSalvageScrapsAt, spawnTelemetrySurgeMark, claimTelemetryMark, analyzeContinuumSyndicate, updateContinuumSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

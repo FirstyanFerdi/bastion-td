@@ -553,6 +553,8 @@ function render() {
   drawResonanceDominoFieldVfx(c, time);
   // 32.0 The Vector Intersection & Kinetic Shear Battlefield VFX
   drawHorizonFieldVfx(c, time);
+  // 33.0 The Kinetic Impulse & Grid Flux Battlefield VFX
+  drawContinuumFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -770,6 +772,8 @@ function render() {
   drawResonanceDominoHUD(c, time);
   // 32.0 The Vector Intersection & Kinetic Shear Compact Pill
   drawHorizonHUD(c, time);
+  // 33.0 The Kinetic Impulse & Grid Flux Compact Pill
+  drawContinuumHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5217,6 +5221,89 @@ function drawHorizonHUD(c, time) {
   } else {
     c.fillStyle = '#fbbf24';
     c.fillText('PNC:' + (hz.pincerCount || 0) + ' RIM:' + (hz.sweetSpotCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawContinuumFieldVfx(c, time) {
+  if (!G || !G.continuum) return;
+  const con = G.continuum;
+  c.save();
+
+  // Spent shell casing arc drops
+  if (con.shellDrops && con.shellDrops.length > 0) {
+    for (const sd of con.shellDrops) {
+      const k = 1 - clamp((sd.life || 0) / (sd.maxLife || 0.75), 0, 1);
+      const px = lerp(sd.x1, sd.x, Math.min(1, k * 1.4));
+      const py = lerp(sd.y1, sd.y, Math.min(1, k * 1.4)) - Math.sin(Math.min(1, k * 1.4) * Math.PI) * 18;
+      c.fillStyle = '#fb923c';
+      c.globalAlpha = 1 - k;
+      c.beginPath(); c.arc(px, py, 3.2, 0, TAU); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Salvage capacitor scraps
+  if (con.salvageScraps && con.salvageScraps.length > 0) {
+    for (const scr of con.salvageScraps) {
+      const pulse = 0.65 + 0.35 * Math.sin((time || 0) * 6);
+      c.strokeStyle = 'rgba(251, 191, 36, ' + (0.75 * pulse) + ')';
+      c.lineWidth = 2;
+      c.strokeRect(scr.x - 10, scr.y - 10, 20, 20);
+      c.fillStyle = 'rgba(251, 191, 36, 0.22)';
+      c.fillRect(scr.x - 7, scr.y - 7, 14, 14);
+    }
+  }
+
+  // Newtonian Bumper Domino collision lines & Grid Surplus Overvolt bolts
+  if (con.dominoArcs && con.dominoArcs.length > 0) {
+    for (const da of con.dominoArcs) {
+      c.strokeStyle = '#38bdf8';
+      c.globalAlpha = clamp((da.life || 0) / (da.maxLife || 0.4), 0, 1);
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(da.x1, da.y1); c.lineTo(da.x2, da.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  if (con.surplusBolts && con.surplusBolts.length > 0) {
+    for (const sb of con.surplusBolts) {
+      c.strokeStyle = '#22d3ee';
+      c.globalAlpha = clamp((sb.life || 0) / (sb.maxLife || 0.35), 0, 1);
+      c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(sb.x1, sb.y1); c.lineTo(sb.x2, sb.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+function drawContinuumHUD(c, time) {
+  if (!G || !G.continuum) return;
+  const con = G.continuum;
+  const hasAct = (con.shellCount || 0) > 0 || (con.dominoCount || 0) > 0 || (con.surplusSurgeCount || 0) > 0 ||
+    (con.salvageInheritCount || 0) > 0 || (con.salvageNovaCount || 0) > 0 || (con.syndicateThreats && con.syndicateThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 197, by = 148, bw = 196, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (con.syndicateThreats && con.syndicateThreats.length > 0) ? 'rgba(34, 211, 238, 0.88)' : 'rgba(251, 191, 36, 0.72)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#fb923c';
+  c.fillText('SHL:' + (con.shellCount || 0) + ' DMN:' + (con.dominoCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (con.syndicateThreats && con.syndicateThreats.length > 0) {
+    c.fillStyle = '#22d3ee';
+    c.fillText('SYN:' + con.syndicateThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#22d3ee';
+    c.fillText('OVT:' + (con.surplusSurgeCount || 0) + ' SLV:' + ((con.salvageInheritCount || 0) + (con.salvageNovaCount || 0)), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

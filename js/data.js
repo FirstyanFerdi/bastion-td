@@ -1188,6 +1188,10 @@ const ED = {
   gyro_stabilizer: { name: 'Gyroscopic Corner-Runner', hp: 450, speed: 72, r: 15, armor: 0.25, reward: 46, leak: 2, isGyroStabilizer: true, mass: 1.7, color: '#38bdf8' },
   knot_siphon: { name: 'Laser-Node Devourer', hp: 520, speed: 58, r: 16, armor: 0.30, reward: 50, leak: 2, isKnotSiphon: true, mass: 2.2, color: '#e879f9' },
   null_sovereign: { name: 'Leyline Nullifier Sovereign', hp: 1180, speed: 40, r: 21, armor: 0.58, reward: 88, leak: 3, isNullSovereign: true, mass: 5.0, color: '#f59e0b' },
+  // 33.0 The Kinetic Impulse & Grid Flux Engine: Continuum Syndicate
+  mag_scavenger: { name: 'Mag Scavenger Drone', hp: 410, speed: 74, r: 14, armor: 0.22, reward: 46, leak: 2, isMagScavenger: true, mass: 1.5, color: '#fbbf24' },
+  domino_bulwark: { name: 'Inertial Anchor Bulwark', hp: 960, speed: 42, r: 20, armor: 0.52, reward: 74, leak: 3, isDominoBulwark: true, mass: 4.5, color: '#818cf8' },
+  grid_parasite: { name: 'Capacitor Siphon Phantom', hp: 520, speed: 66, r: 15, armor: 0.28, reward: 56, leak: 2, isGridParasite: true, mass: 1.9, color: '#22d3ee' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1368,6 +1372,13 @@ function buildSpawns(n) {
     const vanList = analyzeHorizonVanguard(n);
     for (let vIdx = 0; vIdx < vanList.length; vIdx++) {
       add(6.4 + vIdx * 2.5, vanList[vIdx]);
+    }
+  }
+  // 33.0 The Continuum Syndicate: Counter-Spawns for Shell Cascade, Bumper Domino & Grid Surplus Dominance
+  if (typeof analyzeContinuumSyndicate === 'function') {
+    const conList = analyzeContinuumSyndicate(n);
+    for (let kIdx = 0; kIdx < conList.length; kIdx++) {
+      add(6.8 + kIdx * 2.4, conList[kIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3644,7 +3655,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     gravity_juggernaut: 4.8,
     gyro_stabilizer: 1.7,
     knot_siphon: 2.2,
-    null_sovereign: 5.0
+    null_sovereign: 5.0,
+    mag_scavenger: 1.5,
+    domino_bulwark: 4.5,
+    grid_parasite: 1.9
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -3965,6 +3979,69 @@ const HORIZON_VANGUARD_CONFIG = {
     earlyUnlockMasterworks: 2,
     triggerCount: 2,
     sovereignCores: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 33.0: THE KINETIC IMPULSE & GRID FLUX ENGINE
+   Empty-Mag Shell Cascade, Newtonian Bumper Domino, Grid Surplus
+   Overvolt, Tactical Salvage Scrap, Wave Telemetry & Continuum AI
+   ============================================================ */
+const CONTINUUM_RELAY_CONFIG = {
+  shellCascade: {
+    gatlingMag: 18,
+    railMag: 4,
+    dropRadiusTiles: 2.4,
+    hitRadiusPx: 55,
+    pushPx: 18,
+    thermiteDur: 2.0,
+    thermiteDps: 18,
+    hazardBonusDmg: 65,
+    caltropsExtendSec: 2.5,
+    scavengerRadiusTiles: 2.2,
+    scavengerShieldGain: 75,
+    scavengerSlowSec: 0.35,
+    scavengerBounty: 20
+  },
+  bumperDomino: {
+    minPushPx: 15,
+    collideRadiusPx: 28,
+    maxBounces: 4,
+    stunDur: 0.45,
+    baseDmg: 35,
+    brittleDur: 3.0,
+    brittleAmp: 0.35,
+    bulwarkPulseRadius: 75
+  },
+  gridSurplus: {
+    minSurplusMw: 20,
+    baseIntervalSec: 4.0,
+    parasiteIntervalSec: 8.5,
+    dmgMult: 1.35,
+    shieldDrain: 80,
+    heatCool: 15,
+    parasiteBounty: 35
+  },
+  salvageScrap: {
+    minShotsFired: 5,
+    durationSec: 12.0,
+    inheritRadiusTiles: 2.0,
+    buffDur: 10.0,
+    buffSpeedMult: 1.45,
+    novaRadiusPx: 110,
+    novaDmg: 120,
+    novaEmpDur: 1.8
+  },
+  telemetryCall: {
+    minCallStreak: 2,
+    markDur: 5.0,
+    cdCutRatio: 0.25
+  },
+  syndicate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
   }
 };
 

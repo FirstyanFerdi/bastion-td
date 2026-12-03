@@ -565,6 +565,24 @@ function newGame(keepSpeed) {
       triggeredThisWave: false,
       motifFreq: { knot: 0, skid: 0, pincer: 0 },
       vanguardThreats: []
+    },
+    // 33.0 The Kinetic Impulse & Grid Flux Engine
+    continuum: {
+      shellDrops: [],
+      salvageScraps: [],
+      dominoArcs: [],
+      surplusBolts: [],
+      shellCount: 0,
+      dominoCount: 0,
+      surplusSurgeCount: 0,
+      salvageInheritCount: 0,
+      salvageNovaCount: 0,
+      telemetryClaimCount: 0,
+      octaMasterworkCount: 0,
+      discoveredOcta: {},
+      surplusCd: 4.0,
+      motifFreq: { shell: 0, domino: 0, surplus: 0, salvage: 0 },
+      syndicateThreats: []
     }
   };
   initDoctrineSkills();
@@ -2831,6 +2849,10 @@ function dealDamage(e, amount, type, src, opts) {
   if (typeof checkPerimeterSweetSpot === 'function' && src && !opts.isReaction && !opts.isSupernova) {
     a = checkPerimeterSweetSpot(e, src, a, opts);
   }
+  // 33.0 Grid Surplus Overvolted Bolt & Continuum Syndicate Counter-Cracks
+  if (typeof applyGridOvervoltOnHit === 'function' && src && !opts.isReaction && !opts.isSupernova) {
+    a = applyGridOvervoltOnHit(e, src, a, type, opts);
+  }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
     opts.crit = false;
@@ -3376,6 +3398,7 @@ function killEnemy(e, src) {
   // 31.0 Tri-Lattice Kill Temporal Snap, HVT Bounty & Overkill Ragdoll Missile Corpse Displacement
   if (typeof triggerLatticeKillSnap === 'function') triggerLatticeKillSnap(e.x, e.y, src, e._lastChain);
   if (e.hvtTimer > 0 && typeof claimChronoHvt === 'function') claimChronoHvt(e, e._lastChain);
+  if (e.telemetryMarkT > 0 && typeof claimTelemetryMark === 'function') claimTelemetryMark(e, e._lastChain);
   let corpseX = e.x, corpseY = e.y;
   const ragOk = Math.max(0, -(e.hp || 0));
   if (typeof launchOverkillRagdoll === 'function') {
@@ -7898,6 +7921,8 @@ function updateBastion20Systems(dt) {
   updateResonanceDominoSystems(dt);
   // 32.0 The Vector Intersection & Kinetic Shear Systems
   updateHorizonSystems(dt);
+  // 33.0 The Kinetic Impulse & Grid Flux Systems
+  updateContinuumSystems(dt);
 }
 
 /* ============================================================
@@ -9333,6 +9358,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags30 = ['cryo_airburst', 'mortar_mirror', 'heat_siphon', 'phase_beacon', 'status_contagion', 'phase_rift'];
     const tags31 = ['tri_lattice', 'wall_resonance', 'shield_supernova', 'overkill_ragdoll', 'hvt_bounty', 'solar_burnout'];
     const tags32 = ['phase_knot', 'corner_skid', 'targeting_pincer', 'sweet_spot_rim', 'leyline_ripple', 'precision_blessing'];
+    const tags33 = ['shell_cascade', 'bumper_domino', 'grid_overvolt', 'salvage_inherit', 'salvage_nova', 'telemetry_mark'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9340,6 +9366,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has30 = clean.some(s => tags30.includes(s));
     const has31 = clean.some(s => tags31.includes(s));
     const has32 = clean.some(s => tags32.includes(s));
+    const has33 = clean.some(s => tags33.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9350,7 +9377,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9360,6 +9387,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has30) activeEras.push('30');
       if (has31) activeEras.push('31');
       if (has32) activeEras.push('32');
+      if (has33) activeEras.push('33');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9439,6 +9467,24 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addCores === 'function') addCores(3);
         } else {
           G.horizon.discoveredHepta[mwSig]++;
+        }
+      }
+      if (eraCount >= 8 && G.continuum) {
+        if (!G.continuum.discoveredOcta[mwSig]) {
+          G.continuum.discoveredOcta[mwSig] = 1;
+          G.continuum.octaMasterworkCount = (G.continuum.octaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 250;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 250;
+          bountyGold += 250;
+          if (typeof addCores === 'function') addCores(4);
+          if (G.barricades) {
+            for (const bar of G.barricades) {
+              if (bar && bar.hp > 0) bar.capCharge = bar.maxCap || 120;
+            }
+          }
+          if (typeof addText === 'function') addText(x || 480, (y || 300) - 34, '★ OCTA-ERA CONTINUUM MASTERWORK! +250G +4 CORES ★', '#22d3ee', 16);
+        } else {
+          G.continuum.discoveredOcta[mwSig]++;
         }
       }
     }
@@ -9840,6 +9886,9 @@ function resolveKineticCollision(propelledEnemy, impulseD, src, chainTrace) {
   if (struck > 0) {
     if (typeof burst === 'function') burst(propelledEnemy.x, propelledEnemy.y, 12, '#fbbf24', 120, 0.35, 3, true);
     if (typeof addText === 'function') addText(propelledEnemy.x, propelledEnemy.y - 26, '🎳 BOWLING x' + struck + '!', '#fbbf24', 14);
+  }
+  if (typeof resolveKineticBumperCollision === 'function' && impulseD >= 15) {
+    resolveKineticBumperCollision(propelledEnemy, impulseD, bowlChain, 0);
   }
   return struck;
 }
@@ -11577,6 +11626,9 @@ function triggerWallResonancePulse(x, y, chain) {
           if (Math.hypot(e.x - bar.x, e.y - bar.y) <= 78) {
             if (typeof e.d === 'number') e.d = Math.max(0, e.d - (cfg.pushPx || 35));
             else e.x -= (cfg.pushPx || 35);
+            if (typeof resolveKineticBumperCollision === 'function') {
+              resolveKineticBumperCollision(e, cfg.pushPx || 35, chain, 0);
+            }
             if (e.isGravityJugg) {
               e.armor = Math.max(0, (e.armor || 0.55) - 0.60);
               if (typeof addText === 'function') addText(e.x, e.y - 26, 'GRAVITY SHATTERED!', '#fde047', 13);
@@ -11871,6 +11923,9 @@ function triggerCornerSkid(e, src, opts) {
   if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.stunDur || 0.90);
   e.shred = Math.min(e.armor || 0, (e.shred || 0) + (cfg.armorShred || 0.25));
   e.off = (e.off || 0) + (Math.random() < 0.5 ? -(cfg.pushOffPx || 14) : (cfg.pushOffPx || 14));
+  if (typeof resolveKineticBumperCollision === 'function') {
+    resolveKineticBumperCollision(e, 18, opts && opts.chain, 0);
+  }
 
   G.horizon.cornerSkidCount = (G.horizon.cornerSkidCount || 0) + 1;
   G.horizon.motifFreq.skid = (G.horizon.motifFreq.skid || 0) + 1;
@@ -11911,6 +11966,10 @@ function processTargetingPincer(e, src, a, opts) {
       e.armor = Math.max(0, (e.armor || 0.58) - 0.35);
       if (typeof addCores === 'function') addCores(getHorizonCfg().vanguard.sovereignCores || 2);
       if (typeof addText === 'function') addText(e.x, e.y - 34, '★ SOVEREIGN PINCER CRACKED +2 CORES! ★', '#fde047', 14);
+    } else if (e.isDominoBulwark && !e.bulwarkCracked) {
+      e.bulwarkCracked = true;
+      e.armor = Math.max(0, (e.armor || 0.52) - 0.40);
+      if (typeof addText === 'function') addText(e.x, e.y - 32, '⚔ BULWARK PINCER CRACKED (-40% ARMOR)!', '#818cf8', 13);
     } else if (typeof addText === 'function') {
       addText(e.x, e.y - 24, '⚔ TARGETING PINCER!', '#f59e0b', 12);
     }
@@ -12078,6 +12137,406 @@ function updateHorizonSystems(dt) {
   };
   decay(hz.phaseKnots);
   decay(hz.leylineRipples);
+}
+
+/* ============================================================
+   33.0 THE KINETIC IMPULSE & GRID FLUX ENGINE
+   ============================================================ */
+
+function getContinuumCfg() {
+  return (typeof CONTINUUM_RELAY_CONFIG !== 'undefined') ? CONTINUUM_RELAY_CONFIG : {
+    shellCascade: { gatlingMag: 18, railMag: 4, dropRadiusTiles: 2.4, hitRadiusPx: 55, pushPx: 18, thermiteDur: 2.0, thermiteDps: 18, hazardBonusDmg: 65, caltropsExtendSec: 2.5, scavengerRadiusTiles: 2.2, scavengerShieldGain: 75, scavengerSlowSec: 0.35, scavengerBounty: 20 },
+    bumperDomino: { minPushPx: 15, collideRadiusPx: 28, maxBounces: 4, stunDur: 0.45, baseDmg: 35, brittleDur: 3.0, brittleAmp: 0.35, bulwarkPulseRadius: 75 },
+    gridSurplus: { minSurplusMw: 20, baseIntervalSec: 4.0, parasiteIntervalSec: 8.5, dmgMult: 1.35, shieldDrain: 80, heatCool: 15, parasiteBounty: 35 },
+    salvageScrap: { minShotsFired: 5, durationSec: 12.0, inheritRadiusTiles: 2.0, buffDur: 10.0, buffSpeedMult: 1.45, novaRadiusPx: 110, novaDmg: 120, novaEmpDur: 1.8 },
+    telemetryCall: { minCallStreak: 2, markDur: 5.0, cdCutRatio: 0.25 },
+    syndicate: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2 }
+  };
+}
+
+function ejectReloadCanister(t) {
+  if (!G || !G.continuum || !t) return null;
+  const cfg = getContinuumCfg().shellCascade;
+  const magCap = t.type === 'gatling' ? (cfg.gatlingMag || 18) : (t.type === 'rail' ? (cfg.railMag || 4) : 0);
+  if (magCap <= 0) return null;
+
+  t.magShots = (t.magShots || 0) + 1;
+  if (t.magShots < magCap) return null;
+  t.magShots = 0;
+
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const maxDropR = (cfg.dropRadiusTiles || 2.4) * tileSz;
+
+  // Continuum Syndicate AI Counter: Mag Scavenger Drone devours shell canister
+  if (G.enemies) {
+    const scavR = (cfg.scavengerRadiusTiles || 2.2) * tileSz;
+    const scav = G.enemies.find(e => !e.dead && e.isMagScavenger && !e.scavengerCracked && Math.hypot(e.x - t.x, e.y - t.y) <= scavR);
+    if (scav) {
+      const addSh = cfg.scavengerShieldGain || 75;
+      scav.maxShield = Math.max(scav.maxShield || 0, addSh * 2);
+      scav.shield = Math.min(scav.maxShield, (scav.shield || 0) + addSh);
+      t.cd = (t.cd || 0) + (cfg.scavengerSlowSec || 0.35);
+      if (typeof burst === 'function') burst(scav.x, scav.y, 8, '#fbbf24', 75, 0.3, 2.2, true);
+      if (typeof addText === 'function') addText(scav.x, scav.y - 24, '⚙ MAG SIPHON!', '#fbbf24', 11);
+      return { siphoned: true, scavenger: scav };
+    }
+  }
+
+  // Pick drop coordinates: nearest target enemy, hazard, or forward road tile within dropRadius
+  let dx = t.x + Math.cos(t.angle || 0) * Math.min(85, maxDropR * 0.75);
+  let dy = t.y + Math.sin(t.angle || 0) * Math.min(85, maxDropR * 0.75);
+  if (t.target && !t.target.dead && Math.hypot(t.target.x - t.x, t.target.y - t.y) <= maxDropR) {
+    dx = t.target.x; dy = t.target.y;
+  } else if (G.hazards && G.hazards.length > 0) {
+    const hzTarget = G.hazards.find(h => (h.type === 'caltrops' || h.type === 'frostfire' || h.type === 'mine') && Math.hypot(h.x - t.x, h.y - t.y) <= maxDropR);
+    if (hzTarget) { dx = hzTarget.x; dy = hzTarget.y; }
+  }
+
+  const con = G.continuum;
+  con.shellCount = (con.shellCount || 0) + 1;
+  con.motifFreq.shell = (con.motifFreq.shell || 0) + 1;
+  con.shellDrops.push({ x1: t.x, y1: t.y, x: dx, y: dy, life: 0.75, maxLife: 0.75 });
+  if (con.shellDrops.length > 20) con.shellDrops.shift();
+
+  const hitR = cfg.hitRadiusPx || 55;
+  let ignites = 0;
+
+  // Detonate / extend tactical hazards & Phase Knots at canister drop
+  if (G.hazards) {
+    for (const h of G.hazards) {
+      if (h.life > 0 && Math.hypot(h.x - dx, h.y - dy) <= hitR) {
+        if (h.type === 'caltrops') {
+          h.life += (cfg.caltropsExtendSec || 2.5);
+          h.max = Math.max(h.max || h.life, h.life);
+          ignites++;
+        } else if (h.type === 'frostfire' || h.type === 'radiation') {
+          ignites++;
+        }
+      }
+    }
+  }
+  if (G.emergent && G.emergent.vents) {
+    for (const v of G.emergent.vents) {
+      if (v.type === 'oil' && Math.hypot(v.x - dx, v.y - dy) <= hitR + 15) {
+        v.state = 'ignited';
+        ignites++;
+      }
+    }
+  }
+  if (ignites > 0 && G.enemies) {
+    for (const e of G.enemies) {
+      if (!e.dead && Math.hypot(e.x - dx, e.y - dy) <= hitR + 18) {
+        if (e.armor > 0) e.shred = Math.min(e.armor, (e.shred || 0) + 0.15);
+        dealDamage(e, cfg.hazardBonusDmg || 65, 'plasma', t, { isReaction: true, noReaction: true });
+      }
+    }
+  }
+
+  if (G.enemies) {
+    for (const e of G.enemies) {
+      if (e.dead || Math.hypot(e.x - dx, e.y - dy) > hitR) continue;
+      e.thermiteT = Math.max(e.thermiteT || 0, cfg.thermiteDur || 2.0);
+      e.thermiteDps = Math.max(e.thermiteDps || 0, cfg.thermiteDps || 18);
+      if (!e.isAnchor) {
+        if (typeof e.d === 'number' && e.d > 0) e.d = Math.max(0, e.d - (cfg.pushPx || 18));
+        else e.x -= (cfg.pushPx || 18);
+      }
+    }
+  }
+
+  if (typeof burst === 'function') burst(dx, dy, 8, '#fb923c', 85, 0.3, 2.2, true);
+  if (typeof addText === 'function') addText(dx, dy - 18, ignites > 0 ? '🔥 SHELL HAZ-IGNITE!' : '◈ SHELL CASCADE!', '#fb923c', 12);
+  if (typeof evaluateEmergentNovelty === 'function') {
+    evaluateEmergentNovelty([t.type, 'shell_cascade'], dx, dy);
+  }
+  return { x: dx, y: dy, ignites };
+}
+
+function resolveKineticBumperCollision(e, pushPx, chain, depth, visited) {
+  if (!G || !G.continuum || !G.enemies || !e || e.dead) return 0;
+  const cfg = getContinuumCfg().bumperDomino;
+  const dIdx = depth || 0;
+  if (dIdx >= (cfg.maxBounces || 4) || (pushPx || 0) < (cfg.minPushPx || 15)) return 0;
+
+  const seen = visited || new Set();
+  seen.add(e);
+  const hitR = cfg.collideRadiusPx || 28;
+  const con = G.continuum;
+  let hits = 0;
+
+  for (const o of G.enemies) {
+    if (o.dead || seen.has(o)) continue;
+    if (Math.hypot((o.x || 0) - (e.x || 0), (o.y || 0) - (e.y || 0)) > hitR + (e.r || 12) + (o.r || 12)) continue;
+
+    seen.add(o);
+    if (o.isDominoBulwark && !o.bulwarkCracked) {
+      if (G.hazards) {
+        for (const h of G.hazards) {
+          if (h.type === 'caltrops' && Math.hypot(h.x - o.x, h.y - o.y) <= (cfg.bulwarkPulseRadius || 75)) {
+            h.life = Math.max(0, h.life - 2.5);
+          }
+        }
+      }
+      if (typeof addRing === 'function') addRing(o.x, o.y, 8, 65, 0.35, '#818cf8', 3);
+      if (typeof addText === 'function') addText(o.x, o.y - 24, '⛨ BULWARK ABSORB!', '#818cf8', 12);
+      continue;
+    }
+
+    hits++;
+    if (o.type !== 'boss') o.stunT = Math.max(o.stunT || 0, cfg.stunDur || 0.45);
+    const dmg = Math.round((cfg.baseDmg || 35) + (e.maxHp || 150) * 0.06);
+    if ((e.slowT > 0 || e.freezeT > 0 || o.slowT > 0 || o.freezeT > 0)) {
+      e.brittleT = Math.max(e.brittleT || 0, cfg.brittleDur || 3.0);
+      e.brittle = Math.max(e.brittle || 0, cfg.brittleAmp || 0.35);
+      o.brittleT = Math.max(o.brittleT || 0, cfg.brittleDur || 3.0);
+      o.brittle = Math.max(o.brittle || 0, cfg.brittleAmp || 0.35);
+    }
+
+    con.dominoCount = (con.dominoCount || 0) + 1;
+    con.motifFreq.domino = (con.motifFreq.domino || 0) + 1;
+    con.dominoArcs.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.40, maxLife: 0.40 });
+    if (con.dominoArcs.length > 20) con.dominoArcs.shift();
+
+    const nextPush = pushPx * 0.5;
+    if (!o.isAnchor) {
+      if (typeof o.d === 'number' && o.d > 0) o.d = Math.max(0, o.d - nextPush);
+      else o.x -= nextPush;
+    }
+    const nextCh = (typeof appendChainStep === 'function') ? appendChainStep(chain || ['kinetic'], 'bumper_domino') : ['bumper_domino'];
+    dealDamage(o, dmg, 'phys', null, { isReaction: true, isKineticBowling: true, chain: nextCh });
+    if (dIdx === 0 && typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(nextCh, o.x, o.y);
+    if (dIdx === 0 && typeof addText === 'function') addText(o.x, o.y - 20, '⚡ BUMPER DOMINO!', '#38bdf8', 12);
+
+    if (nextPush >= (cfg.minPushPx || 15)) {
+      hits += resolveKineticBumperCollision(o, nextPush, nextCh, dIdx + 1, seen);
+    }
+  }
+  return hits;
+}
+
+function applyGridOvervoltOnHit(e, src, a, type, opts) {
+  if (!G || !G.continuum || !e || !src) return a;
+  const cfg = getContinuumCfg().gridSurplus;
+  const con = G.continuum;
+
+  // Continuum Syndicate: Grid Parasite counter-backfeed when hit by Hot-Swap buff or Surface Circuit
+  if (e.isGridParasite && !e.dead && !e.parasiteBackfed && (src.legacyTuningT > 0 || (opts && opts.chain && opts.chain.includes('surface_circuit')))) {
+    e.parasiteBackfed = true;
+    a += 180;
+    e.empT = Math.max(e.empT || 0, 2.0);
+    G.gold = (G.gold || 0) + (cfg.parasiteBounty || 35);
+    if (typeof addText === 'function') addText(e.x, e.y - 28, '⚡ BACKFEED +35G!', '#22d3ee', 13);
+  }
+
+  if (!src.overvoltedReady) return a;
+  src.overvoltedReady = false;
+  a *= (cfg.dmgMult || 1.35);
+  e.shield = Math.max(0, (e.shield || 0) - (cfg.shieldDrain || 80));
+  if (typeof src.heat === 'number' && src.heat > 0) {
+    src.heat = Math.max(0, src.heat - (cfg.heatCool || 15));
+  }
+
+  if (e.isMagScavenger && !e.scavengerCracked) {
+    e.scavengerCracked = true;
+    e.shield = 0;
+    G.gold = (G.gold || 0) + (getContinuumCfg().shellCascade.scavengerBounty || 20);
+    if (typeof addText === 'function') addText(e.x, e.y - 28, '⚡ SCAVENGER CRACKED +20G!', '#fbbf24', 13);
+  }
+
+  con.surplusSurgeCount = (con.surplusSurgeCount || 0) + 1;
+  con.motifFreq.surplus = (con.motifFreq.surplus || 0) + 1;
+  con.surplusBolts.push({ x1: src.x, y1: src.y, x2: e.x, y2: e.y, life: 0.35, maxLife: 0.35 });
+  if (con.surplusBolts.length > 16) con.surplusBolts.shift();
+
+  if (typeof propagateSurfaceCircuit === 'function' && G.emergent && G.emergent.surfaceConductors) {
+    propagateSurfaceCircuit(e.x, e.y, Math.round(a * 0.4), src, appendChainStep(opts && opts.chain || [], 'grid_overvolt'));
+  }
+  if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'grid_overvolt') : ['grid_overvolt'];
+  if (typeof addText === 'function') addText(e.x, e.y - 22, '⚡ OVERVOLT BOLT!', '#22d3ee', 12);
+  if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
+  return a;
+}
+
+function dropSalvageScrap(t) {
+  if (!G || !G.continuum || !t) return null;
+  const cfg = getContinuumCfg().salvageScrap;
+  if ((t.tier || 0) < 1 && (t.shotsFired || 0) < (cfg.minShotsFired || 5)) return null;
+
+  const scrap = {
+    x: t.x, y: t.y, c: t.c, r: t.r,
+    life: cfg.durationSec || 12.0,
+    maxLife: cfg.durationSec || 12.0,
+    type: t.type
+  };
+  G.continuum.salvageScraps.push(scrap);
+  if (G.continuum.salvageScraps.length > 12) G.continuum.salvageScraps.shift();
+  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+  if (typeof addText === 'function') addText(t.x, t.y - 22, '⚙ SALVAGE CAPACITOR', '#fbbf24', 11);
+  return scrap;
+}
+
+function inheritSalvageScrap(t) {
+  if (!G || !G.continuum || !t || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return false;
+  const cfg = getContinuumCfg().salvageScrap;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const radPx = (cfg.inheritRadiusTiles || 2.0) * tileSz;
+
+  const idx = G.continuum.salvageScraps.findIndex(s => Math.hypot((s.x || 0) - t.x, (s.y || 0) - t.y) <= radPx);
+  if (idx === -1) return false;
+
+  const scr = G.continuum.salvageScraps.splice(idx, 1)[0];
+  t.legacyTuningT = cfg.buffDur || 10.0;
+  G.continuum.salvageInheritCount = (G.continuum.salvageInheritCount || 0) + 1;
+  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+
+  if (typeof addBolt === 'function') addBolt(scr.x, scr.y, t.x, t.y, '#fbbf24');
+  if (typeof addText === 'function') addText(t.x, t.y - 28, '★ LEGACY TUNING (+45% SPD)!', '#fbbf24', 13);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', t.type, 'salvage_inherit'], t.x, t.y);
+  return true;
+}
+
+function detonateSalvageScrapsAt(x, y, radiusPx) {
+  if (!G || !G.continuum || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return 0;
+  const cfg = getContinuumCfg().salvageScrap;
+  const hitR = radiusPx || 70;
+  let detonated = 0;
+
+  for (let i = G.continuum.salvageScraps.length - 1; i >= 0; i--) {
+    const scr = G.continuum.salvageScraps[i];
+    if (Math.hypot((scr.x || 0) - x, (scr.y || 0) - y) <= hitR) {
+      G.continuum.salvageScraps.splice(i, 1);
+      detonated++;
+      G.continuum.salvageNovaCount = (G.continuum.salvageNovaCount || 0) + 1;
+      G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+
+      const novaR = cfg.novaRadiusPx || 110;
+      if (typeof addRing === 'function') addRing(scr.x, scr.y, 10, novaR, 0.45, '#22d3ee', 3.5);
+      if (typeof addText === 'function') addText(scr.x, scr.y - 26, '💥 SALVAGE EMP NOVA!', '#22d3ee', 14);
+      if (G.enemies) {
+        for (const e of G.enemies) {
+          if (e.dead || Math.hypot(e.x - scr.x, e.y - scr.y) > novaR) continue;
+          if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.novaEmpDur || 1.8);
+          e.shield = 0;
+          if (e.isMagScavenger && !e.scavengerCracked) {
+            e.scavengerCracked = true;
+            G.gold = (G.gold || 0) + (getContinuumCfg().shellCascade.scavengerBounty || 20);
+          }
+          dealDamage(e, cfg.novaDmg || 120, 'energy', null, { isReaction: true, isSupernova: true, noReaction: true });
+        }
+      }
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', 'salvage_nova'], scr.x, scr.y);
+    }
+  }
+  return detonated;
+}
+
+function spawnTelemetrySurgeMark() {
+  if (!G || !G.enemies || G.enemies.length === 0) return null;
+  const cfg = getContinuumCfg().telemetryCall;
+  if ((G.callStreak || 0) < (cfg.minCallStreak || 2)) return null;
+
+  let lead = null;
+  for (const e of G.enemies) {
+    if (!e.dead && typeof e.x === 'number' && typeof e.y === 'number' && (!lead || (e.d || 0) > (lead.d || 0))) lead = e;
+  }
+  if (!lead) return null;
+  lead.telemetryMarkT = cfg.markDur || 5.0;
+  if (typeof addRing === 'function') addRing(lead.x, lead.y, 8, (lead.r || 14) + 24, 0.4, '#38bdf8', 3);
+  if (typeof addText === 'function') addText(lead.x, lead.y - 28, '⌖ TELEMETRY SURGE MARK!', '#38bdf8', 13);
+  return lead;
+}
+
+function claimTelemetryMark(e, chain) {
+  if (!G || !G.continuum || !e) return false;
+  const cfg = getContinuumCfg().telemetryCall;
+  e.telemetryMarkT = 0;
+  G.continuum.telemetryClaimCount = (G.continuum.telemetryClaimCount || 0) + 1;
+  if (G.skills) {
+    for (const k in G.skills) {
+      if (G.skills[k] && G.skills[k].cd > 0) {
+        G.skills[k].cd = Math.max(0, G.skills[k].cd * (1 - (cfg.cdCutRatio || 0.25)));
+      }
+    }
+  }
+  if (typeof addText === 'function') addText(e.x, e.y - 30, '★ TELEMETRY CLAIMED (-25% SKILL CD)!', '#38bdf8', 13);
+  if (typeof evaluateEmergentNovelty === 'function') {
+    evaluateEmergentNovelty(appendChainStep(chain || ['call_wave'], 'telemetry_mark'), e.x, e.y);
+  }
+  return true;
+}
+
+function analyzeContinuumSyndicate(wave) {
+  if (!G || !G.continuum) return [];
+  const cfg = getContinuumCfg().syndicate;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) +
+    ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0) + ((G.alchemical && G.alchemical.pentaMasterworkCount) || 0) +
+    ((G.resonanceDomino && G.resonanceDomino.hexaMasterworkCount) || 0) + ((G.horizon && G.horizon.heptaMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.continuum.syndicateThreats = [];
+    return [];
+  }
+
+  const freq = G.continuum.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.shell || 0) >= trig) { picks.push('mag_scavenger'); names.push('MAG-SCAV'); }
+  if ((freq.domino || 0) >= trig) { picks.push('domino_bulwark'); names.push('BULWARK'); }
+  if ((freq.surplus || 0) >= trig) { picks.push('grid_parasite'); names.push('GRID-SIPH'); }
+
+  G.continuum.syndicateThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateContinuumSystems(dt) {
+  if (!G || !G.continuum) return;
+  const con = G.continuum;
+  const cfg = getContinuumCfg();
+
+  // 2A Grid Power Surplus Capacitor Surge
+  if (typeof getGridPowerStatus === 'function' && G.towers && G.towers.length > 0 && G.enemies && G.enemies.length > 0) {
+    const gp = getGridPowerStatus();
+    const surplus = (gp.capacity || 60) - (gp.used || 0);
+    const hasParasite = G.enemies.some(e => !e.dead && e.isGridParasite);
+    const interval = hasParasite ? (cfg.gridSurplus.parasiteIntervalSec || 8.5) : (cfg.gridSurplus.baseIntervalSec || 4.0);
+    if (surplus >= (cfg.gridSurplus.minSurplusMw || 20)) {
+      con.surplusCd = (typeof con.surplusCd === 'number' ? con.surplusCd : interval) - dt;
+      if (con.surplusCd <= 0) {
+        con.surplusCd = interval;
+        const armed = G.towers.find(tw => tw.type !== 'relay' && !tw.overvoltedReady && (tw.heat >= 45 || tw.tier >= 0));
+        if (armed) {
+          armed.overvoltedReady = true;
+          if (typeof burst === 'function') burst(armed.x, armed.y, 8, '#22d3ee', 80, 0.3, 2, true);
+        }
+      }
+    }
+  }
+
+  // Decay tower Legacy Tuning buffs
+  if (G.towers) {
+    for (const tw of G.towers) {
+      if (tw && tw.legacyTuningT > 0) tw.legacyTuningT = Math.max(0, tw.legacyTuningT - dt);
+    }
+  }
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(con.shellDrops);
+  decay(con.salvageScraps);
+  decay(con.dominoArcs);
+  decay(con.surplusBolts);
 }
 
 

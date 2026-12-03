@@ -617,6 +617,19 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, r + 9, 0, TAU); c.stroke();
   }
+  if (e.telemetryMarkT > 0) {
+    c.save();
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = 2.0;
+    c.setLineDash([4, 3]);
+    c.beginPath(); c.arc(0, 0, r + 14, -(time || 0) * 3, -(time || 0) * 3 + TAU); c.stroke();
+    c.restore();
+  }
+  if (e.isGridParasite || (e.isDominoBulwark && !e.bulwarkCracked)) {
+    c.strokeStyle = e.isGridParasite ? '#22d3ee' : '#818cf8';
+    c.lineWidth = 2.0;
+    c.beginPath(); c.arc(0, 0, r + 8, 0, TAU); c.stroke();
+  }
   if (e.shield > 0) {
     const pct = clamp(e.shield / e.maxShield, 0, 1);
     c.fillStyle = 'rgba(34,211,238,' + (0.1 + 0.12 * pct) + ')'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();
