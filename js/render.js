@@ -555,6 +555,8 @@ function render() {
   drawHorizonFieldVfx(c, time);
   // 33.0 The Kinetic Impulse & Grid Flux Battlefield VFX
   drawContinuumFieldVfx(c, time);
+  // 34.0 The Cross-Road Aperture & Structural Fracture Battlefield VFX
+  drawAxiomFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -774,6 +776,8 @@ function render() {
   drawHorizonHUD(c, time);
   // 33.0 The Kinetic Impulse & Grid Flux Compact Pill
   drawContinuumHUD(c, time);
+  // 34.0 The Cross-Road Aperture & Structural Fracture Compact Pill
+  drawAxiomHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5304,6 +5308,92 @@ function drawContinuumHUD(c, time) {
   } else {
     c.fillStyle = '#22d3ee';
     c.fillText('OVT:' + (con.surplusSurgeCount || 0) + ' SLV:' + ((con.salvageInheritCount || 0) + (con.salvageNovaCount || 0)), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawAxiomFieldVfx(c, time) {
+  if (!G || !G.axiom) return;
+  const ax = G.axiom;
+  c.save();
+
+  // Cross-Road Pinch Aperture bridge lines and road nodes
+  if (ax.pinchNodes && ax.pinchNodes.length > 0) {
+    for (const pn of ax.pinchNodes) {
+      const disabled = (pn.disabledT || 0) > 0;
+      c.strokeStyle = disabled ? 'rgba(168, 85, 247, 0.30)' : 'rgba(232, 121, 249, 0.36)';
+      c.lineWidth = 1.6;
+      c.setLineDash([5, 5]);
+      c.beginPath(); c.moveTo(pn.t1.x, pn.t1.y); c.lineTo(pn.t2.x, pn.t2.y); c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = disabled ? 'rgba(168, 85, 247, 0.25)' : 'rgba(232, 121, 249, 0.45)';
+      c.beginPath(); c.arc(pn.x, pn.y, 4.5, 0, TAU); c.fill();
+    }
+  }
+
+  // Snap-Echo arcs & Hollow Shard splashes
+  if (ax.snapArcs && ax.snapArcs.length > 0) {
+    for (const sa of ax.snapArcs) {
+      c.strokeStyle = '#e879f9';
+      c.globalAlpha = clamp((sa.life || 0) / (sa.maxLife || 0.35), 0, 1);
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(sa.x1, sa.y1); c.lineTo(sa.x2, sa.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  if (ax.shardSplashes && ax.shardSplashes.length > 0) {
+    for (const sh of ax.shardSplashes) {
+      c.strokeStyle = '#fb7185';
+      c.globalAlpha = clamp((sh.life || 0) / (sh.maxLife || 0.30), 0, 1);
+      c.lineWidth = 2.0;
+      c.beginPath(); c.moveTo(sh.x1, sh.y1); c.lineTo(sh.x2, sh.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  if (ax.shearTrails && ax.shearTrails.length > 0) {
+    for (const tr of ax.shearTrails) {
+      const k = 1 - clamp((tr.life || 0) / (tr.maxLife || 0.45), 0, 1);
+      c.strokeStyle = '#f97316';
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 2.0;
+      c.beginPath(); c.arc(tr.x, tr.y, 6 + ((tr.r || 22) - 6) * k, 0, TAU); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+function drawAxiomHUD(c, time) {
+  if (!G || !G.axiom) return;
+  const ax = G.axiom;
+  const hasAct = (ax.pinchNodes && ax.pinchNodes.length > 0) || (ax.pinchSnapCount || 0) > 0 ||
+    (ax.aeroShearCount || 0) > 0 || (ax.hollowFractureCount || 0) > 0 ||
+    (ax.stimulusT || 0) > 0 || (ax.breakerThreats && ax.breakerThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 197, by = 174, bw = 196, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (ax.breakerThreats && ax.breakerThreats.length > 0) ? 'rgba(168, 85, 247, 0.88)' : 'rgba(232, 121, 249, 0.72)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#e879f9';
+  c.fillText('PNC:' + (ax.pinchSnapCount || 0) + ' HLW:' + (ax.hollowFractureCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (ax.breakerThreats && ax.breakerThreats.length > 0) {
+    c.fillStyle = '#c084fc';
+    c.fillText('BRK:' + ax.breakerThreats[0], bx + bw - 7, by + 14.5);
+  } else if (ax.stimulusT > 0) {
+    c.fillStyle = '#22c55e';
+    c.fillText('STM:' + ax.stimulusT.toFixed(1) + 's', bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#f97316';
+    c.fillText('SHR:' + (ax.aeroShearCount || 0) + ' NOD:' + ((ax.pinchNodes && ax.pinchNodes.length) || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

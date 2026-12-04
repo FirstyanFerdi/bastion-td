@@ -223,6 +223,16 @@ function onWaveClear() {
     G.continuum.motifFreq.surplus = Math.floor((G.continuum.motifFreq.surplus || 0) * 0.5);
     G.continuum.motifFreq.salvage = Math.floor((G.continuum.motifFreq.salvage || 0) * 0.5);
   }
+  if (G.axiom) {
+    G.axiom.midwaveSpend = 0;
+    G.axiom.stimulusT = 0;
+    if (G.axiom.motifFreq) {
+      G.axiom.motifFreq.aperture = Math.floor((G.axiom.motifFreq.aperture || 0) * 0.5);
+      G.axiom.motifFreq.shear = Math.floor((G.axiom.motifFreq.shear || 0) * 0.5);
+      G.axiom.motifFreq.hollow = Math.floor((G.axiom.motifFreq.hollow || 0) * 0.5);
+      G.axiom.motifFreq.treasury = Math.floor((G.axiom.motifFreq.treasury || 0) * 0.5);
+    }
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

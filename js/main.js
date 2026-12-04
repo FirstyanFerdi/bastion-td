@@ -850,6 +850,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   HORIZON_VANGUARD_CONFIG, getHorizonCfg, segmentIntersect2D, registerRayAndCheckKnot, triggerCornerSkid, processTargetingPincer, checkPerimeterSweetSpot, pulseLeylineRipple, triggerPrecisionWaveBlessing, analyzeHorizonVanguard, updateHorizonSystems,
   // 33.0 The Kinetic Impulse & Grid Flux Exports
   CONTINUUM_RELAY_CONFIG, getContinuumCfg, ejectReloadCanister, resolveKineticBumperCollision, applyGridOvervoltOnHit, dropSalvageScrap, inheritSalvageScrap, detonateSalvageScrapsAt, spawnTelemetrySurgeMark, claimTelemetryMark, analyzeContinuumSyndicate, updateContinuumSystems,
+  // 34.0 The Cross-Road Aperture & Structural Fracture Exports
+  AXIOM_APERTURE_CONFIG, getAxiomCfg, rebuildPinchApertures, processPinchApertureHit, processAeroShearDrag, addArmorShredWithOverflow, applySubArmorFracture, recordMidwaveSpend, amplifySkillAtPos, analyzeApexBreakerAI, updateAxiomSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

@@ -167,7 +167,8 @@ function onPointerDown(e) {
     const p = canvasPos(e);
     const col = Math.floor(p.x / TILE), row = Math.floor(p.y / TILE);
     if (G.casting === 'orbital') {
-      const rad = 95 * (hasPerk('orbital_salvo') ? 1.4 : 1.0);
+      const ampOrb = (typeof amplifySkillAtPos === 'function') ? amplifySkillAtPos(p.x, p.y, 95, 'orbital') : { amplified: false, mult: 1.0 };
+      const rad = 95 * (hasPerk('orbital_salvo') ? 1.4 : 1.0) * (ampOrb.mult || 1.0);
       burst(p.x, p.y, 45, '#f43f5e', 220, 0.8, 4, true);
       addRing(p.x, p.y, 10, rad, 0.7, '#f43f5e', 5);
       shake(12); Sfx.play('orbital');
@@ -241,7 +242,8 @@ function onPointerDown(e) {
         if (d < bestD) { bestD = d; bestT = t; }
       }
       if (bestT) {
-        bestT.overchargeT = 8.0;
+        const ampOvc = (typeof amplifySkillAtPos === 'function') ? amplifySkillAtPos(bestT.x, bestT.y, 50, 'overcharge') : { amplified: false, mult: 1.0 };
+        bestT.overchargeT = 8.0 * (ampOvc.mult || 1.0);
         burst(bestT.x, bestT.y, 25, '#38bdf8', 140, 0.6, 3, false);
         addRing(bestT.x, bestT.y, 10, 50, 0.5, '#38bdf8', 4);
         addText(bestT.x, bestT.y - 20, 'OVERCHARGED!', '#38bdf8', 16);
@@ -296,8 +298,10 @@ function onPointerDown(e) {
       return;
     } else if (G.casting === 'caltrops') {
       if (col >= 0 && row >= 0 && col < COLS && row < ROWS && pathTile[row][col]) {
-        const dur = hasPerk('nanite_infusion') ? 18 : 12;
-        G.hazards.push({ type: 'caltrops', x: col * TILE + TILE / 2, y: row * TILE + TILE / 2, r: 28, life: dur, max: dur, dps: 34, col, row });
+        const cx = col * TILE + TILE / 2, cy = row * TILE + TILE / 2;
+        const ampCal = (typeof amplifySkillAtPos === 'function') ? amplifySkillAtPos(cx, cy, 28, 'caltrops') : { amplified: false, mult: 1.0 };
+        const dur = (hasPerk('nanite_infusion') ? 18 : 12) * (ampCal.mult || 1.0);
+        G.hazards.push({ type: 'caltrops', x: cx, y: cy, r: Math.round(28 * (ampCal.mult || 1.0)), life: dur, max: dur, dps: 34, col, row });
         burst(col * TILE + TILE / 2, row * TILE + TILE / 2, 14, '#e2a72e', 90, 0.4, 2.5, true);
         Sfx.play('caltrops');
         G.skills.caltrops.cd = COMMANDER_SKILLS.caltrops.cd;

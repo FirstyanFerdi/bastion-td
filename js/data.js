@@ -1192,6 +1192,10 @@ const ED = {
   mag_scavenger: { name: 'Mag Scavenger Drone', hp: 410, speed: 74, r: 14, armor: 0.22, reward: 46, leak: 2, isMagScavenger: true, mass: 1.5, color: '#fbbf24' },
   domino_bulwark: { name: 'Inertial Anchor Bulwark', hp: 960, speed: 42, r: 20, armor: 0.52, reward: 74, leak: 3, isDominoBulwark: true, mass: 4.5, color: '#818cf8' },
   grid_parasite: { name: 'Capacitor Siphon Phantom', hp: 520, speed: 66, r: 15, armor: 0.28, reward: 56, leak: 2, isGridParasite: true, mass: 1.9, color: '#22d3ee' },
+  // 34.0 The Cross-Road Aperture & Structural Fracture Engine: Apex Breaker Syndicate
+  corridor_jammer: { name: 'Corridor Aperture Jammer', hp: 460, speed: 68, r: 15, armor: 0.25, reward: 48, leak: 2, isCorridorJammer: true, mass: 1.7, color: '#a855f7' },
+  void_capacitor: { name: 'Hollow-Plate Capacitor', hp: 940, speed: 44, r: 19, armor: 0.48, reward: 76, leak: 3, isVoidCapacitor: true, mass: 4.2, color: '#38bdf8' },
+  stimulus_raider: { name: 'Treasury Thief Stalker', hp: 340, speed: 105, r: 13, armor: 0.14, reward: 52, leak: 2, isStimulusRaider: true, mass: 1.0, color: '#fbbf24' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1379,6 +1383,13 @@ function buildSpawns(n) {
     const conList = analyzeContinuumSyndicate(n);
     for (let kIdx = 0; kIdx < conList.length; kIdx++) {
       add(6.8 + kIdx * 2.4, conList[kIdx]);
+    }
+  }
+  // 34.0 The Apex Breaker Syndicate: Counter-Spawns for Cross-Road Pinch, Over-Shred & Treasury Tempo
+  if (typeof analyzeApexBreakerAI === 'function') {
+    const axList = analyzeApexBreakerAI(n);
+    for (let xIdx = 0; xIdx < axList.length; xIdx++) {
+      add(7.2 + xIdx * 2.4, axList[xIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3658,7 +3669,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     null_sovereign: 5.0,
     mag_scavenger: 1.5,
     domino_bulwark: 4.5,
-    grid_parasite: 1.9
+    grid_parasite: 1.9,
+    corridor_jammer: 1.7,
+    void_capacitor: 4.2,
+    stimulus_raider: 1.0
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4036,6 +4050,56 @@ const CONTINUUM_RELAY_CONFIG = {
     minCallStreak: 2,
     markDur: 5.0,
     cdCutRatio: 0.25
+  },
+  syndicate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 34.0: THE CROSS-ROAD APERTURE & STRUCTURAL FRACTURE ENGINE
+   Cross-Road Pinch Aperture, Aero-Shear Drag, Sub-Armor Hollowing,
+   Treasury Capacitor vs Combat Stimulus, Nona-Era & Apex Breaker AI
+   ============================================================ */
+const AXIOM_APERTURE_CONFIG = {
+  aperture: {
+    maxPairDistTiles: 2.6,
+    nodeRadiusPx: 42,
+    slowAcidBoost: 0.35,
+    snapEveryHits: 4,
+    snapDmgRatio: 0.50,
+    jammerDisableSec: 4.0,
+    jammerShieldGain: 90,
+    jammerBounty: 25
+  },
+  aeroShear: {
+    minSpeedPx: 95,
+    dmgBonus: 0.25,
+    ashDurSec: 4.0,
+    inertiaShred: 0.15
+  },
+  subArmor: {
+    maxNegShred: 0.40,
+    shardCritDmg: 40,
+    shardRadiusPx: 75,
+    capacitorShieldGain: 160
+  },
+  treasury: {
+    tierStepGold: 150,
+    tierCdBonus: 0.15,
+    maxCdBonus: 0.45,
+    spendThreshold: 200,
+    stimulusDur: 6.0,
+    stimulusSpeedMult: 1.25,
+    raiderStealGold: 20,
+    raiderBounty: 45
+  },
+  skillAmp: {
+    radiusMult: 1.30,
+    detectRadiusPx: 85
   },
   syndicate: {
     unlockWave: 5,

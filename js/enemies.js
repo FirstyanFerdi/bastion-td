@@ -117,6 +117,14 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     telemetryMarkT: 0,
     bulwarkCracked: false,
     scavengerCracked: false,
+    // 34.0 The Cross-Road Aperture & Structural Fracture Properties
+    isCorridorJammer: !!(d && d.isCorridorJammer) || type === 'corridor_jammer',
+    isVoidCapacitor: !!(d && d.isVoidCapacitor) || type === 'void_capacitor',
+    isStimulusRaider: !!(d && d.isStimulusRaider) || type === 'stimulus_raider',
+    surplusShred: 0,
+    jammerCracked: false,
+    voidCracked: false,
+    stealCd: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -291,6 +299,10 @@ function updateEnemy(e, dt) {
   if (e.aegisBarrierT > 0) e.aegisBarrierT = Math.max(0, e.aegisBarrierT - dt);
   if (e.skidCd > 0) e.skidCd = Math.max(0, e.skidCd - dt);
   if (e.telemetryMarkT > 0) e.telemetryMarkT = Math.max(0, e.telemetryMarkT - dt);
+  if (e.stealCd > 0) e.stealCd = Math.max(0, e.stealCd - dt);
+  if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
+    e.surplusShred = Math.max(0, e.surplusShred - dt * 0.08);
+  }
 
   // 30.0 Entropy Weaver Collective Updates
   if (!e.dead && !(e.stunT > 0) && G) {

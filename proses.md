@@ -3183,3 +3183,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=118113 steps=55349`)**
 - **Seluruh 44 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 44 TEST SUITES + AUDIT + SMOKE PASSED`).**
+
+
+---
+
+## 56. Implementasi Bastion TD 34.0: *The Cross-Road Aperture & Structural Fracture Engine* (Opsi A)
+
+### 56.1 Tiga Aksioma Baru & Sinergi Lintas-9-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0 × 32.0 × 33.0 × 34.0`)
+1. **Aksioma 1 — Geometri Pengapit Jalan & Geser Kecepatan ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), [js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Cross-Road Pinch Aperture (`rebuildPinchApertures`, `processPinchApertureHit`):** Dua menara berseberangan yang garis hubungnya melintasi petak `pathTile` dalam jarak `<= 2.6` petak membentuk *Pinch Aperture Node* di jalan; menaikkan durasi `slow`/`acid` `+0.35s` dan pada setiap hantaman ke-4 memicu **Snap-Echo (`50%` DMG)** dari menara seberang.
+   - **Aero-Shear Drag (`processAeroShearDrag`):** Target berkecepatan tinggi (`>= 95 px/s` atau terakselerasi) yang terkena energi/plasma atau melintasi *Pinch Aperture* menerima `+25%` damage, meninggalkan petak `thermal_ash` (`4.0s`), memicu *Inertia Fracture* shred jika melambat, serta meretakkan perisai kristal `void_capacitor`.
+2. **Aksioma 2 — Fraktur Sub-Armor (`< 0%`) & Tempo Ekonomi Real-Time:**
+   - **Sub-Armor Hollowing (`addArmorShredWithOverflow`, `applySubArmorFracture`):** Kelebihan *shred* melampaui `e.armor` menumpuk sebagai `surplusShred` hingga `0.40` (amplifikasi damage hingga `+40%`) serta memercikkan *Fragile Shard* (`40 phys DMG`) pada tiap hantaman `crit`.
+   - **Treasury Capacitor vs Combat Stimulus (`updateAxiomSystems`, `recordMidwaveSpend`):** Cadangan kas kelipatan `150G` mempercepat pengisian skill Komandan (`+15%` per tier, maks `+45%` di `450G`), sedangkan belanja mendadak `>= 200G` di tengah wave mengaktifkan **Combat Stimulus** (`+25% Fire Rate` selama `6.0s`).
+3. **Aksioma 3 — Skill Amplifier, *Nona-Era Singularity Masterwork* & AI *Apex Breaker Syndicate* ([js/input.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/input.js), [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js)):**
+   - **Skill Aperture Amp (`amplifySkillAtPos`):** Mengaktifkan `orbital`, `caltrops`, atau `overcharge` dekat *Pinch Node* atau *Salvage Scrap* (33.0) meningkatkan radius/durasi `+30%`.
+   - **Nona-Era Singularity Masterwork (`eraCount >= 9`):** Rantai lintas **9 Era** (`25.0–34.0`) di `evaluateEmergentNovelty` menganugerahi **+300 Gold**, **+5 Nanite Cores**, dan **+1 Citadel Life**.
+   - **3 Unit Counter AI (*Apex Breaker Syndicate* — `analyzeApexBreakerAI`):** **`corridor_jammer`** (mengacak *Pinch Node* `4.0s`; retak oleh *Sub-Armor Hollowing* `+25G`), **`void_capacitor`** (menyerap over-shred menjadi perisai kristal; retak oleh *Aero-Shear Drag*), dan **`stimulus_raider`** (pelaju pencuri `-20G` pada Barricade; dijatuhkan oleh *Pinch Snap-Echo* `+45G`).
+4. **Visual Kanvas Diegetik ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawAxiomFieldVfx`, `drawAxiomHUD` (`bx=197, by=174`), cincin `surplusShred` dan penanda 3 unit counter di `drawEnemy`, ekspor lengkap di `window.__nb`, serta mempertahankan ketat **23 tombol `.cbtn`**.
+
+### 56.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_axiom_aperture.js`: **LULUS (`ALL BASTION TD 34.0 CROSS-ROAD APERTURE & STRUCTURAL FRACTURE TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=397505 steps=145624`)**
+- **Seluruh 45 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 45 TEST SUITES + AUDIT + SMOKE PASSED`).**

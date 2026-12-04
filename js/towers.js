@@ -355,6 +355,8 @@ function placeTower(col, row, type) {
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof inheritSalvageScrap === 'function') inheritSalvageScrap(t);
+  if (typeof rebuildPinchApertures === 'function') rebuildPinchApertures();
+  if (typeof recordMidwaveSpend === 'function') recordMidwaveSpend(cost);
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('place');
   return t;
@@ -379,6 +381,7 @@ function upgradeTower(t, branch) {
   burst(t.x, t.y, 26, col, 150, 0.7, 3.5, false);
   addRing(t.x, t.y, 8, 60, 0.5, col, 4);
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
+  if (typeof recordMidwaveSpend === 'function') recordMidwaveSpend(cost);
   Sfx.play('upgrade'); G.uiDirty = true;
 }
 function sellTower(t) {
@@ -404,6 +407,7 @@ function sellTower(t) {
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof dropSalvageScrap === 'function') dropSalvageScrap(t);
+  if (typeof rebuildPinchApertures === 'function') rebuildPinchApertures();
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('sell'); G.uiDirty = true;
 }
@@ -697,6 +701,11 @@ function updateTower(t, dt) {
   if (t.legacyTuningT > 0) {
     const lSpd = (typeof getContinuumCfg === 'function') ? getContinuumCfg().salvageScrap.buffSpeedMult : 1.45;
     rateMult *= (lSpd || 1.45);
+  }
+  // 34.0 Combat Stimulus Surge (+25% Fire Rate)
+  if (G && G.axiom && G.axiom.stimulusT > 0) {
+    const stSpd = (typeof getAxiomCfg === 'function') ? getAxiomCfg().treasury.stimulusSpeedMult : 1.25;
+    rateMult *= (stSpd || 1.25);
   }
 
   let effRate = st.rate * rateMult;

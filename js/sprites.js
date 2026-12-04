@@ -630,6 +630,19 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.0;
     c.beginPath(); c.arc(0, 0, r + 8, 0, TAU); c.stroke();
   }
+  if (e.surplusShred > 0) {
+    c.save();
+    c.strokeStyle = '#fb7185';
+    c.lineWidth = 2.0;
+    c.setLineDash([3, 3]);
+    c.beginPath(); c.arc(0, 0, r + 4, 0, TAU); c.stroke();
+    c.restore();
+  }
+  if (e.isCorridorJammer || e.isVoidCapacitor || e.isStimulusRaider) {
+    c.strokeStyle = e.isCorridorJammer ? '#a855f7' : (e.isVoidCapacitor ? '#38bdf8' : '#fbbf24');
+    c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, r + 11, 0, TAU); c.stroke();
+  }
   if (e.shield > 0) {
     const pct = clamp(e.shield / e.maxShield, 0, 1);
     c.fillStyle = 'rgba(34,211,238,' + (0.1 + 0.12 * pct) + ')'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();
