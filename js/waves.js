@@ -233,6 +233,19 @@ function onWaveClear() {
       G.axiom.motifFreq.treasury = Math.floor((G.axiom.motifFreq.treasury || 0) * 0.5);
     }
   }
+  if (G.eclipse) {
+    G.eclipse.dispersionStreak = 0;
+    G.eclipse.lastKillX = null;
+    G.eclipse.lastKillY = null;
+    G.eclipse.rampageT = 0;
+    G.eclipse.ladderDisabledT = 0;
+    if (G.eclipse.motifFreq) {
+      G.eclipse.motifFreq.septic = Math.floor((G.eclipse.motifFreq.septic || 0) * 0.5);
+      G.eclipse.motifFreq.short = Math.floor((G.eclipse.motifFreq.short || 0) * 0.5);
+      G.eclipse.motifFreq.ladder = Math.floor((G.eclipse.motifFreq.ladder || 0) * 0.5);
+      G.eclipse.motifFreq.vengeance = Math.floor((G.eclipse.motifFreq.vengeance || 0) * 0.5);
+    }
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

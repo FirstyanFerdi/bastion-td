@@ -852,6 +852,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   CONTINUUM_RELAY_CONFIG, getContinuumCfg, ejectReloadCanister, resolveKineticBumperCollision, applyGridOvervoltOnHit, dropSalvageScrap, inheritSalvageScrap, detonateSalvageScrapsAt, spawnTelemetrySurgeMark, claimTelemetryMark, analyzeContinuumSyndicate, updateContinuumSystems,
   // 34.0 The Cross-Road Aperture & Structural Fracture Exports
   AXIOM_APERTURE_CONFIG, getAxiomCfg, rebuildPinchApertures, processPinchApertureHit, processAeroShearDrag, addArmorShredWithOverflow, applySubArmorFracture, recordMidwaveSpend, amplifySkillAtPos, analyzeApexBreakerAI, updateAxiomSystems,
+  // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Exports
+  ECLIPSE_INVERSION_CONFIG, getEclipseCfg, purifyEnemiesAround, invertEnemyHealPulse, hijackCarrierShieldPulse, rebuildTierLadders, processTierLadderHit, triggerBastionVengeance, checkPerimeterVengeanceOnKill, evaluateSpreadKillBonus, analyzeEclipseInquisitorate, updateEclipseSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

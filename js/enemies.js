@@ -125,6 +125,13 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     jammerCracked: false,
     voidCracked: false,
     stealCd: 0,
+    // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Properties
+    isPlaguePurifier: !!(d && d.isPlaguePurifier) || type === 'plague_purifier',
+    isLadderJammer: !!(d && d.isLadderJammer) || type === 'ladder_jammer',
+    isBastionLeech: !!(d && d.isBastionLeech) || type === 'bastion_leech',
+    apexSpotT: 0,
+    purifierCracked: false,
+    ladderJammerCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -300,6 +307,7 @@ function updateEnemy(e, dt) {
   if (e.skidCd > 0) e.skidCd = Math.max(0, e.skidCd - dt);
   if (e.telemetryMarkT > 0) e.telemetryMarkT = Math.max(0, e.telemetryMarkT - dt);
   if (e.stealCd > 0) e.stealCd = Math.max(0, e.stealCd - dt);
+  if (e.apexSpotT > 0) e.apexSpotT = Math.max(0, e.apexSpotT - dt);
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
     e.surplusShred = Math.max(0, e.surplusShred - dt * 0.08);
   }
@@ -350,10 +358,16 @@ function updateEnemy(e, dt) {
     if (e.healT <= 0 && e.d > 0) {
       e.healT = 2.0;
       const R = 1.7 * TILE; let healed = false;
+      if (typeof purifyEnemiesAround === 'function') purifyEnemiesAround(e);
       for (const o of G.enemies) {
         if (o.dead || o === e || o.hp >= o.maxHp) continue;
         if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= R * R) {
-          o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (o.type === 'boss' ? 0.03 : 0.07));
+          const healAmt = o.maxHp * (o.type === 'boss' ? 0.03 : 0.07);
+          if (typeof invertEnemyHealPulse === 'function' && invertEnemyHealPulse(e, o, healAmt)) {
+            healed = true;
+            continue;
+          }
+          o.hp = Math.min(o.maxHp, o.hp + healAmt);
           addText(o.x, o.y - o.r - 8, '+', '#6ee7b7', 14); burst(o.x, o.y, 3, '#6ee7b7', 40, 0.5, 2.5, true); healed = true;
         }
       }
@@ -374,6 +388,9 @@ function updateEnemy(e, dt) {
         if (o.dead || o === e) continue;
         if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= R * R) {
           const sh = Math.round(o.maxHp * 0.28);
+          if (typeof hijackCarrierShieldPulse === 'function' && hijackCarrierShieldPulse(e, o, sh)) {
+            continue;
+          }
           o.maxShield = Math.max(o.maxShield, sh);
           o.shield = Math.min(o.maxShield, o.shield + sh);
           burst(o.x, o.y, 4, '#38bdf8', 60, 0.35, 2.5, true);
@@ -1266,8 +1283,9 @@ function updateEnemy(e, dt) {
     }
     G.lives -= e.leak; G.baseFlash = 1; G.dmgFlash = 1; shake(e.type === 'boss' ? 16 : 7 + e.leak);
     Sfx.play('leak');
-    // 13.0 Citadel Aegis Protocol Last Stand Check
+    // 13.0 Citadel Aegis Protocol Last Stand Check & 35.0 Bastion Vengeance
     if (typeof checkCitadelAegis === 'function') checkCitadelAegis();
+    if (typeof triggerBastionVengeance === 'function') triggerBastionVengeance(BASE_PT.x, BASE_PT.y, true);
     // 9.0 Persistent Nemesis Retribution on Boss/Elite Leak
     if (e.type === 'boss' || e.isElite || e.isNemesis) {
       if (typeof recordNemesisEscape === 'function') recordNemesisEscape(e);

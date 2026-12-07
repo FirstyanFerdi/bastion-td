@@ -356,6 +356,7 @@ function placeTower(col, row, type) {
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof inheritSalvageScrap === 'function') inheritSalvageScrap(t);
   if (typeof rebuildPinchApertures === 'function') rebuildPinchApertures();
+  if (typeof rebuildTierLadders === 'function') rebuildTierLadders();
   if (typeof recordMidwaveSpend === 'function') recordMidwaveSpend(cost);
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('place');
@@ -381,6 +382,7 @@ function upgradeTower(t, branch) {
   burst(t.x, t.y, 26, col, 150, 0.7, 3.5, false);
   addRing(t.x, t.y, 8, 60, 0.5, col, 4);
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
+  if (typeof rebuildTierLadders === 'function') rebuildTierLadders();
   if (typeof recordMidwaveSpend === 'function') recordMidwaveSpend(cost);
   Sfx.play('upgrade'); G.uiDirty = true;
 }
@@ -408,6 +410,7 @@ function sellTower(t) {
   if (typeof rebuildTriLattices === 'function') rebuildTriLattices();
   if (typeof dropSalvageScrap === 'function') dropSalvageScrap(t);
   if (typeof rebuildPinchApertures === 'function') rebuildPinchApertures();
+  if (typeof rebuildTierLadders === 'function') rebuildTierLadders();
   if (typeof updateWartimeMarket === 'function') updateWartimeMarket();
   Sfx.play('sell'); G.uiDirty = true;
 }
@@ -706,6 +709,13 @@ function updateTower(t, dt) {
   if (G && G.axiom && G.axiom.stimulusT > 0) {
     const stSpd = (typeof getAxiomCfg === 'function') ? getAxiomCfg().treasury.stimulusSpeedMult : 1.25;
     rateMult *= (stSpd || 1.25);
+  }
+  // 35.0 Citadel Perimeter Aegis Rampage (+35% Fire Rate near Base)
+  if (G && G.eclipse && G.eclipse.rampageT > 0 && typeof BASE_PT !== 'undefined') {
+    const eCfg = (typeof getEclipseCfg === 'function') ? getEclipseCfg().vengeance : { rampageRadiusTiles: 3.8, rampageSpeedMult: 1.35 };
+    if (Math.hypot(t.x - BASE_PT.x, t.y - BASE_PT.y) <= (eCfg.rampageRadiusTiles || 3.8) * TILE) {
+      rateMult *= (eCfg.rampageSpeedMult || 1.35);
+    }
   }
 
   let effRate = st.rate * rateMult;

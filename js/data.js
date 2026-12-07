@@ -1196,6 +1196,10 @@ const ED = {
   corridor_jammer: { name: 'Corridor Aperture Jammer', hp: 460, speed: 68, r: 15, armor: 0.25, reward: 48, leak: 2, isCorridorJammer: true, mass: 1.7, color: '#a855f7' },
   void_capacitor: { name: 'Hollow-Plate Capacitor', hp: 940, speed: 44, r: 19, armor: 0.48, reward: 76, leak: 3, isVoidCapacitor: true, mass: 4.2, color: '#38bdf8' },
   stimulus_raider: { name: 'Treasury Thief Stalker', hp: 340, speed: 105, r: 13, armor: 0.14, reward: 52, leak: 2, isStimulusRaider: true, mass: 1.0, color: '#fbbf24' },
+  // 35.0 The Parasitic Inversion & Tier-Ladder Resonance: Eclipse Inquisitorate
+  plague_purifier: { name: 'Purifying Medic Drone', hp: 440, speed: 64, r: 15, armor: 0.24, reward: 48, leak: 2, isPlaguePurifier: true, mass: 1.6, color: '#4ade80' },
+  ladder_jammer: { name: 'Link-Severance Stalker', hp: 500, speed: 70, r: 15, armor: 0.28, reward: 52, leak: 2, isLadderJammer: true, mass: 1.8, color: '#f43f5e' },
+  bastion_leech: { name: 'Perimeter Siege Nullifier', hp: 1080, speed: 44, r: 20, armor: 0.54, reward: 82, leak: 3, isBastionLeech: true, mass: 4.6, color: '#f59e0b' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1390,6 +1394,13 @@ function buildSpawns(n) {
     const axList = analyzeApexBreakerAI(n);
     for (let xIdx = 0; xIdx < axList.length; xIdx++) {
       add(7.2 + xIdx * 2.4, axList[xIdx]);
+    }
+  }
+  // 35.0 The Eclipse Inquisitorate: Counter-Spawns for Septic Heal, Tier Ladder & Bastion Vengeance
+  if (typeof analyzeEclipseInquisitorate === 'function') {
+    const ecList = analyzeEclipseInquisitorate(n);
+    for (let e2Idx = 0; e2Idx < ecList.length; e2Idx++) {
+      add(7.6 + e2Idx * 2.4, ecList[e2Idx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3672,7 +3683,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     grid_parasite: 1.9,
     corridor_jammer: 1.7,
     void_capacitor: 4.2,
-    stimulus_raider: 1.0
+    stimulus_raider: 1.0,
+    plague_purifier: 1.6,
+    ladder_jammer: 1.8,
+    bastion_leech: 4.6
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4102,6 +4116,56 @@ const AXIOM_APERTURE_CONFIG = {
     detectRadiusPx: 85
   },
   syndicate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 35.0: THE PARASITIC INVERSION & TIER-LADDER ENGINE
+   Septic Heal Inversion, Shield Short-Circuit, T0xT2 Tier Ladder,
+   Bastion Perimeter Vengeance, Dispersion & Eclipse Inquisitorate
+   ============================================================ */
+const ECLIPSE_INVERSION_CONFIG = {
+  septicHeal: {
+    dmgMult: 1.80,
+    acidDur: 2.0,
+    purifierRadiusPx: 105,
+    purifierBounty: 28
+  },
+  shieldCircuit: {
+    dmgRatio: 0.55,
+    empStunDur: 0.80,
+    circuitRadiusPx: 85,
+    jammerBounty: 30
+  },
+  tierLadder: {
+    maxDistTiles: 2.5,
+    spotDurSec: 3.0,
+    apexDmgMult: 1.22,
+    critBonusMult: 0.35,
+    jammerRadiusPx: 120,
+    jammerDisableSec: 4.5
+  },
+  vengeance: {
+    baseRadiusTiles: 3.2,
+    rampageRadiusTiles: 3.8,
+    pushPx: 45,
+    stunDur: 1.2,
+    rampageDur: 5.0,
+    rampageSpeedMult: 1.35,
+    leechShieldGain: 200,
+    leechBounty: 45
+  },
+  dispersion: {
+    minDistPx: 180,
+    streakTarget: 4,
+    bonusGold: 15,
+    cdCutSec: 1.5
+  },
+  inquisitorate: {
     unlockWave: 5,
     earlyUnlockWave: 3,
     earlyUnlockMasterworks: 2,

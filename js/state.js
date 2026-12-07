@@ -602,6 +602,27 @@ function newGame(keepSpeed) {
       stimulusT: 0,
       motifFreq: { aperture: 0, shear: 0, hollow: 0, treasury: 0 },
       breakerThreats: []
+    },
+    // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Engine
+    eclipse: {
+      ladders: [],
+      septicArcs: [],
+      shortCircuitArcs: [],
+      vengeanceRings: [],
+      septicCount: 0,
+      shortCircuitCount: 0,
+      ladderSpotCount: 0,
+      vengeanceCount: 0,
+      dispersionCount: 0,
+      decaMasterworkCount: 0,
+      discoveredDeca: {},
+      lastKillX: null,
+      lastKillY: null,
+      dispersionStreak: 0,
+      rampageT: 0,
+      ladderDisabledT: 0,
+      motifFreq: { septic: 0, short: 0, ladder: 0, vengeance: 0 },
+      inquisitorThreats: []
     }
   };
   initDoctrineSkills();
@@ -2882,6 +2903,10 @@ function dealDamage(e, amount, type, src, opts) {
   if (typeof applySubArmorFracture === 'function' && !opts.isReaction && !opts.isSupernova) {
     a = applySubArmorFracture(e, src, a, type, opts);
   }
+  // 35.0 Spotter-Apex Tier Ladder (T0 -> T2) & Bastion Leech Counter
+  if (typeof processTierLadderHit === 'function' && src && !opts.isReaction && !opts.isSupernova) {
+    a = processTierLadderHit(e, src, a, opts);
+  }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
     opts.crit = false;
@@ -3428,6 +3453,8 @@ function killEnemy(e, src) {
   if (typeof triggerLatticeKillSnap === 'function') triggerLatticeKillSnap(e.x, e.y, src, e._lastChain);
   if (e.hvtTimer > 0 && typeof claimChronoHvt === 'function') claimChronoHvt(e, e._lastChain);
   if (e.telemetryMarkT > 0 && typeof claimTelemetryMark === 'function') claimTelemetryMark(e, e._lastChain);
+  if (typeof evaluateSpreadKillBonus === 'function') evaluateSpreadKillBonus(e.x, e.y, e._lastChain);
+  if (typeof checkPerimeterVengeanceOnKill === 'function') checkPerimeterVengeanceOnKill(e.x, e.y);
   let corpseX = e.x, corpseY = e.y;
   const ragOk = Math.max(0, -(e.hp || 0));
   if (typeof launchOverkillRagdoll === 'function') {
@@ -7954,6 +7981,8 @@ function updateBastion20Systems(dt) {
   updateContinuumSystems(dt);
   // 34.0 The Cross-Road Aperture & Structural Fracture Systems
   updateAxiomSystems(dt);
+  // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Systems
+  updateEclipseSystems(dt);
 }
 
 /* ============================================================
@@ -9391,6 +9420,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags32 = ['phase_knot', 'corner_skid', 'targeting_pincer', 'sweet_spot_rim', 'leyline_ripple', 'precision_blessing'];
     const tags33 = ['shell_cascade', 'bumper_domino', 'grid_overvolt', 'salvage_inherit', 'salvage_nova', 'telemetry_mark'];
     const tags34 = ['pinch_aperture', 'aero_shear', 'hollow_shred', 'treasury_capacitor', 'combat_stimulus', 'skill_amp'];
+    const tags35 = ['septic_heal', 'shield_circuit', 'tier_ladder', 'bastion_vengeance', 'multi_front'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9400,6 +9430,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has32 = clean.some(s => tags32.includes(s));
     const has33 = clean.some(s => tags33.includes(s));
     const has34 = clean.some(s => tags34.includes(s));
+    const has35 = clean.some(s => tags35.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9410,7 +9441,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9422,6 +9453,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has32) activeEras.push('32');
       if (has33) activeEras.push('33');
       if (has34) activeEras.push('34');
+      if (has35) activeEras.push('35');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9533,6 +9565,20 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addText === 'function') addText(x || 480, (y || 300) - 42, '★ NONA-ERA SINGULARITY MASTERWORK! +300G +5 CORES +1 LIFE ★', '#a855f7', 16);
         } else {
           G.axiom.discoveredNona[mwSig]++;
+        }
+      }
+      if (eraCount >= 10 && G.eclipse) {
+        if (!G.eclipse.discoveredDeca[mwSig]) {
+          G.eclipse.discoveredDeca[mwSig] = 1;
+          G.eclipse.decaMasterworkCount = (G.eclipse.decaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 400;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 400;
+          bountyGold += 400;
+          if (typeof addCores === 'function') addCores(6);
+          if ((G.lives || 0) < 20) G.lives = Math.min(20, (G.lives || 0) + 2);
+          if (typeof addText === 'function') addText(x || 480, (y || 300) - 52, '★ DECA-ERA GRAND CONVERGENCE! +400G +6 CORES +2 LIVES ★', '#fde047', 17);
+        } else {
+          G.eclipse.discoveredDeca[mwSig]++;
         }
       }
     }
@@ -12923,4 +12969,287 @@ function updateAxiomSystems(dt) {
   decay(ax.snapArcs);
   decay(ax.shearTrails);
   decay(ax.shardSplashes);
+}
+
+/* ============================================================
+   35.0 THE PARASITIC INVERSION & TIER-LADDER RESONANCE ENGINE
+   ============================================================ */
+
+function getEclipseCfg() {
+  return (typeof ECLIPSE_INVERSION_CONFIG !== 'undefined') ? ECLIPSE_INVERSION_CONFIG : {
+    septicHeal: { dmgMult: 1.80, acidDur: 2.0, purifierRadiusPx: 105, purifierBounty: 28 },
+    shieldCircuit: { dmgRatio: 0.55, empStunDur: 0.80, circuitRadiusPx: 85, jammerBounty: 30 },
+    tierLadder: { maxDistTiles: 2.5, spotDurSec: 3.0, apexDmgMult: 1.22, critBonusMult: 0.35, jammerRadiusPx: 120, jammerDisableSec: 4.5 },
+    vengeance: { baseRadiusTiles: 3.2, rampageRadiusTiles: 3.8, pushPx: 45, stunDur: 1.2, rampageDur: 5.0, rampageSpeedMult: 1.35, leechShieldGain: 200, leechBounty: 45 },
+    dispersion: { minDistPx: 180, streakTarget: 4, bonusGold: 15, cdCutSec: 1.5 },
+    inquisitorate: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2 }
+  };
+}
+
+function purifyEnemiesAround(healer) {
+  if (!G || !G.enemies || !healer) return 0;
+  const cfg = getEclipseCfg().septicHeal;
+  const rad = cfg.purifierRadiusPx || 105;
+  const pur = G.enemies.find(p => !p.dead && p.isPlaguePurifier && !p.purifierCracked && Math.hypot(p.x - healer.x, p.y - healer.y) <= rad);
+  if (!pur) return 0;
+
+  let cleansed = 0;
+  for (const o of G.enemies) {
+    if (o.dead || Math.hypot(o.x - pur.x, o.y - pur.y) > rad) continue;
+    if (o.acidT > 0 || o.thermiteT > 0 || o.surplusShred > 0) {
+      o.acidT = 0; o.thermiteT = 0; o.surplusShred = 0;
+      cleansed++;
+    }
+  }
+  if (cleansed > 0 && typeof addText === 'function') addText(pur.x, pur.y - 24, '✚ PLAGUE PURIFIED!', '#4ade80', 11);
+  return cleansed;
+}
+
+function invertEnemyHealPulse(healer, target, healAmt) {
+  if (!G || !G.eclipse || !healer || !target || target.dead) return false;
+  if (!((target.acidT > 0) || (target.thermiteT > 0) || (target.surplusShred > 0))) return false;
+
+  const cfg = getEclipseCfg().septicHeal;
+  const dmg = Math.max(12, Math.round((healAmt || 20) * (cfg.dmgMult || 1.80)));
+  const ec = G.eclipse;
+  ec.septicCount = (ec.septicCount || 0) + 1;
+  ec.motifFreq.septic = (ec.motifFreq.septic || 0) + 1;
+  ec.septicArcs.push({ x1: healer.x, y1: healer.y, x2: target.x, y2: target.y, life: 0.45, maxLife: 0.45 });
+  if (ec.septicArcs.length > 16) ec.septicArcs.shift();
+
+  healer.acidT = Math.max(healer.acidT || 0, cfg.acidDur || 2.0);
+  if (typeof dealDamage === 'function') {
+    dealDamage(target, dmg, 'plasma', null, { isReaction: true, noReaction: true, chain: ['healer', 'septic_heal'] });
+  }
+  if (typeof addText === 'function') addText(target.x, target.y - 22, '☣ SEPTIC REVERSAL!', '#a3e635', 12);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['healer', 'septic_heal'], target.x, target.y);
+  return true;
+}
+
+function hijackCarrierShieldPulse(carrier, target, shieldGain) {
+  if (!G || !G.eclipse || !carrier || !target || target.dead) return false;
+  const cfg = getEclipseCfg().shieldCircuit;
+  const nearCirc = G.emergent && G.emergent.surfaceConductors && G.emergent.surfaceConductors.some(sc => Math.hypot((sc.x || 0) - target.x, (sc.y || 0) - target.y) <= (cfg.circuitRadiusPx || 85));
+  const nearKnot = G.horizon && G.horizon.phaseKnots && G.horizon.phaseKnots.some(kn => Math.hypot((kn.x || 0) - target.x, (kn.y || 0) - target.y) <= (cfg.circuitRadiusPx || 85));
+  if (!((target.brittleT > 0) || nearCirc || nearKnot)) return false;
+
+  const empDmg = Math.max(18, Math.round((shieldGain || 40) * (cfg.dmgRatio || 0.55)));
+  const stun = cfg.empStunDur || 0.80;
+  const ec = G.eclipse;
+  ec.shortCircuitCount = (ec.shortCircuitCount || 0) + 1;
+  ec.motifFreq.short = (ec.motifFreq.short || 0) + 1;
+  ec.shortCircuitArcs.push({ x1: carrier.x, y1: carrier.y, x2: target.x, y2: target.y, life: 0.40, maxLife: 0.40 });
+  if (ec.shortCircuitArcs.length > 16) ec.shortCircuitArcs.shift();
+
+  if (target.type !== 'boss') target.stunT = Math.max(target.stunT || 0, stun);
+  if (carrier.type !== 'boss') carrier.stunT = Math.max(carrier.stunT || 0, stun * 0.6);
+
+  if (target.isLadderJammer && !target.ladderJammerCracked) {
+    target.ladderJammerCracked = true;
+    target.shield = 0;
+    G.gold = (G.gold || 0) + (cfg.jammerBounty || 30);
+    if (typeof addText === 'function') addText(target.x, target.y - 28, '⚡ JAMMER SHORT-CIRCUIT +30G!', '#f43f5e', 13);
+  }
+  if (typeof dealDamage === 'function') {
+    dealDamage(target, empDmg, 'energy', null, { isReaction: true, isSupernova: true, noReaction: true, chain: ['carrier', 'shield_circuit'] });
+    dealDamage(carrier, Math.round(empDmg * 0.65), 'energy', null, { isReaction: true, isSupernova: true, noReaction: true });
+  }
+  if (typeof addText === 'function') addText(target.x, target.y - 22, '⚡ SHIELD SHORT-CIRCUIT!', '#38bdf8', 12);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['carrier', 'shield_circuit'], target.x, target.y);
+  return true;
+}
+
+function rebuildTierLadders() {
+  if (!G || !G.eclipse) return [];
+  const cfg = getEclipseCfg().tierLadder;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const maxD = (cfg.maxDistTiles || 2.5) * tileSz;
+  const links = [];
+  const towers = G.towers || [];
+
+  for (const spotter of towers) {
+    if (!spotter || (spotter.tier || 0) !== 0) continue;
+    for (const apex of towers) {
+      if (!apex || apex === spotter || (apex.tier || 0) < 2) continue;
+      if (Math.hypot((apex.x || 0) - (spotter.x || 0), (apex.y || 0) - (spotter.y || 0)) <= maxD) {
+        links.push({ spotter, apex });
+      }
+    }
+  }
+  G.eclipse.ladders = links;
+  return links;
+}
+
+function processTierLadderHit(e, src, a, opts) {
+  if (!G || !G.eclipse || !e || !src) return a;
+  if (!G.eclipse.ladders || G.eclipse.ladders.length === 0) return a;
+  const cfg = getEclipseCfg().tierLadder;
+  const ec = G.eclipse;
+
+  if (e.isLadderJammer && !e.ladderJammerCracked && G.enemies) {
+    ec.ladderDisabledT = Math.max(ec.ladderDisabledT || 0, cfg.jammerDisableSec || 4.5);
+    if (typeof addText === 'function') addText(e.x, e.y - 24, '⛔ TIER LADDER JAMMED!', '#f43f5e', 11);
+    return a;
+  }
+  if ((ec.ladderDisabledT || 0) > 0) return a;
+
+  // T0 Spotter marks enemy
+  if ((src.tier || 0) === 0 && ec.ladders.some(l => l.spotter === src)) {
+    e.apexSpotT = cfg.spotDurSec || 3.0;
+    ec.ladderSpotCount = (ec.ladderSpotCount || 0) + 1;
+    ec.motifFreq.ladder = (ec.motifFreq.ladder || 0) + 1;
+    return a;
+  }
+
+  // T2 Apex consumes/amplifies Spotter Lock
+  if ((src.tier || 0) >= 2 && (e.apexSpotT || 0) > 0 && ec.ladders.some(l => l.apex === src)) {
+    a *= (cfg.apexDmgMult || 1.22);
+    if (opts) {
+      opts.crit = true;
+      a *= (1 + (cfg.critBonusMult || 0.35));
+      opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'tier_ladder') : ['tier_ladder'];
+    }
+    if (e.isPlaguePurifier && !e.purifierCracked) {
+      e.purifierCracked = true;
+      e.shield = 0;
+      G.gold = (G.gold || 0) + (getEclipseCfg().septicHeal.purifierBounty || 28);
+      if (typeof addText === 'function') addText(e.x, e.y - 30, '★ PURIFIER CRACKED +28G! ★', '#4ade80', 13);
+    } else if (typeof addText === 'function') {
+      addText(e.x, e.y - 26, '▲ APEX TIER LOCK!', '#fde047', 12);
+    }
+    if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
+  }
+  return a;
+}
+
+function triggerBastionVengeance(bx, by, fromLeak) {
+  if (!G || !G.eclipse) return false;
+  const cfg = getEclipseCfg().vengeance;
+  const ec = G.eclipse;
+  const basePt = typeof BASE_PT !== 'undefined' ? BASE_PT : { x: bx || 800, y: by || 300 };
+  const px = typeof bx === 'number' ? bx : basePt.x;
+  const py = typeof by === 'number' ? by : basePt.y;
+
+  ec.vengeanceCount = (ec.vengeanceCount || 0) + 1;
+  ec.motifFreq.vengeance = (ec.motifFreq.vengeance || 0) + 1;
+  ec.rampageT = cfg.rampageDur || 5.0;
+  ec.vengeanceRings.push({ x: px, y: py, r: 170, life: 0.55, maxLife: 0.55 });
+  if (ec.vengeanceRings.length > 8) ec.vengeanceRings.shift();
+
+  if (G.enemies) {
+    // Check Bastion Leech counter near perimeter
+    const leech = G.enemies.find(l => !l.dead && l.isBastionLeech && Math.hypot(l.x - px, l.y - py) <= 220);
+    if (leech) {
+      const shG = cfg.leechShieldGain || 200;
+      leech.maxShield = Math.max(leech.maxShield || 0, shG);
+      leech.shield = Math.min(leech.maxShield, (leech.shield || 0) + shG);
+      if (typeof addText === 'function') addText(leech.x, leech.y - 26, '⛨ BASTION LEECH ABSORB!', '#f59e0b', 12);
+      return false;
+    }
+
+    const pushPx = cfg.pushPx || 45;
+    for (const e of G.enemies) {
+      if (e.dead || e.isAnchor) continue;
+      if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.stunDur || 1.2);
+      if (typeof e.d === 'number' && e.d > 0) e.d = Math.max(0, e.d - pushPx);
+      else e.x -= pushPx;
+      if (typeof resolveKineticBumperCollision === 'function') {
+        resolveKineticBumperCollision(e, pushPx, ['bastion_vengeance'], 0);
+      }
+    }
+  }
+  if (typeof addText === 'function') addText(px - 30, py - 36, fromLeak ? '★ CITADEL VENGEANCE PULSE! ★' : '★ PERIMETER AEGIS RAMPAGE! ★', '#f43f5e', 14);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['citadel', 'bastion_vengeance'], px, py);
+  return true;
+}
+
+function checkPerimeterVengeanceOnKill(kx, ky) {
+  if (!G || !G.eclipse || (G.lives || 20) >= 20) return false;
+  const basePt = typeof BASE_PT !== 'undefined' ? BASE_PT : null;
+  if (!basePt || typeof kx !== 'number') return false;
+  const radPx = (getEclipseCfg().vengeance.baseRadiusTiles || 3.2) * (typeof TILE !== 'undefined' ? TILE : 56);
+  if (Math.hypot(kx - basePt.x, ky - basePt.y) <= radPx) {
+    return triggerBastionVengeance(basePt.x, basePt.y, false);
+  }
+  return false;
+}
+
+function evaluateSpreadKillBonus(kx, ky, chain) {
+  if (!G || !G.eclipse || typeof kx !== 'number' || typeof ky !== 'number') return false;
+  const cfg = getEclipseCfg().dispersion;
+  const ec = G.eclipse;
+  if (typeof ec.lastKillX === 'number' && typeof ec.lastKillY === 'number') {
+    const dist = Math.hypot(kx - ec.lastKillX, ky - ec.lastKillY);
+    if (dist >= (cfg.minDistPx || 180)) {
+      ec.dispersionStreak = (ec.dispersionStreak || 0) + 1;
+    } else {
+      ec.dispersionStreak = 0;
+    }
+  }
+  ec.lastKillX = kx;
+  ec.lastKillY = ky;
+
+  if (ec.dispersionStreak >= (cfg.streakTarget || 4)) {
+    ec.dispersionStreak = 0;
+    ec.dispersionCount = (ec.dispersionCount || 0) + 1;
+    G.gold = (G.gold || 0) + (cfg.bonusGold || 15);
+    if (G.skills) {
+      for (const k in G.skills) {
+        if (G.skills[k] && G.skills[k].cd > 0) G.skills[k].cd = Math.max(0, G.skills[k].cd - (cfg.cdCutSec || 1.5));
+      }
+    }
+    if (typeof addText === 'function') addText(kx, ky - 26, '✦ MULTI-FRONT CONVERGENCE +' + (cfg.bonusGold || 15) + 'G! ✦', '#38bdf8', 13);
+    if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(appendChainStep(chain || ['kill'], 'multi_front'), kx, ky);
+    return true;
+  }
+  return false;
+}
+
+function analyzeEclipseInquisitorate(wave) {
+  if (!G || !G.eclipse) return [];
+  const cfg = getEclipseCfg().inquisitorate;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) +
+    ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0) + ((G.alchemical && G.alchemical.pentaMasterworkCount) || 0) +
+    ((G.resonanceDomino && G.resonanceDomino.hexaMasterworkCount) || 0) + ((G.horizon && G.horizon.heptaMasterworkCount) || 0) +
+    ((G.continuum && G.continuum.octaMasterworkCount) || 0) + ((G.axiom && G.axiom.nonaMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.eclipse.inquisitorThreats = [];
+    return [];
+  }
+
+  const freq = G.eclipse.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.septic || 0) >= trig) { picks.push('plague_purifier'); names.push('PURIFIER'); }
+  if ((freq.ladder || 0) >= trig) { picks.push('ladder_jammer'); names.push('L-JAMMER'); }
+  if ((freq.vengeance || 0) >= trig || (G.lives || 20) < 16) { picks.push('bastion_leech'); names.push('LEECH'); }
+
+  G.eclipse.inquisitorThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateEclipseSystems(dt) {
+  if (!G || !G.eclipse) return;
+  const ec = G.eclipse;
+  if (ec.rampageT > 0) ec.rampageT = Math.max(0, ec.rampageT - dt);
+  if (ec.ladderDisabledT > 0) ec.ladderDisabledT = Math.max(0, ec.ladderDisabledT - dt);
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(ec.septicArcs);
+  decay(ec.shortCircuitArcs);
+  decay(ec.vengeanceRings);
 }

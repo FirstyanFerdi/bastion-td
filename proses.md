@@ -3208,3 +3208,28 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=4 lives=12 towers=24 score=397505 steps=145624`)**
 - **Seluruh 45 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 45 TEST SUITES + AUDIT + SMOKE PASSED`).**
+
+
+---
+
+## 57. Implementasi Bastion TD 35.0: *The Parasitic Inversion & Tier-Ladder Resonance Engine* (Opsi A)
+
+### 57.1 Tiga Aksioma Baru & Sinergi Lintas-10-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0 × 32.0 × 33.0 × 34.0 × 35.0`)
+1. **Aksioma 1 — Inversi Dukungan Musuh ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js)):**
+   - **Septic Heal Inversion (`invertEnemyHealPulse`, `purifyEnemiesAround`):** Ketika `healer` mencoba menyembuhkan target yang sedang terkena `acidT`, `thermiteT`, atau `surplusShred` (34.0), pulsa heal berbalik menjadi kerusakan Racun/Bakar sebesar `180%` nilai heal dan menyebarkan `acidT = 2.0s` ke `healer` itu sendiri.
+   - **Shield Feedback Short-Circuit (`hijackCarrierShieldPulse`):** Ketika `carrier` memproyeksikan perisai ke target berstatus `brittleT > 0` atau berada di zona *Surface Circuit* (25.0) / *Phase Knot* (32.0), energi perisai korslet menjadi damage Energi (`55%` nilai perisai) + `0.8s` EMP Stun serta meretakkan `ladder_jammer`.
+2. **Aksioma 2 — Asimetri Tier Menara (`T0 × T2`) & Aegis Vengeance Citadel ([js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Spotter-Apex Tier Ladder (`rebuildTierLadders`, `processTierLadderHit`):** Menara `Tier 0` (*Scout Spotter*) dalam jarak `<= 2.5` petak dari menara `Tier 2` (*Apex Finisher*) menempelkan *Apex Lock* (`3.0s`); tembakan `Tier 2` pada target bertanda lock meraih `1.22x` Base Damage, `crit` otomatis, tambahan `+35%` Crit Multiplier, serta meretakkan `plague_purifier`.
+   - **Citadel Aegis Vengeance (`triggerBastionVengeance`, `checkPerimeterVengeanceOnKill`):** Kebocoran nyawa Citadel atau eksekusi musuh di zona perimeter pangkalan (`<= 3.2` petak dari `BASE_PT`) saat nyawa `< 20` memancarkan stun global `1.2s`, dorongan mundur `-45px` (langsung menyambung ke *Bumper Domino 33.0*), dan buff **+35% Fire Rate (*Aegis Rampage*)** selama `5.0s` bagi menara perimeter (`3.8` petak).
+3. **Aksioma 3 — *Multi-Front Dispersion*, *Deca-Era Masterwork* & AI *The Eclipse Inquisitorate* ([js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **Multi-Front Kill Dispersion (`evaluateSpreadKillBonus`):** Empat kill beruntun dengan jarak antar-lokasi `>= 180px` memberi **Convergence Dividend (`+15 Gold` & `-1.5s` skill cooldown)**.
+   - **Deca-Era Grand Convergence Masterwork (`eraCount >= 10`):** Kaskade lintas **10 Era (`25.0–35.0`)** di `evaluateEmergentNovelty` menganugerahi **+400 Gold**, **+6 Nanite Cores**, dan **+2 Citadel Lives** (hingga maks `20`).
+   - **3 Unit Counter AI (*Eclipse Inquisitorate* — `analyzeEclipseInquisitorate`):** **`plague_purifier`** (membersihkan debuff sebelum heal; retak oleh *Spotter-Apex T0->T2 Crit* `+28G`), **`ladder_jammer`** (memutus tautan *Tier Ladder* `4.5s`; retak oleh *Shield Short-Circuit* `+30G`), dan **`bastion_leech`** (menyerap gelombang *Bastion Vengeance* menjadi `+200 Shield`).
+4. **Visual Kanvas Diegetik & Pemulihan Kelengkapan Fungsi ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawEclipseFieldVfx`, `drawEclipseHUD` (`bx=197, by=200`), penanda *Apex Spot* & cincin 3 unit Inquisitorate di `drawEnemy`, ekspor simbol 35.0 pada `window.__nb`, memulihkan blok `applySubArmorFracture` & header `recordMidwaveSpend` di [state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js), serta menjaga ketat **23 tombol `.cbtn`**.
+
+### 57.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_eclipse_inversion.js`: **LULUS (`ALL BASTION TD 35.0 PARASITIC INVERSION & TIER-LADDER TESTS PASSED!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=164536 steps=77050`)**
+- **Seluruh 46 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 46 TEST SUITES + AUDIT + SMOKE PASSED`).**

@@ -643,6 +643,20 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, r + 11, 0, TAU); c.stroke();
   }
+  if (e.apexSpotT > 0) {
+    c.save();
+    c.strokeStyle = '#fde047';
+    c.lineWidth = 2.0;
+    c.beginPath();
+    c.moveTo(0, -r - 15); c.lineTo(4, -r - 10); c.lineTo(-4, -r - 10); c.closePath();
+    c.stroke();
+    c.restore();
+  }
+  if (e.isPlaguePurifier || e.isLadderJammer || e.isBastionLeech) {
+    c.strokeStyle = e.isPlaguePurifier ? '#4ade80' : (e.isLadderJammer ? '#f43f5e' : '#f59e0b');
+    c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, r + 12, 0, TAU); c.stroke();
+  }
   if (e.shield > 0) {
     const pct = clamp(e.shield / e.maxShield, 0, 1);
     c.fillStyle = 'rgba(34,211,238,' + (0.1 + 0.12 * pct) + ')'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();

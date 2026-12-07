@@ -557,6 +557,8 @@ function render() {
   drawContinuumFieldVfx(c, time);
   // 34.0 The Cross-Road Aperture & Structural Fracture Battlefield VFX
   drawAxiomFieldVfx(c, time);
+  // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Battlefield VFX
+  drawEclipseFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -778,6 +780,8 @@ function render() {
   drawContinuumHUD(c, time);
   // 34.0 The Cross-Road Aperture & Structural Fracture Compact Pill
   drawAxiomHUD(c, time);
+  // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Compact Pill
+  drawEclipseHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5394,6 +5398,93 @@ function drawAxiomHUD(c, time) {
   } else {
     c.fillStyle = '#f97316';
     c.fillText('SHR:' + (ax.aeroShearCount || 0) + ' NOD:' + ((ax.pinchNodes && ax.pinchNodes.length) || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawEclipseFieldVfx(c, time) {
+  if (!G || !G.eclipse) return;
+  const ec = G.eclipse;
+  c.save();
+
+  // T0 -> T2 Spotter-Apex Ladder Links
+  if (ec.ladders && ec.ladders.length > 0) {
+    const jammed = (ec.ladderDisabledT || 0) > 0;
+    for (const ln of ec.ladders) {
+      c.strokeStyle = jammed ? 'rgba(244, 63, 94, 0.30)' : 'rgba(253, 224, 71, 0.42)';
+      c.lineWidth = 1.6;
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(ln.spotter.x, ln.spotter.y); c.lineTo(ln.apex.x, ln.apex.y); c.stroke();
+    }
+    c.setLineDash([]);
+  }
+
+  // Septic Heal arcs
+  if (ec.septicArcs && ec.septicArcs.length > 0) {
+    for (const sa of ec.septicArcs) {
+      c.strokeStyle = '#a3e635';
+      c.globalAlpha = clamp((sa.life || 0) / (sa.maxLife || 0.45), 0, 1);
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(sa.x1, sa.y1); c.lineTo(sa.x2, sa.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Shield Short-Circuit arcs
+  if (ec.shortCircuitArcs && ec.shortCircuitArcs.length > 0) {
+    for (const sc of ec.shortCircuitArcs) {
+      c.strokeStyle = '#38bdf8';
+      c.globalAlpha = clamp((sc.life || 0) / (sc.maxLife || 0.40), 0, 1);
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(sc.x1, sc.y1); c.lineTo(sc.x2, sc.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // Citadel Bastion Vengeance rings
+  if (ec.vengeanceRings && ec.vengeanceRings.length > 0) {
+    for (const vr of ec.vengeanceRings) {
+      const k = 1 - clamp((vr.life || 0) / (vr.maxLife || 0.55), 0, 1);
+      c.strokeStyle = '#f43f5e';
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 3.0;
+      c.beginPath(); c.arc(vr.x, vr.y, 18 + ((vr.r || 170) - 18) * k, 0, TAU); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+function drawEclipseHUD(c, time) {
+  if (!G || !G.eclipse) return;
+  const ec = G.eclipse;
+  const hasAct = (ec.septicCount || 0) > 0 || (ec.shortCircuitCount || 0) > 0 || (ec.ladderSpotCount || 0) > 0 ||
+    (ec.vengeanceCount || 0) > 0 || (ec.ladders && ec.ladders.length > 0) || (ec.inquisitorThreats && ec.inquisitorThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 197, by = 200, bw = 196, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (ec.inquisitorThreats && ec.inquisitorThreats.length > 0) ? 'rgba(74, 222, 128, 0.88)' : 'rgba(253, 224, 71, 0.72)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#a3e635';
+  c.fillText('SPT:' + (ec.septicCount || 0) + ' SHC:' + (ec.shortCircuitCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (ec.inquisitorThreats && ec.inquisitorThreats.length > 0) {
+    c.fillStyle = '#4ade80';
+    c.fillText('INQ:' + ec.inquisitorThreats[0], bx + bw - 7, by + 14.5);
+  } else if (ec.rampageT > 0) {
+    c.fillStyle = '#f43f5e';
+    c.fillText('RMP:' + ec.rampageT.toFixed(1) + 's', bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#fde047';
+    c.fillText('LDR:' + ((ec.ladders && ec.ladders.length) || 0) + ' DSP:' + (ec.dispersionCount || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }
