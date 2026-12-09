@@ -717,6 +717,11 @@ function updateTower(t, dt) {
       rateMult *= (eCfg.rampageSpeedMult || 1.35);
     }
   }
+  // 36.0 Organic Tower Veteran Ranks (+6% Attack Speed per 10 kills, max +30%)
+  if (t.veteranRank > 0) {
+    const vPer = (typeof getArbitrageCfg === 'function') ? (getArbitrageCfg().veteran.speedPerRank || 0.06) : 0.06;
+    rateMult *= (1 + Math.min(0.30, t.veteranRank * vPer));
+  }
 
   let effRate = st.rate * rateMult;
   if (t.type === 'gatling' && t.branch === 'A') {
@@ -1032,9 +1037,10 @@ function cryoPulse(t, st, rangePx, effRate) {
     ? applyMediumCoupling({ dmg: st.dmg, chain: ['cryo'] }, t.x, t.y, t.x + rangePx * 0.6, t.y, 'cryo')
     : { chain: ['cryo'] };
   if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'cryo', t);
-  // 30.0 Mid-Air Cryo-Shrapnel Airburst & Thermal Heat Siphon
+  // 30.0 Mid-Air Cryo-Shrapnel Airburst, Thermal Heat Siphon & 36.0 Relay Cryo Quench
   if (typeof triggerAirburstSplits === 'function') triggerAirburstSplits(t.x, t.y, rangePx, 'cryo', t);
   if (typeof processCryoHeatSiphon === 'function') processCryoHeatSiphon(t);
+  if (typeof quenchOverheatedRelay === 'function') quenchOverheatedRelay(t.x, t.y, t);
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;

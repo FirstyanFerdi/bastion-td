@@ -1200,6 +1200,10 @@ const ED = {
   plague_purifier: { name: 'Purifying Medic Drone', hp: 440, speed: 64, r: 15, armor: 0.24, reward: 48, leak: 2, isPlaguePurifier: true, mass: 1.6, color: '#4ade80' },
   ladder_jammer: { name: 'Link-Severance Stalker', hp: 500, speed: 70, r: 15, armor: 0.28, reward: 52, leak: 2, isLadderJammer: true, mass: 1.8, color: '#f43f5e' },
   bastion_leech: { name: 'Perimeter Siege Nullifier', hp: 1080, speed: 44, r: 20, armor: 0.54, reward: 82, leak: 3, isBastionLeech: true, mass: 4.6, color: '#f59e0b' },
+  // 36.0 The Branch Dipole, Relay Quench & Crowd Compression: Paradox Arbitrage
+  dipole_breaker: { name: 'Dipole Branch Nullifier', hp: 520, speed: 66, r: 15, armor: 0.28, reward: 52, leak: 2, isDipoleBreaker: true, mass: 1.8, color: '#c084fc' },
+  quench_leech: { name: 'Thermal Quench Siphon', hp: 480, speed: 72, r: 15, armor: 0.24, reward: 50, leak: 2, isQuenchLeech: true, mass: 1.6, color: '#fb7185' },
+  crowd_splitter: { name: 'Acoustic Dispersal Carrier', hp: 960, speed: 46, r: 19, armor: 0.48, reward: 78, leak: 3, isCrowdSplitter: true, mass: 4.1, color: '#38bdf8' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1401,6 +1405,13 @@ function buildSpawns(n) {
     const ecList = analyzeEclipseInquisitorate(n);
     for (let e2Idx = 0; e2Idx < ecList.length; e2Idx++) {
       add(7.6 + e2Idx * 2.4, ecList[e2Idx]);
+    }
+  }
+  // 36.0 The Paradox Arbitrage Directorate: Counter-Spawns for Branch Dipole, Relay Quench & Crowd Compression
+  if (typeof analyzeParadoxArbitrage === 'function') {
+    const arList = analyzeParadoxArbitrage(n);
+    for (let aIdx = 0; aIdx < arList.length; aIdx++) {
+      add(8.0 + aIdx * 2.3, arList[aIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3686,7 +3697,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     stimulus_raider: 1.0,
     plague_purifier: 1.6,
     ladder_jammer: 1.8,
-    bastion_leech: 4.6
+    bastion_leech: 4.6,
+    dipole_breaker: 1.8,
+    quench_leech: 1.6,
+    crowd_splitter: 4.1
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4166,6 +4180,60 @@ const ECLIPSE_INVERSION_CONFIG = {
     cdCutSec: 1.5
   },
   inquisitorate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
+  }
+};
+
+/* ============================================================
+   BASTION TD 36.0: THE BRANCH DIPOLE, RELAY QUENCH & CROWD COMPRESSION ENGINE
+   Branch A x Branch B Dipole, Exposed Stealth Ambush, Relay Cryo Quench,
+   Crowd Compression Shock, Tower Veteran Ranks & Paradox Arbitrage AI
+   ============================================================ */
+const PARADOX_ARBITRAGE_CONFIG = {
+  dipole: {
+    windowSec: 2.5,
+    dmgMult: 1.28,
+    armorShred: 0.18,
+    stunDur: 1.0,
+    blastRatio: 0.35,
+    blastRadiusPx: 65,
+    breakerRadiusPx: 115,
+    breakerArmorGain: 45,
+    breakerBounty: 32
+  },
+  ambush: {
+    exposeDurSec: 3.0,
+    critBonusMult: 0.40,
+    bountyGold: 8
+  },
+  relayQuench: {
+    radiusTiles: 2.6,
+    shutdownCutSec: 1.5,
+    vaporDmg: 40,
+    vaporSlowDur: 1.5,
+    heatCool: 25,
+    leechExtendSec: 0.8,
+    leechBounty: 35
+  },
+  crowd: {
+    minCount: 3,
+    radiusPx: 48,
+    baseDmg: 22,
+    perUnitDmg: 8,
+    shieldDrain: 35,
+    splitterShieldGain: 110,
+    splitterPushPx: 42,
+    splitterBounty: 40
+  },
+  veteran: {
+    killsPerRank: 10,
+    maxRanks: 5,
+    speedPerRank: 0.06
+  },
+  directorate: {
     unlockWave: 5,
     earlyUnlockWave: 3,
     earlyUnlockMasterworks: 2,

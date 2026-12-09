@@ -132,6 +132,20 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     apexSpotT: 0,
     purifierCracked: false,
     ladderJammerCracked: false,
+    // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Properties
+    isDipoleBreaker: !!(d && d.isDipoleBreaker) || type === 'dipole_breaker',
+    isQuenchLeech: !!(d && d.isQuenchLeech) || type === 'quench_leech',
+    isCrowdSplitter: !!(d && d.isCrowdSplitter) || type === 'crowd_splitter',
+    dipoleBranch: null,
+    dipoleType: null,
+    dipoleTime: -9,
+    ambushExposedT: 0,
+    ambushConsumed: false,
+    quenchLeechCd: 2.0,
+    splitterCd: 3.0,
+    dipoleCracked: false,
+    quenchCracked: false,
+    splitterCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -308,8 +322,39 @@ function updateEnemy(e, dt) {
   if (e.telemetryMarkT > 0) e.telemetryMarkT = Math.max(0, e.telemetryMarkT - dt);
   if (e.stealCd > 0) e.stealCd = Math.max(0, e.stealCd - dt);
   if (e.apexSpotT > 0) e.apexSpotT = Math.max(0, e.apexSpotT - dt);
+  if (e.ambushExposedT > 0) e.ambushExposedT = Math.max(0, e.ambushExposedT - dt);
+  if (e.quenchLeechCd > 0) e.quenchLeechCd = Math.max(0, e.quenchLeechCd - dt);
+  if (e.splitterCd > 0) e.splitterCd = Math.max(0, e.splitterCd - dt);
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
     e.surplusShred = Math.max(0, e.surplusShred - dt * 0.08);
+  }
+
+  // 36.0 Paradox Arbitrage AI Updates
+  if (!e.dead && !(e.stunT > 0) && G) {
+    if (e.isQuenchLeech && e.quenchLeechCd <= 0 && G.towers) {
+      e.quenchLeechCd = 1.5;
+      const rPx = (typeof TILE !== 'undefined' ? TILE : 56) * 2.6;
+      for (const tw of G.towers) {
+        if (tw.type === 'relay' && tw.shutdownT > 0 && Math.hypot(tw.x - e.x, tw.y - e.y) <= rPx) {
+          tw.shutdownT = Math.min(8.0, tw.shutdownT + 0.8);
+          if (typeof addText === 'function') addText(e.x, e.y - 24, '🔥 QUENCH SIPHON!', '#fb7185', 11);
+          break;
+        }
+      }
+    }
+    if (e.isCrowdSplitter && e.splitterCd <= 0 && G.enemies) {
+      e.splitterCd = 3.2;
+      let pushed = 0;
+      for (const o of G.enemies) {
+        if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 70) {
+          o.maxShield = Math.max(o.maxShield || 0, 110);
+          o.shield = Math.min(o.maxShield, (o.shield || 0) + 55);
+          if (typeof o.d === 'number' && !o.isAnchor) o.d += (pushed % 2 === 0 ? 18 : -18);
+          pushed++;
+        }
+      }
+      if (pushed > 0 && typeof addText === 'function') addText(e.x, e.y - 24, '⇠ DISPERSAL ⇢', '#38bdf8', 11);
+    }
   }
 
   // 30.0 Entropy Weaver Collective Updates

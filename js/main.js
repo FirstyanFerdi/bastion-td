@@ -854,6 +854,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   AXIOM_APERTURE_CONFIG, getAxiomCfg, rebuildPinchApertures, processPinchApertureHit, processAeroShearDrag, addArmorShredWithOverflow, applySubArmorFracture, recordMidwaveSpend, amplifySkillAtPos, analyzeApexBreakerAI, updateAxiomSystems,
   // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Exports
   ECLIPSE_INVERSION_CONFIG, getEclipseCfg, purifyEnemiesAround, invertEnemyHealPulse, hijackCarrierShieldPulse, rebuildTierLadders, processTierLadderHit, triggerBastionVengeance, checkPerimeterVengeanceOnKill, evaluateSpreadKillBonus, analyzeEclipseInquisitorate, updateEclipseSystems,
+  // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Exports
+  PARADOX_ARBITRAGE_CONFIG, getArbitrageCfg, processBranchDipoleHit, processStealthAmbush, quenchOverheatedRelay, processCrowdCompression, checkTowerVeteranMilestone, analyzeParadoxArbitrage, updateArbitrageSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

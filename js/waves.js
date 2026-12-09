@@ -246,6 +246,12 @@ function onWaveClear() {
       G.eclipse.motifFreq.vengeance = Math.floor((G.eclipse.motifFreq.vengeance || 0) * 0.5);
     }
   }
+  if (G.arbitrage && G.arbitrage.motifFreq) {
+    G.arbitrage.motifFreq.dipole = Math.floor((G.arbitrage.motifFreq.dipole || 0) * 0.5);
+    G.arbitrage.motifFreq.ambush = Math.floor((G.arbitrage.motifFreq.ambush || 0) * 0.5);
+    G.arbitrage.motifFreq.quench = Math.floor((G.arbitrage.motifFreq.quench || 0) * 0.5);
+    G.arbitrage.motifFreq.crowd = Math.floor((G.arbitrage.motifFreq.crowd || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

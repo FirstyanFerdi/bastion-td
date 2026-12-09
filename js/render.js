@@ -559,6 +559,8 @@ function render() {
   drawAxiomFieldVfx(c, time);
   // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Battlefield VFX
   drawEclipseFieldVfx(c, time);
+  // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Battlefield VFX
+  drawArbitrageFieldVfx(c, time);
 
   // Tesla Overcharger conduits
   for (const t of G.towers) {
@@ -782,6 +784,8 @@ function render() {
   drawAxiomHUD(c, time);
   // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Compact Pill
   drawEclipseHUD(c, time);
+  // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Compact Pill
+  drawArbitrageHUD(c, time);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5485,6 +5489,74 @@ function drawEclipseHUD(c, time) {
   } else {
     c.fillStyle = '#fde047';
     c.fillText('LDR:' + ((ec.ladders && ec.ladders.length) || 0) + ' DSP:' + (ec.dispersionCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+function drawArbitrageFieldVfx(c, time) {
+  if (!G || !G.arbitrage) return;
+  const ar = G.arbitrage;
+  c.save();
+
+  if (ar.dipoleArcs && ar.dipoleArcs.length > 0) {
+    for (const da of ar.dipoleArcs) {
+      c.strokeStyle = '#c084fc';
+      c.globalAlpha = clamp((da.life || 0) / (da.maxLife || 0.35), 0, 1);
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(da.x1, da.y1); c.lineTo(da.x2, da.y2); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  if (ar.quenchRings && ar.quenchRings.length > 0) {
+    for (const qr of ar.quenchRings) {
+      const k = 1 - clamp((qr.life || 0) / (qr.maxLife || 0.45), 0, 1);
+      c.strokeStyle = '#38bdf8';
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 2.6;
+      c.beginPath(); c.arc(qr.x, qr.y, 12 + ((qr.r || 100) - 12) * k, 0, TAU); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  if (ar.crowdRings && ar.crowdRings.length > 0) {
+    for (const cr of ar.crowdRings) {
+      const k = 1 - clamp((cr.life || 0) / (cr.maxLife || 0.40), 0, 1);
+      c.strokeStyle = '#f43f5e';
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 2.2;
+      c.beginPath(); c.arc(cr.x, cr.y, 8 + ((cr.r || 48) - 8) * k, 0, TAU); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+function drawArbitrageHUD(c, time) {
+  if (!G || !G.arbitrage) return;
+  const ar = G.arbitrage;
+  const hasAct = (ar.dipoleCount || 0) > 0 || (ar.ambushCount || 0) > 0 || (ar.quenchCount || 0) > 0 ||
+    (ar.crowdCount || 0) > 0 || (ar.veteranCount || 0) > 0 || (ar.arbitrageThreats && ar.arbitrageThreats.length > 0);
+  if (!hasAct) return;
+
+  c.save();
+  const bx = 197, by = 226, bw = 196, bh = 22;
+  c.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  c.strokeStyle = (ar.arbitrageThreats && ar.arbitrageThreats.length > 0) ? 'rgba(192, 132, 252, 0.88)' : 'rgba(56, 189, 248, 0.72)';
+  c.lineWidth = 1.5;
+  rr(c, bx, by, bw, bh, 5);
+  c.fill(); c.stroke();
+
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#c084fc';
+  c.fillText('DPL:' + (ar.dipoleCount || 0) + ' QNC:' + (ar.quenchCount || 0), bx + 7, by + 14.5);
+
+  c.textAlign = 'right';
+  if (ar.arbitrageThreats && ar.arbitrageThreats.length > 0) {
+    c.fillStyle = '#fb7185';
+    c.fillText('ARB:' + ar.arbitrageThreats[0], bx + bw - 7, by + 14.5);
+  } else {
+    c.fillStyle = '#38bdf8';
+    c.fillText('CRD:' + (ar.crowdCount || 0) + ' VET:' + (ar.veteranCount || 0), bx + bw - 7, by + 14.5);
   }
   c.restore();
 }

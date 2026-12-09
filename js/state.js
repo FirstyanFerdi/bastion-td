@@ -623,6 +623,21 @@ function newGame(keepSpeed) {
       ladderDisabledT: 0,
       motifFreq: { septic: 0, short: 0, ladder: 0, vengeance: 0 },
       inquisitorThreats: []
+    },
+    // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Engine
+    arbitrage: {
+      dipoleArcs: [],
+      quenchRings: [],
+      crowdRings: [],
+      dipoleCount: 0,
+      ambushCount: 0,
+      quenchCount: 0,
+      crowdCount: 0,
+      veteranCount: 0,
+      undecaMasterworkCount: 0,
+      discoveredUndeca: {},
+      motifFreq: { dipole: 0, ambush: 0, quench: 0, crowd: 0 },
+      arbitrageThreats: []
     }
   };
   initDoctrineSkills();
@@ -2907,6 +2922,16 @@ function dealDamage(e, amount, type, src, opts) {
   if (typeof processTierLadderHit === 'function' && src && !opts.isReaction && !opts.isSupernova) {
     a = processTierLadderHit(e, src, a, opts);
   }
+  // 36.0 Branch Polarity Dipole (A x B), Exposed Ambush & Crowd Density Compression
+  if (typeof processBranchDipoleHit === 'function' && src && !opts.isReaction && !opts.isSupernova && !opts.isDipoleSplash) {
+    a = processBranchDipoleHit(e, src, a, type, opts);
+  }
+  if (typeof processStealthAmbush === 'function' && src && !opts.isReaction && !opts.isSupernova) {
+    a = processStealthAmbush(e, src, a, opts);
+  }
+  if (typeof processCrowdCompression === 'function' && src && !opts.isReaction && !opts.isSupernova && !opts.isCrowdShock) {
+    processCrowdCompression(e, src, a, type, opts);
+  }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
     opts.crit = false;
@@ -3211,7 +3236,15 @@ function killEnemy(e, src) {
     G.gold += rewardToGive;
   }
   G.score += finalScore; G.kills++;
-  if (src && typeof src === 'object' && typeof src.kills === 'number') src.kills++;
+  if (src && typeof src === 'object' && typeof src.kills === 'number') {
+    src.kills++;
+    if (typeof checkTowerVeteranMilestone === 'function') checkTowerVeteranMilestone(src);
+  }
+  if (e.ambushExposedT > 0 && G.arbitrage) {
+    const abGold = (typeof getArbitrageCfg === 'function') ? (getArbitrageCfg().ambush.bountyGold || 8) : 8;
+    G.gold += abGold;
+    if (typeof addText === 'function') addText(e.x, e.y - 26, '+' + abGold + 'G AMBUSH INTEL', '#38bdf8', 11);
+  }
 
   // 16.0 The Adaptive Entropy Matrix: Tracking & Heist Resolution
   if (G && G.entropy) {
@@ -7983,6 +8016,8 @@ function updateBastion20Systems(dt) {
   updateAxiomSystems(dt);
   // 35.0 The Parasitic Inversion & Tier-Ladder Resonance Systems
   updateEclipseSystems(dt);
+  // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Systems
+  updateArbitrageSystems(dt);
 }
 
 /* ============================================================
@@ -9421,6 +9456,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags33 = ['shell_cascade', 'bumper_domino', 'grid_overvolt', 'salvage_inherit', 'salvage_nova', 'telemetry_mark'];
     const tags34 = ['pinch_aperture', 'aero_shear', 'hollow_shred', 'treasury_capacitor', 'combat_stimulus', 'skill_amp'];
     const tags35 = ['septic_heal', 'shield_circuit', 'tier_ladder', 'bastion_vengeance', 'multi_front'];
+    const tags36 = ['branch_dipole', 'ambush_crit', 'relay_quench', 'crowd_compression', 'veteran_surge'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9431,6 +9467,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has33 = clean.some(s => tags33.includes(s));
     const has34 = clean.some(s => tags34.includes(s));
     const has35 = clean.some(s => tags35.includes(s));
+    const has36 = clean.some(s => tags36.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9441,7 +9478,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9454,6 +9491,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has33) activeEras.push('33');
       if (has34) activeEras.push('34');
       if (has35) activeEras.push('35');
+      if (has36) activeEras.push('36');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9579,6 +9617,24 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addText === 'function') addText(x || 480, (y || 300) - 52, '★ DECA-ERA GRAND CONVERGENCE! +400G +6 CORES +2 LIVES ★', '#fde047', 17);
         } else {
           G.eclipse.discoveredDeca[mwSig]++;
+        }
+      }
+      if (eraCount >= 11 && G.arbitrage) {
+        if (!G.arbitrage.discoveredUndeca[mwSig]) {
+          G.arbitrage.discoveredUndeca[mwSig] = 1;
+          G.arbitrage.undecaMasterworkCount = (G.arbitrage.undecaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + 500;
+          em.totalBonusGold = (em.totalBonusGold || 0) + 500;
+          bountyGold += 500;
+          if (typeof addCores === 'function') addCores(8);
+          if (G.towers) {
+            for (const tw of G.towers) {
+              if (tw) { tw.heat = 0; if (tw.type === 'relay') tw.shutdownT = 0; }
+            }
+          }
+          if (typeof addText === 'function') addText(x || 480, (y || 300) - 60, '★ UNDECA-ERA ARBITRAGE SINGULARITY! +500G +8 CORES ★', '#38bdf8', 17);
+        } else {
+          G.arbitrage.discoveredUndeca[mwSig]++;
         }
       }
     }
@@ -13114,6 +13170,11 @@ function processTierLadderHit(e, src, a, opts) {
       e.shield = 0;
       G.gold = (G.gold || 0) + (getEclipseCfg().septicHeal.purifierBounty || 28);
       if (typeof addText === 'function') addText(e.x, e.y - 30, '★ PURIFIER CRACKED +28G! ★', '#4ade80', 13);
+    } else if (e.isCrowdSplitter && !e.splitterCracked) {
+      e.splitterCracked = true;
+      e.shield = 0;
+      G.gold = (G.gold || 0) + (typeof getArbitrageCfg === 'function' ? (getArbitrageCfg().crowd.splitterBounty || 40) : 40);
+      if (typeof addText === 'function') addText(e.x, e.y - 30, '★ SPLITTER CRACKED +40G! ★', '#38bdf8', 13);
     } else if (typeof addText === 'function') {
       addText(e.x, e.y - 26, '▲ APEX TIER LOCK!', '#fde047', 12);
     }
@@ -13252,4 +13313,245 @@ function updateEclipseSystems(dt) {
   decay(ec.septicArcs);
   decay(ec.shortCircuitArcs);
   decay(ec.vengeanceRings);
+}
+
+/* ============================================================
+   36.0 THE BRANCH DIPOLE, RELAY QUENCH & CROWD COMPRESSION ENGINE
+   ============================================================ */
+
+function getArbitrageCfg() {
+  return (typeof PARADOX_ARBITRAGE_CONFIG !== 'undefined') ? PARADOX_ARBITRAGE_CONFIG : {
+    dipole: { windowSec: 2.5, dmgMult: 1.28, armorShred: 0.18, stunDur: 1.0, blastRatio: 0.35, blastRadiusPx: 65, breakerRadiusPx: 115, breakerArmorGain: 45, breakerBounty: 32 },
+    ambush: { exposeDurSec: 3.0, critBonusMult: 0.40, bountyGold: 8 },
+    relayQuench: { radiusTiles: 2.6, shutdownCutSec: 1.5, vaporDmg: 40, vaporSlowDur: 1.5, heatCool: 25, leechExtendSec: 0.8, leechBounty: 35 },
+    crowd: { minCount: 3, radiusPx: 48, baseDmg: 22, perUnitDmg: 8, shieldDrain: 35, splitterShieldGain: 110, splitterPushPx: 42, splitterBounty: 40 },
+    veteran: { killsPerRank: 10, maxRanks: 5, speedPerRank: 0.06 },
+    directorate: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2 }
+  };
+}
+
+function processBranchDipoleHit(e, src, a, type, opts) {
+  if (!G || !G.arbitrage || !e || !src || (src.branch !== 'A' && src.branch !== 'B')) return a;
+  const cfg = getArbitrageCfg().dipole;
+  const now = typeof G.time === 'number' ? G.time : 0;
+  const prevB = e.dipoleBranch;
+  const prevT = e.dipoleType;
+  const prevTime = typeof e.dipoleTime === 'number' ? e.dipoleTime : -9;
+
+  if ((prevB === 'A' || prevB === 'B') && prevB !== src.branch && prevT !== src.type && (now - prevTime) <= (cfg.windowSec || 2.5)) {
+    e.dipoleBranch = null;
+    e.dipoleType = null;
+
+    // Paradox Arbitrage Counter: Dipole Breaker dampens convergence within radius
+    const brk = (G.enemies || []).find(o => !o.dead && o.isDipoleBreaker && !o.dipoleCracked && Math.hypot((o.x || 0) - e.x, (o.y || 0) - e.y) <= (cfg.breakerRadiusPx || 115));
+    if (brk) {
+      brk.maxShield = Math.max(brk.maxShield || 0, cfg.breakerArmorGain || 45);
+      brk.shield = Math.min(brk.maxShield, (brk.shield || 0) + (cfg.breakerArmorGain || 45));
+      if (typeof addText === 'function') addText(brk.x, brk.y - 24, '⛨ DIPOLE ABSORBED!', '#c084fc', 12);
+      return a * 0.85;
+    }
+
+    a *= (cfg.dmgMult || 1.28);
+    if (typeof addArmorShredWithOverflow === 'function') {
+      addArmorShredWithOverflow(e, cfg.armorShred || 0.18);
+    } else if (e.armor > 0) {
+      e.shred = Math.min(e.armor, (e.shred || 0) + (cfg.armorShred || 0.18));
+    }
+
+    if (src.type === 'cryo' || src.type === 'tesla' || prevT === 'cryo' || prevT === 'tesla') {
+      if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.stunDur || 1.0);
+    } else if (G.enemies) {
+      const blastR = cfg.blastRadiusPx || 65;
+      const splashD = Math.max(10, Math.round(a * (cfg.blastRatio || 0.35)));
+      for (const o of G.enemies) {
+        if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= blastR) {
+          dealDamage(o, splashD, 'phys', null, { isDipoleSplash: true, isReaction: true, noReaction: true });
+        }
+      }
+    }
+
+    const ar = G.arbitrage;
+    ar.dipoleCount = (ar.dipoleCount || 0) + 1;
+    ar.motifFreq.dipole = (ar.motifFreq.dipole || 0) + 1;
+    if (typeof src.x === 'number') {
+      ar.dipoleArcs.push({ x1: src.x, y1: src.y, x2: e.x, y2: e.y, life: 0.35, maxLife: 0.35 });
+      if (ar.dipoleArcs.length > 16) ar.dipoleArcs.shift();
+    }
+    if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'branch_dipole') : ['branch_dipole'];
+    if (typeof addText === 'function') addText(e.x, e.y - 24, '⚛ BRANCH DIPOLE A×B!', '#c084fc', 12);
+    if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
+    return a;
+  }
+
+  e.dipoleBranch = src.branch;
+  e.dipoleType = src.type;
+  e.dipoleTime = now;
+  return a;
+}
+
+function processStealthAmbush(e, src, a, opts) {
+  if (!G || !G.arbitrage || !e) return a;
+  const cfg = getArbitrageCfg().ambush;
+
+  if ((e.stealth || e.burrowed) && (e.revealT || 0) > 0 && !e.ambushConsumed) {
+    e.ambushExposedT = Math.max(e.ambushExposedT || 0, cfg.exposeDurSec || 3.0);
+    e.ambushConsumed = true;
+    a *= (1 + (cfg.critBonusMult || 0.40));
+    if (opts) {
+      opts.crit = true;
+      opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src && src.type || 'tower'], 'ambush_crit') : ['ambush_crit'];
+    }
+    G.arbitrage.ambushCount = (G.arbitrage.ambushCount || 0) + 1;
+    G.arbitrage.motifFreq.ambush = (G.arbitrage.motifFreq.ambush || 0) + 1;
+    if (typeof addText === 'function') addText(e.x, e.y - 26, '👁 AMBUSH CRIT +40%!', '#38bdf8', 12);
+    if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
+  }
+
+  // Counterplay vs Dipole Breaker: Ambush Crit or Sub-Armor Hollowing cracks Dipole Breaker
+  if (e.isDipoleBreaker && !e.dipoleCracked && ((opts && opts.crit && (e.ambushExposedT > 0 || e.surplusShred > 0)) || e.surplusShred >= 0.25)) {
+    e.dipoleCracked = true;
+    e.shield = 0;
+    G.gold = (G.gold || 0) + (getArbitrageCfg().dipole.breakerBounty || 32);
+    if (typeof addText === 'function') addText(e.x, e.y - 30, '★ DIPOLE BREAKER CRACKED +32G! ★', '#c084fc', 13);
+  }
+  return a;
+}
+
+function quenchOverheatedRelay(cx, cy, cryoSrc) {
+  if (!G || !G.arbitrage || !G.towers) return 0;
+  const cfg = getArbitrageCfg().relayQuench;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const radPx = (cfg.radiusTiles || 2.6) * tileSz;
+  let quenched = 0;
+
+  for (const tw of G.towers) {
+    if (tw && tw.type === 'relay' && (tw.shutdownT || 0) > 0 && Math.hypot((tw.x || 0) - cx, (tw.y || 0) - cy) <= radPx) {
+      tw.shutdownT = Math.max(0, tw.shutdownT - (cfg.shutdownCutSec || 1.5));
+      quenched++;
+
+      const ar = G.arbitrage;
+      ar.quenchCount = (ar.quenchCount || 0) + 1;
+      ar.motifFreq.quench = (ar.motifFreq.quench || 0) + 1;
+      ar.quenchRings.push({ x: tw.x, y: tw.y, r: radPx * 0.75, life: 0.45, maxLife: 0.45 });
+      if (ar.quenchRings.length > 10) ar.quenchRings.shift();
+
+      // Cool surrounding towers & blast cold vapor
+      for (const adj of G.towers) {
+        if (adj && typeof adj.heat === 'number' && Math.hypot((adj.x || 0) - tw.x, (adj.y || 0) - tw.y) <= radPx) {
+          adj.heat = Math.max(0, adj.heat - (cfg.heatCool || 25));
+        }
+      }
+      if (G.enemies) {
+        for (const foe of G.enemies) {
+          if (!foe.dead && Math.hypot(foe.x - tw.x, foe.y - tw.y) <= radPx * 0.85) {
+            foe.slowT = Math.max(foe.slowT || 0, cfg.vaporSlowDur || 1.5);
+            foe.slowAmt = Math.max(foe.slowAmt || 0, 0.35);
+            dealDamage(foe, cfg.vaporDmg || 40, 'cryo', cryoSrc || null, { isReaction: true, noReaction: true });
+          }
+        }
+      }
+      if (typeof addText === 'function') addText(tw.x, tw.y - 26, '❄ RELAY QUENCH (-1.5s)!', '#38bdf8', 12);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['cryo', 'relay_quench'], tw.x, tw.y);
+    }
+  }
+  return quenched;
+}
+
+function processCrowdCompression(e, src, a, type, opts) {
+  if (!G || !G.arbitrage || !G.enemies || !e || !src || typeof src.x !== 'number') return 0;
+  const okType = src.type === 'plasma' || src.type === 'rail' || src.type === 'tesla' || (src.type && src.type.startsWith('fusion_'));
+  if (!okType) return 0;
+
+  const cfg = getArbitrageCfg().crowd;
+  const rad = cfg.radiusPx || 48;
+  const pack = G.enemies.filter(o => !o.dead && Math.hypot((o.x || 0) - e.x, (o.y || 0) - e.y) <= rad);
+  if (pack.length < (cfg.minCount || 3)) return 0;
+
+  const shockDmg = (cfg.baseDmg || 22) + (cfg.perUnitDmg || 8) * pack.length;
+  const shDrain = cfg.shieldDrain || 35;
+  const ar = G.arbitrage;
+  ar.crowdCount = (ar.crowdCount || 0) + 1;
+  ar.motifFreq.crowd = (ar.motifFreq.crowd || 0) + 1;
+  ar.crowdRings.push({ x: e.x, y: e.y, r: rad, life: 0.40, maxLife: 0.40 });
+  if (ar.crowdRings.length > 14) ar.crowdRings.shift();
+
+  for (const o of pack) {
+    if (o.dead) continue;
+    o.shield = Math.max(0, (o.shield || 0) - shDrain);
+    if (o.isQuenchLeech && !o.quenchCracked) {
+      o.quenchCracked = true;
+      if (o.type !== 'boss') o.stunT = Math.max(o.stunT || 0, 1.5);
+      G.gold = (G.gold || 0) + (getArbitrageCfg().relayQuench.leechBounty || 35);
+      if (typeof addText === 'function') addText(o.x, o.y - 28, '★ QUENCH LEECH SHATTERED +35G! ★', '#fb7185', 13);
+    }
+    dealDamage(o, shockDmg, 'energy', null, { isCrowdShock: true, isReaction: true, noReaction: true });
+  }
+  const ch = (typeof appendChainStep === 'function') ? appendChainStep(opts && opts.chain || [src.type], 'crowd_compression') : ['crowd_compression'];
+  if (opts) opts.chain = ch;
+  if (typeof addText === 'function') addText(e.x, e.y - 26, '🔊 CROWD SHOCK x' + pack.length + '!', '#38bdf8', 12);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(ch, e.x, e.y);
+  return pack.length;
+}
+
+function checkTowerVeteranMilestone(t) {
+  if (!G || !G.arbitrage || !t || typeof t.kills !== 'number') return false;
+  const cfg = getArbitrageCfg().veteran;
+  const perRank = cfg.killsPerRank || 10;
+  const targetRank = Math.min(cfg.maxRanks || 5, Math.floor(t.kills / perRank));
+  if (targetRank <= (t.veteranRank || 0)) return false;
+
+  t.veteranRank = targetRank;
+  t.cd = 0;
+  G.arbitrage.veteranCount = (G.arbitrage.veteranCount || 0) + 1;
+  if (typeof addRing === 'function') addRing(t.x, t.y, 8, 48, 0.45, '#fde047', 3);
+  if (typeof addText === 'function') addText(t.x, t.y - 26, '★ VETERAN RANK ' + targetRank + ' (+6% SPD)! ★', '#fde047', 12);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([t.type || 'tower', 'veteran_surge'], t.x, t.y);
+  return true;
+}
+
+function analyzeParadoxArbitrage(wave) {
+  if (!G || !G.arbitrage) return [];
+  const cfg = getArbitrageCfg().directorate;
+  const masterworks = ((G.topology && G.topology.crossAxiomCount) || 0) + ((G.harmonic && G.harmonic.apexMasterworkCount) || 0) +
+    ((G.symbiosis && G.symbiosis.singularityMasterworkCount) || 0) + ((G.alchemical && G.alchemical.pentaMasterworkCount) || 0) +
+    ((G.resonanceDomino && G.resonanceDomino.hexaMasterworkCount) || 0) + ((G.horizon && G.horizon.heptaMasterworkCount) || 0) +
+    ((G.continuum && G.continuum.octaMasterworkCount) || 0) + ((G.axiom && G.axiom.nonaMasterworkCount) || 0) +
+    ((G.eclipse && G.eclipse.decaMasterworkCount) || 0);
+  const unlocked = (wave >= (cfg.unlockWave || 5)) ||
+    (wave >= (cfg.earlyUnlockWave || 3) && masterworks >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.arbitrage.arbitrageThreats = [];
+    return [];
+  }
+
+  const freq = G.arbitrage.motifFreq || {};
+  const trig = cfg.triggerCount || 2;
+  const cap = Math.min(4, 1 + Math.floor(wave / 4));
+  const picks = [];
+  const names = [];
+
+  if ((freq.dipole || 0) >= trig) { picks.push('dipole_breaker'); names.push('DIPOLE-B'); }
+  if ((freq.quench || 0) >= trig) { picks.push('quench_leech'); names.push('QUENCH-L'); }
+  if ((freq.crowd || 0) >= trig) { picks.push('crowd_splitter'); names.push('SPLITTER'); }
+
+  G.arbitrage.arbitrageThreats = names;
+  if (picks.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateArbitrageSystems(dt) {
+  if (!G || !G.arbitrage) return;
+  const ar = G.arbitrage;
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(ar.dipoleArcs);
+  decay(ar.quenchRings);
+  decay(ar.crowdRings);
 }

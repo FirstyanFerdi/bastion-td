@@ -3233,3 +3233,29 @@ Mengakomodasi ekspansi jumlah peta dari **7** menjadi **17 sektor lengkap** (`10
 - `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
 - `node tests/smoke.js`: **LULUS (`OK state=over wave=3 lives=12 towers=24 score=164536 steps=77050`)**
 - **Seluruh 46 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 46 TEST SUITES + AUDIT + SMOKE PASSED`).**
+
+
+---
+
+## 58. Implementasi Bastion TD 36.0: *The Branch Dipole, Relay Quench & Crowd Compression Engine* (Opsi A)
+
+### 58.1 Tiga Aksioma Baru & Sinergi Lintas-11-Era (`25.0 × 26.0 × 27.0 × 29.0 × 30.0 × 31.0 × 32.0 × 33.0 × 34.0 × 35.0 × 36.0`)
+1. **Aksioma 1 — Polaritas Cabang Upgrade (`A × B`) & Pemburuan Siluman ([js/data.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/data.js), [js/state.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js)):**
+   - **Complementary Branch Dipole (`processBranchDipoleHit`):** Hantaman bergantian dari menara spesialis **`Branch A`** dan **`Branch B`** tipe berbeda dalam `2.5s` memicu *Dipole Convergence* (`1.28x` Amplify Damage, `18%` Armor Shred berlebih ke *Sub-Armor Hollowing 34.0*, plus efek hibrida `1.0s` stun untuk `cryo`/`tesla` atau *Frag Blast AoE* untuk senjata kinetik/plasma).
+   - **Exposed Ambush Multiplier (`processStealthAmbush`):** Musuh `stealth`/`burrowed` yang terbongkar (`revealT > 0`) memasuki status `ambushExposedT = 3.0s`, menerima **+40% Ambush Crit** otomatis serta **`+8 Gold` Intel Bounty** saat tumbang ([killEnemy](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/state.js)), sekaligus meretakkan `dipole_breaker`.
+2. **Aksioma 2 — *Relay Shutdown Quench* & *Crowd Density Compression* ([js/towers.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/towers.js)):**
+   - **Relay Shutdown Quench (`quenchOverheatedRelay`):** Pulsa `cryo` dalam jarak `2.6` petak dari *Fission Relay* yang sedang *thermal shutdown* (`shutdownT > 0`) memangkas `shutdownT` `-1.5s`, mendinginkan menara sekitar `-25 Heat`, dan memicu *Vapor Nova* (`40 cryo DMG` + `1.5s` Slow).
+   - **Crowd Density Harmonic Shock (`processCrowdCompression`):** Minimal `3` musuh berdesakan (`<= 48px`) yang dihantam `plasma`, `rail`, `fusion_*`, atau `tesla` (`Tier >= 1`) meledak dalam gelombang kompresi (`22 + 8 × jumlah` damage Energi + menguras `-35 Shield`), serta memecah `quench_leech` (`+35G`).
+3. **Aksioma 3 — Pangkat Veteran Menara (`t.kills`), *Undeca-Era Masterwork* & AI *Paradox Arbitrage* ([js/enemies.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/enemies.js), [js/waves.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/waves.js)):**
+   - **Veteran Rank Milestones (`checkTowerVeteranMilestone`):** Setiap `10` kill per menara menaikkan `veteranRank` (maks `5`), langsung mereset `t.cd = 0` dan memberi bonus permanen `+6% Attack Speed` per pangkat (`updateTower`).
+   - **Undeca-Era Singularity Masterwork (`eraCount >= 11`):** Kaskade lintas **11 Era** (`25.0–36.0`) di `evaluateEmergentNovelty` menganugerahi **+500 Gold**, **+8 Nanite Cores**, menormalisasi seluruh `relay.shutdownT = 0`, dan mendinginkan seluruh `heat = 0`.
+   - **3 Unit Counter AI (*Paradox Arbitrage Directorate* — `analyzeParadoxArbitrage`):** **`dipole_breaker`** (meredam konvergensi `A × B`; retak oleh *Ambush Crit* / *Hollowing* `+32G`), **`quench_leech`** (memperpanjang `shutdownT` Relay; retak oleh *Crowd Shock* `+35G`), dan **`crowd_splitter`** (mendorong pisah kerumunan kawan; retak oleh *Spotter-Apex T0->T2* `+40G`).
+4. **Visual Kanvas Diegetik ([js/render.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/render.js), [js/sprites.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/sprites.js), [js/main.js](file:///d:/PROJEK%20COBA%20COBA/bastion-td/js/main.js)):**
+   - Menambahkan `drawArbitrageFieldVfx`, `drawArbitrageHUD` (`bx=197, by=226`), cincin status *Ambush Exposed* dan 3 unit *Paradox Arbitrage* di `drawEnemy`, ekspor simbol 36.0 pada `window.__nb`, serta mempertahankan ketat **23 tombol `.cbtn`**.
+
+### 58.2 Hasil Pengujian & Verifikasi Komprehensif
+- `node tests/test_paradox_arbitrage.js`: **LULUS (`ALL BASTION TD 36.0 BRANCH DIPOLE, RELAY QUENCH & CROWD COMPRESSION TESTS PASSED!`)**
+- `node tests/test_sectors.js`: **LULUS (`ALL BASTION TD MULTI-SECTOR TESTS PASSED WITH 100% SUCCESS!`)**
+- `node tests/audit_bugs.js`: **ZERO STATIC INCONSISTENCY BUGS FOUND! (`64 SFX calls / 65 cases`, `63 HTML element IDs`)**
+- `node tests/smoke.js`: **LULUS (`OK state=over wave=5 lives=12 towers=24 score=212167 steps=23352`)**
+- **Seluruh 47 Unit Test Suites (`tests/test_*.js`): 100% LULUS (`ALL 47 TEST SUITES + AUDIT + SMOKE PASSED`).**
