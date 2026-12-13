@@ -252,6 +252,12 @@ function onWaveClear() {
     G.arbitrage.motifFreq.quench = Math.floor((G.arbitrage.motifFreq.quench || 0) * 0.5);
     G.arbitrage.motifFreq.crowd = Math.floor((G.arbitrage.motifFreq.crowd || 0) * 0.5);
   }
+  if (G.vindicator && G.vindicator.motifFreq) {
+    G.vindicator.motifFreq.intercept = Math.floor((G.vindicator.motifFreq.intercept || 0) * 0.5);
+    G.vindicator.motifFreq.flank = Math.floor((G.vindicator.motifFreq.flank || 0) * 0.5);
+    G.vindicator.motifFreq.freq = Math.floor((G.vindicator.motifFreq.freq || 0) * 0.5);
+    G.vindicator.motifFreq.surgical = Math.floor((G.vindicator.motifFreq.surgical || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;

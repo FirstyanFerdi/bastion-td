@@ -1204,6 +1204,10 @@ const ED = {
   dipole_breaker: { name: 'Dipole Branch Nullifier', hp: 520, speed: 66, r: 15, armor: 0.28, reward: 52, leak: 2, isDipoleBreaker: true, mass: 1.8, color: '#c084fc' },
   quench_leech: { name: 'Thermal Quench Siphon', hp: 480, speed: 72, r: 15, armor: 0.24, reward: 50, leak: 2, isQuenchLeech: true, mass: 1.6, color: '#fb7185' },
   crowd_splitter: { name: 'Acoustic Dispersal Carrier', hp: 960, speed: 46, r: 19, armor: 0.48, reward: 78, leak: 3, isCrowdSplitter: true, mass: 4.1, color: '#38bdf8' },
+  // 37.0 The Ballistic Interception, Rear-Arc Flank & Harmonic Frequency Engine: Resonance Vindicator
+  beam_interceptor: { name: 'Beam Deflection Drone', hp: 560, speed: 68, r: 15, armor: 0.26, reward: 54, leak: 2, isBeamInterceptor: true, mass: 1.9, color: '#22d3ee' },
+  rear_turtle: { name: 'Rear-Plated Juggernaut', hp: 880, speed: 48, r: 18, armor: 0.44, reward: 72, leak: 3, isRearTurtle: true, mass: 3.8, color: '#fbbf24' },
+  freq_drainer: { name: 'Grid Harmonic Leach', hp: 510, speed: 74, r: 14, armor: 0.22, reward: 52, leak: 2, isFreqDrainer: true, mass: 1.7, color: '#f472b6' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1412,6 +1416,13 @@ function buildSpawns(n) {
     const arList = analyzeParadoxArbitrage(n);
     for (let aIdx = 0; aIdx < arList.length; aIdx++) {
       add(8.0 + aIdx * 2.3, arList[aIdx]);
+    }
+  }
+  // 37.0 The Resonance Vindicator AI: Counter-Spawns for Sky-Shear, Rear-Arc Flank & Harmonic Frequency
+  if (typeof analyzeResonanceVindicator === 'function') {
+    const rvList = analyzeResonanceVindicator(n);
+    for (let rIdx = 0; rIdx < rvList.length; rIdx++) {
+      add(8.6 + rIdx * 2.4, rvList[rIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3700,7 +3711,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     bastion_leech: 4.6,
     dipole_breaker: 1.8,
     quench_leech: 1.6,
-    crowd_splitter: 4.1
+    crowd_splitter: 4.1,
+    beam_interceptor: 1.9,
+    rear_turtle: 3.8,
+    freq_drainer: 1.7
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4234,6 +4248,64 @@ const PARADOX_ARBITRAGE_CONFIG = {
     speedPerRank: 0.06
   },
   directorate: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2
+  }
+};
+
+// 37.0 The Ballistic Interception, Rear-Arc Flank & Harmonic Frequency Engine Config
+const RESONANCE_VINDICATOR_CONFIG = {
+  skyShear: {
+    interceptDist: 28,
+    splashMult: 1.45,
+    dmgMult: 1.35,
+    shieldStrip: 75,
+    deflectorRadius: 120,
+    deflectShield: 90,
+    interceptorBounty: 34
+  },
+  flank: {
+    maxAngleRad: 0.96,
+    armorBypass: 0.50,
+    dmgMult: 1.25,
+    surplusShred: 0.10,
+    exposedDur: 3.5,
+    turtleMult: 0.70,
+    turtleBounty: 36
+  },
+  freqResonance: {
+    highThreshold: 49.5,
+    lowThreshold: 49.2,
+    energyCritBonus: 0.18,
+    energyDmgMult: 1.12,
+    kineticRateBonus: 0.28,
+    cryoRestoreHz: 0.6,
+    relayRestoreRate: 0.25,
+    drainerHzPerSec: 0.5,
+    drainerResetHz: 1.5,
+    drainerBounty: 42
+  },
+  rubbleEcho: {
+    triggerRadius: 82,
+    echoRadius: 78,
+    dmg: 45,
+    stunDur: 0.7,
+    minInterval: 0.35
+  },
+  surgical: {
+    maxOverkillPct: 0.12,
+    minTargetMaxHp: 100,
+    bountyGold: 12,
+    heatCool: 10
+  },
+  masterwork: {
+    minEraCount: 12,
+    rewardGold: 600,
+    rewardCores: 10
+  },
+  vindicatorAI: {
     unlockWave: 5,
     earlyUnlockWave: 3,
     earlyUnlockMasterworks: 2,

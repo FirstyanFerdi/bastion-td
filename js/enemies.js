@@ -146,6 +146,10 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     dipoleCracked: false,
     quenchCracked: false,
     splitterCracked: false,
+    exposedFlank: 0,
+    interceptorCracked: false,
+    turtleCracked: false,
+    drainerCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -325,6 +329,12 @@ function updateEnemy(e, dt) {
   if (e.ambushExposedT > 0) e.ambushExposedT = Math.max(0, e.ambushExposedT - dt);
   if (e.quenchLeechCd > 0) e.quenchLeechCd = Math.max(0, e.quenchLeechCd - dt);
   if (e.splitterCd > 0) e.splitterCd = Math.max(0, e.splitterCd - dt);
+  if (e.exposedFlank > 0) e.exposedFlank = Math.max(0, e.exposedFlank - dt);
+  if (e.isFreqDrainer && !e.drainerCracked && typeof G !== 'undefined' && G) {
+    const drainRate = (typeof getVindicatorCfg === 'function') ? (getVindicatorCfg().freqResonance.drainerHzPerSec || 0.5) : 0.5;
+    G.gridFreq = Math.max(45.0, Math.min(50.0, (G.gridFreq !== undefined ? G.gridFreq : 50.0) - drainRate * dt));
+    if (e.emergentTags && !e.emergentTags.includes('freq_lock')) e.emergentTags.push('freq_lock');
+  }
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
     e.surplusShred = Math.max(0, e.surplusShred - dt * 0.08);
   }

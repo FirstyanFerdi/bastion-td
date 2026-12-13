@@ -574,6 +574,9 @@ function render() {
     }
   }
 
+  // 37.0 Resonance Vindicator Field VFX (Sky-Shear & Rubble Echo)
+  if (typeof drawVindicatorFieldVfx === 'function') drawVindicatorFieldVfx(c, time);
+
   // placement / hover / selection / casting
   if (G.casting) {
     drawCasting(c, time);
@@ -786,6 +789,9 @@ function render() {
   drawEclipseHUD(c, time);
   // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Compact Pill
   drawArbitrageHUD(c, time);
+
+  // 37.0 Resonance Vindicator Diegetic HUD
+  if (typeof drawVindicatorHUD === 'function') drawVindicatorHUD(c);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5557,6 +5563,76 @@ function drawArbitrageHUD(c, time) {
   } else {
     c.fillStyle = '#38bdf8';
     c.fillText('CRD:' + (ar.crowdCount || 0) + ' VET:' + (ar.veteranCount || 0), bx + bw - 7, by + 14.5);
+  }
+  c.restore();
+}
+
+// ============================================================
+// BASTION TD 37.0: RESONANCE VINDICATOR FIELD VFX & HUD
+// ============================================================
+function drawVindicatorFieldVfx(c, time) {
+  if (!G || !G.vindicator) return;
+  const v = G.vindicator;
+  if (v.skyShearArcs && v.skyShearArcs.length > 0) {
+    for (const a of v.skyShearArcs) {
+      const alpha = clamp(a.life / (a.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = alpha;
+      c.strokeStyle = a.deflected ? '#22d3ee' : '#f43f5e';
+      c.lineWidth = a.deflected ? 2.4 : 3.2;
+      c.beginPath();
+      c.moveTo(a.x1, a.y1);
+      c.lineTo(a.x2, a.y2);
+      c.stroke();
+      c.strokeStyle = a.deflected ? '#67e8f9' : '#fbbf24';
+      c.lineWidth = 2.0;
+      c.beginPath();
+      c.arc(a.x2, a.y2, (a.r || 42) * (1 - alpha * 0.35), 0, TAU);
+      c.stroke();
+      c.restore();
+    }
+  }
+  if (v.rubbleEchoRings && v.rubbleEchoRings.length > 0) {
+    for (const r of v.rubbleEchoRings) {
+      const alpha = clamp(r.life / (r.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.85;
+      c.strokeStyle = '#d6d3d1';
+      c.lineWidth = 2.6;
+      c.setLineDash([6, 4]);
+      c.beginPath();
+      c.arc(r.x, r.y, (r.r || 78) * (1 - alpha * 0.3), 0, TAU);
+      c.stroke();
+      c.restore();
+    }
+  }
+}
+
+function drawVindicatorHUD(c) {
+  if (!G || !G.vindicator || G.state === 'menu' || G.state === 'landing') return;
+  const v = G.vindicator;
+  const hasAny = (v.skyShearCount || 0) > 0 || (v.flankHits || 0) > 0 || (v.freqLockHits || 0) > 0 || (v.sagSurgeHits || 0) > 0 || (v.rubbleEchoCount || 0) > 0 || (v.surgicalKills || 0) > 0 || (v.vindicatorThreats && v.vindicatorThreats.length > 0);
+  if (!hasAny && G.wave < 3) return;
+  const bx = 197, by = 252, bw = 168, bh = 22;
+  c.save();
+  c.fillStyle = 'rgba(12,18,28,0.86)';
+  c.fillRect(bx, by, bw, bh);
+  const hz = (typeof G.gridFreq === 'number') ? G.gridFreq : 50.0;
+  const borderCol = hz >= 49.5 ? 'rgba(34,211,238,0.65)' : (hz < 49.2 ? 'rgba(251,191,36,0.75)' : 'rgba(148,163,184,0.45)');
+  c.strokeStyle = borderCol;
+  c.lineWidth = 1;
+  c.strokeRect(bx, by, bw, bh);
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = hz >= 49.5 ? '#22d3ee' : (hz < 49.2 ? '#fbbf24' : '#cbd5e1');
+  c.fillText(hz.toFixed(1) + 'Hz SS:' + (v.skyShearCount || 0) + ' FL:' + (v.flankHits || 0), bx + 6, by + 14.5);
+  c.textAlign = 'right';
+  if (v.vindicatorThreats && v.vindicatorThreats.length > 0) {
+    c.fillStyle = '#f472b6';
+    c.fillText('VND:' + v.vindicatorThreats[0].slice(0, 6).toUpperCase(), bx + bw - 6, by + 14.5);
+  } else {
+    c.fillStyle = '#34d399';
+    c.fillText('SG:' + (v.surgicalKills || 0) + ((v.duodecaMasterworkCount || 0) > 0 ? ' 12E:' + v.duodecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
   }
   c.restore();
 }

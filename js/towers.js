@@ -722,6 +722,13 @@ function updateTower(t, dt) {
     const vPer = (typeof getArbitrageCfg === 'function') ? (getArbitrageCfg().veteran.speedPerRank || 0.06) : 0.06;
     rateMult *= (1 + Math.min(0.30, t.veteranRank * vPer));
   }
+  // 37.0 Grid Sag Counter-Inertia: Kinetic towers gain +28% speed when G.gridFreq < 49.2 Hz
+  if (typeof G !== 'undefined' && G && typeof G.gridFreq === 'number' && (t.type === 'gatling' || t.type === 'rail')) {
+    const vCfg = (typeof getVindicatorCfg === 'function') ? getVindicatorCfg().freqResonance : { lowThreshold: 49.2, kineticRateBonus: 0.28 };
+    if (G.gridFreq < (vCfg.lowThreshold || 49.2)) {
+      rateMult *= (1 + (vCfg.kineticRateBonus || 0.28));
+    }
+  }
 
   let effRate = st.rate * rateMult;
   if (t.type === 'gatling' && t.branch === 'A') {
@@ -915,6 +922,10 @@ function explode(p) {
   if (typeof detonateSalvageScrapsAt === 'function') {
     detonateSalvageScrapsAt(p.x, p.y, p.splash || 65);
   }
+  // 37.0 Seismic Crag Rubble Echo on Plasma/Sky-Shear Detonation
+  if (typeof triggerRubbleEcho === 'function') {
+    triggerRubbleEcho(p.x, p.y, p.src, p.chain);
+  }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {
     const amp = amplifyCraterExplosion(p.x, p.y, p.splash);
@@ -989,7 +1000,13 @@ function explode(p) {
       }
       if (p.cryoInfused) { e.slowT = Math.max(e.slowT || 0, 1.5); e.slowAmt = Math.max(e.slowAmt || 0, 0.35); }
       const blastAng = Math.atan2(e.y - p.y, e.x - p.x);
-      dealDamage(e, p.dmg * fall, 'plasma', p.src, { chain: p.chain, fromAngle: blastAng });
+      if (p.skyShear) {
+        const sStrip = (typeof getVindicatorCfg === 'function') ? (getVindicatorCfg().skyShear.shieldStrip || 75) : 75;
+        if (e.shield > 0) e.shield = Math.max(0, e.shield - sStrip);
+        e.emergentTags = e.emergentTags || [];
+        if (!e.emergentTags.includes('sky_shear')) e.emergentTags.push('sky_shear');
+      }
+      dealDamage(e, p.dmg * fall, 'plasma', p.src, { chain: p.chain, fromAngle: blastAng, isSkyShear: !!p.skyShear });
     }
   }
   // 26.0 Corpse Matter Alchemy: Plasma Detonation & Shrapnel Chain
@@ -1041,6 +1058,7 @@ function cryoPulse(t, st, rangePx, effRate) {
   if (typeof triggerAirburstSplits === 'function') triggerAirburstSplits(t.x, t.y, rangePx, 'cryo', t);
   if (typeof processCryoHeatSiphon === 'function') processCryoHeatSiphon(t);
   if (typeof quenchOverheatedRelay === 'function') quenchOverheatedRelay(t.x, t.y, t);
+  if (typeof stabilizeGridFrequency === 'function') stabilizeGridFrequency(undefined, t);
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1166,6 +1184,7 @@ function fireRail(t, st, e) {
   if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(rActor, mx, my, mx + dx * len, my + dy * len);
   if (typeof recordFluxSlipstream === 'function') recordFluxSlipstream(mx, my, mx + dx * len * 0.72, my + dy * len * 0.72, rActor.ionized ? '#22d3ee' : '#fb7185');
   if (typeof registerRayAndCheckKnot === 'function') registerRayAndCheckKnot(mx, my, mx + dx * len, my + dy * len, t);
+  if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
@@ -1289,6 +1308,7 @@ function fireDeathRay(t, st, e) {
   const ex = t.x + dx * (st.range * TILE), ey = t.y + dy * (st.range * TILE);
   t.flash = 1; t.recoil = 1;
   addFx('rail', t.x, t.y, ex, ey, 0.24, '#c084fc', 6);
+  if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(t.x, t.y, ex, ey, t);
   addFx('beam', t.x, t.y, e.x, e.y, 0.22, '#38bdf8', 3.5);
   dealDamage(e, st.dmg, 'energy', t, { crit: true });
 

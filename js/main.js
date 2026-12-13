@@ -856,6 +856,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   ECLIPSE_INVERSION_CONFIG, getEclipseCfg, purifyEnemiesAround, invertEnemyHealPulse, hijackCarrierShieldPulse, rebuildTierLadders, processTierLadderHit, triggerBastionVengeance, checkPerimeterVengeanceOnKill, evaluateSpreadKillBonus, analyzeEclipseInquisitorate, updateEclipseSystems,
   // 36.0 The Branch Dipole, Relay Quench & Crowd Compression Exports
   PARADOX_ARBITRAGE_CONFIG, getArbitrageCfg, processBranchDipoleHit, processStealthAmbush, quenchOverheatedRelay, processCrowdCompression, checkTowerVeteranMilestone, analyzeParadoxArbitrage, updateArbitrageSystems,
+  // 37.0 The Ballistic Interception, Rear-Arc Flank & Harmonic Frequency Exports
+  RESONANCE_VINDICATOR_CONFIG, getVindicatorCfg, interceptPlasmaOrbWithRay, isRearFlankHit, processFlankWeakpoint, applyGridFreqResonance, stabilizeGridFrequency, triggerRubbleEcho, evaluateSurgicalKill, analyzeResonanceVindicator, updateVindicatorSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

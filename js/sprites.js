@@ -670,6 +670,19 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, r + 10, 0, TAU); c.stroke();
   }
+  if (e.isBeamInterceptor || e.isRearTurtle || e.isFreqDrainer) {
+    c.strokeStyle = e.isBeamInterceptor ? '#22d3ee' : (e.isRearTurtle ? '#fbbf24' : '#f472b6');
+    c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, r + 10, 0, TAU); c.stroke();
+  }
+  if (e.exposedFlank > 0) {
+    c.save();
+    c.strokeStyle = '#fbbf24';
+    c.lineWidth = 2.0;
+    c.setLineDash([4, 3]);
+    c.beginPath(); c.arc(0, 0, r + 7, Math.PI * 0.65, Math.PI * 1.35); c.stroke();
+    c.restore();
+  }
   if (e.shield > 0) {
     const pct = clamp(e.shield / e.maxShield, 0, 1);
     c.fillStyle = 'rgba(34,211,238,' + (0.1 + 0.12 * pct) + ')'; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill();
