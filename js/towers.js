@@ -249,14 +249,18 @@ function getTowerAmmoType(type) {
   return null;
 }
 
-function consumeTowerAmmo(t) {
+function consumeTowerAmmo(t, target) {
   if (t && t.leyline && typeof pulseLeylineRipple === 'function') pulseLeylineRipple(t);
   if (t && typeof ejectReloadCanister === 'function') ejectReloadCanister(t);
-  if (!G || !G.logistics) return;
+  const tgt = target || (t ? t.target : null);
+  if (t && tgt && typeof prepareTowerShotConjunction === 'function') prepareTowerShotConjunction(t, tgt);
+  if (!G) return;
+  t.shotsFired = (t.shotsFired || 0) + 1;
+  if (tgt && typeof processAmmoCadence === 'function') processAmmoCadence(t, tgt);
+  if (!G.logistics) return;
   if (G.aegisOverchargeT > 0 || G.harmonicCadenceT > 0) return;
   // 18.0 Ion Surge: Zero ammo burn for energy towers
   if (G && G.cataclysm && G.cataclysm.ionSurgeActive && (t.type === 'tesla' || t.type === 'beam' || t.type === 'plasma')) return;
-  t.shotsFired = (t.shotsFired || 0) + 1;
   const aType = getTowerAmmoType(t.type);
   if (aType && G.logistics[aType] !== undefined) {
     const policy = G.logistics.policy || 'standard';
@@ -794,7 +798,7 @@ function updateTower(t, dt) {
 }
 function fireGatling(t, st, e) {
   addTowerHeat(t, 1.2);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const mx = t.x + Math.cos(t.angle) * (28 + t.tier * 3), my = t.y + Math.sin(t.angle) * (28 + t.tier * 3);
   t.recoil = 1; t.flash = 1;
   const isFlak = t.branch === 'B';
@@ -859,7 +863,7 @@ function fireGatling(t, st, e) {
 const PLASMA_SPD = 430;
 function firePlasma(t, st, e) {
   addTowerHeat(t, 6.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const mx = t.x + Math.cos(t.angle) * 30, my = t.y + Math.sin(t.angle) * 30;
   const dist = Math.hypot(e.x - mx, e.y - my), tt = dist / PLASMA_SPD;
   let tx = e.x, ty = e.y;
@@ -925,6 +929,10 @@ function explode(p) {
   // 37.0 Seismic Crag Rubble Echo on Plasma/Sky-Shear Detonation
   if (typeof triggerRubbleEcho === 'function') {
     triggerRubbleEcho(p.x, p.y, p.src, p.chain);
+  }
+  // 38.0 Sympathetic Mine Sniping on Explosion
+  if (typeof triggerSympatheticDetonation === 'function') {
+    triggerSympatheticDetonation(p.x, p.y, null, null, p.splash || 55, p.src);
   }
   // 27.0 Acoustic Crater Shaped-Charge Amplification
   if (typeof amplifyCraterExplosion === 'function') {
@@ -1100,7 +1108,7 @@ function cryoPulse(t, st, rangePx, effRate) {
 const BOUNCE = 1.8;
 function fireTesla(t, st, e) {
   addTowerHeat(t, 4.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const hit = [e];
   // Hive Mutation: Grounding Rubber Hulls restricts chain bounce to 1
   const bonusTargets = (G && G.sector === 'abyssal') ? 2 : 0; // Sektor 07: Water conductivity (+2 targets)
@@ -1172,7 +1180,7 @@ function fireTesla(t, st, e) {
 }
 function fireRail(t, st, e) {
   addTowerHeat(t, 14.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const a = t.angle, dx = Math.cos(a), dy = Math.sin(a);
   const len = st.range * TILE + 30, mx = t.x + dx * (34 + t.tier * 4), my = t.y + dy * (34 + t.tier * 4);
   let crit = Math.random() < (st.crit + (hasPerk('targeting_matrix') ? 0.10 : 0));
@@ -1185,6 +1193,7 @@ function fireRail(t, st, e) {
   if (typeof recordFluxSlipstream === 'function') recordFluxSlipstream(mx, my, mx + dx * len * 0.72, my + dy * len * 0.72, rActor.ionized ? '#22d3ee' : '#fb7185');
   if (typeof registerRayAndCheckKnot === 'function') registerRayAndCheckKnot(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(mx, my, mx + dx * len, my + dy * len, t);
+  if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(mx, my, mx + dx * len, my + dy * len, 32, t);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
@@ -1283,7 +1292,7 @@ function fireRail(t, st, e) {
    ============================================================ */
 function fireHellfire(t, st, e) {
   addTowerHeat(t, 5.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const a = t.angle;
   const mx1 = t.x + Math.cos(a - 0.22) * 32, my1 = t.y + Math.sin(a - 0.22) * 32;
   const mx2 = t.x + Math.cos(a + 0.22) * 32, my2 = t.y + Math.sin(a + 0.22) * 32;
@@ -1303,12 +1312,13 @@ function fireHellfire(t, st, e) {
 
 function fireDeathRay(t, st, e) {
   addTowerHeat(t, 10.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const a = t.angle, dx = Math.cos(a), dy = Math.sin(a);
   const ex = t.x + dx * (st.range * TILE), ey = t.y + dy * (st.range * TILE);
   t.flash = 1; t.recoil = 1;
   addFx('rail', t.x, t.y, ex, ey, 0.24, '#c084fc', 6);
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(t.x, t.y, ex, ey, t);
+  if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(t.x, t.y, ex, ey, 32, t);
   addFx('beam', t.x, t.y, e.x, e.y, 0.22, '#38bdf8', 3.5);
   dealDamage(e, st.dmg, 'energy', t, { crit: true });
 
@@ -1363,7 +1373,7 @@ function updateZeroCore(t, st, dt) {
 
 function fireAntimatter(t, st, e) {
   addTowerHeat(t, 8.0);
-  consumeTowerAmmo(t);
+  consumeTowerAmmo(t, e);
   const mx = t.x + Math.cos(t.angle) * 32, my = t.y + Math.sin(t.angle) * 32;
   t.recoil = 1; t.flash = 1;
   G.proj.push({

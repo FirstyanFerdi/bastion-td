@@ -1208,6 +1208,10 @@ const ED = {
   beam_interceptor: { name: 'Beam Deflection Drone', hp: 560, speed: 68, r: 15, armor: 0.26, reward: 54, leak: 2, isBeamInterceptor: true, mass: 1.9, color: '#22d3ee' },
   rear_turtle: { name: 'Rear-Plated Juggernaut', hp: 880, speed: 48, r: 18, armor: 0.44, reward: 72, leak: 3, isRearTurtle: true, mass: 3.8, color: '#fbbf24' },
   freq_drainer: { name: 'Grid Harmonic Leach', hp: 510, speed: 74, r: 14, armor: 0.22, reward: 52, leak: 2, isFreqDrainer: true, mass: 1.7, color: '#f472b6' },
+  // 38.0 The Hazard Conjunction, Target Whip-Snap & Logistics Cadence Engine: Conjunction Saboteur
+  slag_sweeper: { name: 'Hazard Slag-Sweeper', hp: 620, speed: 64, r: 16, armor: 0.25, reward: 56, leak: 2, isSlagSweeper: true, mass: 2.2, color: '#f97316' },
+  juke_mirage: { name: 'Phase Juke Mirage', hp: 500, speed: 78, r: 14, armor: 0.20, reward: 54, leak: 2, isJukeMirage: true, mass: 1.5, color: '#38bdf8' },
+  ammo_leach: { name: 'Logistics Siphon Carrier', hp: 920, speed: 48, r: 18, armor: 0.42, reward: 74, leak: 3, isAmmoLeach: true, mass: 3.9, color: '#a855f7' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1423,6 +1427,13 @@ function buildSpawns(n) {
     const rvList = analyzeResonanceVindicator(n);
     for (let rIdx = 0; rIdx < rvList.length; rIdx++) {
       add(8.6 + rIdx * 2.4, rvList[rIdx]);
+    }
+  }
+  // 38.0 The Conjunction Saboteur AI: Counter-Spawns for Hazard Conjunction, Track-Lock, Whip-Snap & Cadence
+  if (typeof analyzeConjunctionSaboteur === 'function') {
+    const csList = analyzeConjunctionSaboteur(n);
+    for (let cIdx = 0; cIdx < csList.length; cIdx++) {
+      add(9.0 + cIdx * 2.4, csList[cIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3714,7 +3725,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     crowd_splitter: 4.1,
     beam_interceptor: 1.9,
     rear_turtle: 3.8,
-    freq_drainer: 1.7
+    freq_drainer: 1.7,
+    slag_sweeper: 2.2,
+    juke_mirage: 1.5,
+    ammo_leach: 3.9
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4310,6 +4324,66 @@ const RESONANCE_VINDICATOR_CONFIG = {
     earlyUnlockWave: 3,
     earlyUnlockMasterworks: 2,
     triggerCount: 2
+  }
+};
+
+// 38.0 The Hazard Conjunction, Target Whip-Snap & Logistics Cadence Engine Config
+const CONJUNCTION_SABOTEUR_CONFIG = {
+  hazardFusion: {
+    steamBoilDps: 55,
+    steamBrittleBonus: 0.15,
+    irradiatedShredMult: 2.2,
+    irradiatedBleedDur: 2.5,
+    mineFusionSplashMult: 1.65,
+    singPullRate: 28,
+    singDpsMult: 1.35,
+    sympatheticDist: 32,
+    mineSnipeRadiusMult: 1.45,
+    mineSnipeBaseDmg: 150
+  },
+  tracking: {
+    minConsecutiveHits: 3,
+    bonusPerStack: 0.12,
+    maxStacks: 4,
+    armorPiercePerStack: 0.15,
+    whipAngleRad: 0.873,
+    whipDmgMult: 1.35,
+    whipArcMult: 0.45
+  },
+  cadence: {
+    shotPeriod: 5,
+    barrageSplashMult: 1.45,
+    barrageKnockbackPx: 16,
+    rationRefundAmmo: 1,
+    rationBarricadeHeal: 18,
+    rationGold: 6,
+    standardCaltropDur: 6.0,
+    citadelKillCool: 0.20,
+    citadelEmpCleanseRadius: 180
+  },
+  masterwork: {
+    minEraCount: 13,
+    rewardGold: 750,
+    rewardCores: 12,
+    refillAmmo: 60,
+    healLives: 2,
+    maxLivesCap: 20
+  },
+  saboteurAI: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    sweeperRadius: 85,
+    sweeperArmorBonus: 0.45,
+    sweeperBurstDmg: 160,
+    sweeperBounty: 38,
+    jukeHitsTrigger: 3,
+    jukeStepPx: 28,
+    jukeBounty: 36,
+    leachDrainAmmo: 2,
+    leachRefundAllAmmo: 25,
+    leachBounty: 44
   }
 };
 

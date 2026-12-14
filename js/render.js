@@ -323,12 +323,21 @@ function drawHazards(c, time) {
       c.beginPath(); c.arc(h.x, h.y, h.r * (0.4 + 0.3 * Math.sin(time * 6)), 0, TAU); c.stroke();
     } else if (h.type === 'caltrops') {
       const k = clamp(h.life / h.max, 0, 1);
-      c.fillStyle = 'rgba(226,167,46,' + (0.15 * k) + ')'; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(242,193,79,' + (0.6 * k) + ')'; c.lineWidth = 1.2;
+      c.fillStyle = h._irradiated ? ('rgba(163,230,53,' + (0.22 * k) + ')') : ('rgba(226,167,46,' + (0.15 * k) + ')'); c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
+      c.strokeStyle = h._irradiated ? ('rgba(163,230,53,' + (0.8 * k) + ')') : ('rgba(242,193,79,' + (0.6 * k) + ')'); c.lineWidth = 1.2;
       for (let i = 0; i < 5; i++) {
         const q = i * TAU / 5 + time * 0.4, sx = h.x + Math.cos(q) * 14, sy = h.y + Math.sin(q) * 14;
         c.beginPath(); c.moveTo(sx - 3, sy); c.lineTo(sx + 3, sy); c.moveTo(sx, sy - 3); c.lineTo(sx + 3, sy); c.stroke();
       }
+    } else if (h.type === 'steam_boil') {
+      const k = clamp(h.life / h.max, 0, 1);
+      const g = c.createRadialGradient(h.x, h.y, 4, h.x, h.y, h.r);
+      g.addColorStop(0, 'rgba(103,232,249,' + (0.45 * k) + ')');
+      g.addColorStop(0.55, 'rgba(251,146,60,' + (0.28 * k) + ')');
+      g.addColorStop(1, 'rgba(34,211,238,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(h.x, h.y, h.r, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(103,232,249,' + (0.75 * k) + ')'; c.lineWidth = 2.0; c.setLineDash([6, 4]);
+      c.beginPath(); c.arc(h.x, h.y, h.r * (0.72 + 0.08 * Math.sin(time * 8)), 0, TAU); c.stroke(); c.setLineDash([]);
     } else if (h.type === 'frostfire') {
       const k = clamp(h.life / h.max, 0, 1);
       const g = c.createRadialGradient(h.x, h.y, 2, h.x, h.y, h.r);
@@ -576,6 +585,8 @@ function render() {
 
   // 37.0 Resonance Vindicator Field VFX (Sky-Shear & Rubble Echo)
   if (typeof drawVindicatorFieldVfx === 'function') drawVindicatorFieldVfx(c, time);
+  // 38.0 Conjunction Saboteur Field VFX (Hazard Fusion Links & Whip-Snap Arcs)
+  if (typeof drawConjunctionFieldVfx === 'function') drawConjunctionFieldVfx(c, time);
 
   // placement / hover / selection / casting
   if (G.casting) {
@@ -792,6 +803,8 @@ function render() {
 
   // 37.0 Resonance Vindicator Diegetic HUD
   if (typeof drawVindicatorHUD === 'function') drawVindicatorHUD(c);
+  // 38.0 Conjunction Saboteur Diegetic HUD
+  if (typeof drawConjunctionHUD === 'function') drawConjunctionHUD(c);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5633,6 +5646,78 @@ function drawVindicatorHUD(c) {
   } else {
     c.fillStyle = '#34d399';
     c.fillText('SG:' + (v.surgicalKills || 0) + ((v.duodecaMasterworkCount || 0) > 0 ? ' 12E:' + v.duodecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
+  }
+  c.restore();
+}
+
+// ============================================================
+// BASTION TD 38.0: CONJUNCTION SABOTEUR FIELD VFX & HUD
+// ============================================================
+function drawConjunctionFieldVfx(c, time) {
+  if (!G || !G.conjunction) return;
+  const cj = G.conjunction;
+  if (cj.fusionLinks && cj.fusionLinks.length > 0) {
+    for (const l of cj.fusionLinks) {
+      const alpha = clamp(l.life / (l.maxLife || 0.5), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.85;
+      c.strokeStyle = l.color || '#22d3ee';
+      c.lineWidth = 2.2;
+      c.setLineDash([5, 4]);
+      c.beginPath(); c.moveTo(l.x1, l.y1); c.lineTo(l.x2, l.y2); c.stroke();
+      c.restore();
+    }
+  }
+  if (cj.whipArcs && cj.whipArcs.length > 0) {
+    for (const w of cj.whipArcs) {
+      const alpha = clamp(w.life / (w.maxLife || 0.35), 0, 1);
+      c.save();
+      c.globalAlpha = alpha;
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(w.x1, w.y1); c.lineTo(w.x2, w.y2); c.stroke();
+      c.restore();
+    }
+  }
+  if (G.towers && G.enemies) {
+    for (const tw of G.towers) {
+      if (!tw || !(tw._lockStacks > 0)) continue;
+      const tgt = G.enemies.find(e => e && !e.dead && e.id === tw._trackId);
+      if (!tgt) continue;
+      c.save();
+      c.strokeStyle = 'rgba(249,115,22,0.55)';
+      c.lineWidth = 1.4;
+      c.setLineDash([3, 3]);
+      c.beginPath(); c.moveTo(tw.x, tw.y); c.lineTo(tgt.x, tgt.y); c.stroke();
+      c.restore();
+    }
+  }
+}
+
+function drawConjunctionHUD(c) {
+  if (!G || !G.conjunction || G.state === 'menu' || G.state === 'landing') return;
+  const cj = G.conjunction;
+  const hazTot = (cj.hazardFusionCount || 0) + (cj.mineSnipeCount || 0);
+  const hasAny = hazTot > 0 || (cj.trackLockHits || 0) > 0 || (cj.whipSnapCount || 0) > 0 || (cj.cadenceProcs || 0) > 0 || (cj.saboteurThreats && cj.saboteurThreats.length > 0);
+  if (!hasAny && G.wave < 3) return;
+  const bx = 197, by = 278, bw = 168, bh = 22;
+  c.save();
+  c.fillStyle = 'rgba(12,18,28,0.86)';
+  c.fillRect(bx, by, bw, bh);
+  c.strokeStyle = (cj.saboteurThreats && cj.saboteurThreats.length > 0) ? 'rgba(249,115,22,0.75)' : 'rgba(168,85,247,0.6)';
+  c.lineWidth = 1;
+  c.strokeRect(bx, by, bw, bh);
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#22d3ee';
+  c.fillText('HZ:' + hazTot + ' WS:' + (cj.whipSnapCount || 0), bx + 6, by + 14.5);
+  c.textAlign = 'right';
+  if (cj.saboteurThreats && cj.saboteurThreats.length > 0) {
+    c.fillStyle = '#f97316';
+    c.fillText('SBT:' + cj.saboteurThreats[0].slice(0, 6).toUpperCase(), bx + bw - 6, by + 14.5);
+  } else {
+    c.fillStyle = '#a855f7';
+    c.fillText('CD:' + (cj.cadenceProcs || 0) + ((cj.tridecaMasterworkCount || 0) > 0 ? ' 13E:' + cj.tridecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
   }
   c.restore();
 }

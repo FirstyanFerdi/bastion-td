@@ -150,6 +150,17 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     interceptorCracked: false,
     turtleCracked: false,
     drainerCracked: false,
+    isSlagSweeper: !!(d && d.isSlagSweeper) || type === 'slag_sweeper',
+    isJukeMirage: !!(d && d.isJukeMirage) || type === 'juke_mirage',
+    isAmmoLeach: !!(d && d.isAmmoLeach) || type === 'ammo_leach',
+    sweeperCracked: false,
+    mirageCracked: false,
+    leachCracked: false,
+    sweeperAbsorbed: 0,
+    _sweeperArmored: false,
+    jukeLockHits: 0,
+    lastLockTowerId: null,
+    whipSnappedT: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -330,10 +341,28 @@ function updateEnemy(e, dt) {
   if (e.quenchLeechCd > 0) e.quenchLeechCd = Math.max(0, e.quenchLeechCd - dt);
   if (e.splitterCd > 0) e.splitterCd = Math.max(0, e.splitterCd - dt);
   if (e.exposedFlank > 0) e.exposedFlank = Math.max(0, e.exposedFlank - dt);
+  if (e.whipSnappedT > 0) e.whipSnappedT = Math.max(0, e.whipSnappedT - dt);
   if (e.isFreqDrainer && !e.drainerCracked && typeof G !== 'undefined' && G) {
     const drainRate = (typeof getVindicatorCfg === 'function') ? (getVindicatorCfg().freqResonance.drainerHzPerSec || 0.5) : 0.5;
     G.gridFreq = Math.max(45.0, Math.min(50.0, (G.gridFreq !== undefined ? G.gridFreq : 50.0) - drainRate * dt));
     if (e.emergentTags && !e.emergentTags.includes('freq_lock')) e.emergentTags.push('freq_lock');
+  }
+  if (e.isSlagSweeper && !e.sweeperCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.hazards && G.hazards.length > 0) {
+    const sCfg = (typeof getConjunctionCfg === 'function') ? getConjunctionCfg().saboteurAI : { sweeperRadius: 85, sweeperArmorBonus: 0.45 };
+    const rad = sCfg.sweeperRadius || 85;
+    for (let hi = G.hazards.length - 1; hi >= 0; hi--) {
+      const h = G.hazards[hi];
+      if (!h || h.type === 'drone' || h.type === 'chrono_echo') continue;
+      if (Math.hypot((h.x || 0) - e.x, (h.y || 0) - e.y) <= rad) {
+        G.hazards.splice(hi, 1);
+        e.sweeperAbsorbed = (e.sweeperAbsorbed || 0) + 1;
+        if (!e._sweeperArmored) {
+          e._sweeperArmored = true;
+          e.armor = Math.min(0.85, (e.armor || 0) + (sCfg.sweeperArmorBonus || 0.45));
+        }
+        if (typeof addText === 'function') addText(e.x, e.y - 22, '🛡 HAZARD ABSORBED!', '#f97316', 11);
+      }
+    }
   }
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
     e.surplusShred = Math.max(0, e.surplusShred - dt * 0.08);

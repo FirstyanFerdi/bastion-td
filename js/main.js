@@ -858,6 +858,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   PARADOX_ARBITRAGE_CONFIG, getArbitrageCfg, processBranchDipoleHit, processStealthAmbush, quenchOverheatedRelay, processCrowdCompression, checkTowerVeteranMilestone, analyzeParadoxArbitrage, updateArbitrageSystems,
   // 37.0 The Ballistic Interception, Rear-Arc Flank & Harmonic Frequency Exports
   RESONANCE_VINDICATOR_CONFIG, getVindicatorCfg, interceptPlasmaOrbWithRay, isRearFlankHit, processFlankWeakpoint, applyGridFreqResonance, stabilizeGridFrequency, triggerRubbleEcho, evaluateSurgicalKill, analyzeResonanceVindicator, updateVindicatorSystems,
+  // 38.0 The Hazard Conjunction, Target Whip-Snap & Logistics Cadence Exports
+  CONJUNCTION_SABOTEUR_CONFIG, getConjunctionCfg, resolveHazardConjunction, triggerSympatheticDetonation, previewTrackLockStacks, prepareTowerShotConjunction, processAmmoCadence, processConjunctionHit, crackAmmoLeach, crackSlagSweeper, crackJukeMirage, analyzeConjunctionSaboteur, updateConjunctionSystems, consumeTowerAmmo,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

@@ -2062,7 +2062,7 @@ function renderLandingPage(actFilter) {
   if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
     lpActiveAct = actFilter;
   }
-  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical') {
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical' || actFilter === 'demo_conjunction') {
     lpDemoMode = actFilter.replace('demo_', '');
   }
   const shell = $('lpShell');
@@ -2089,7 +2089,8 @@ function renderLandingPage(actFilter) {
     comet: { title: 'CRYO-PLASMA COMET CATALYSIS', sub: 'Bola Plasma melintasi kabut Cryo menjadi komet super-cepat dengan ledakan armor shred luas.' },
     circuit: { title: 'SURFACE CIRCUIT + HARMONIC CHORD', sub: 'Listrik Tesla merambat di genangan Acid/Wet lantai sekaligus menyelaraskan chord 2 menara.' },
     symbiosis: { title: 'POLARITY TETHER + CASCADE x5 OMEGA', sub: 'Target Plasma (+Pole) & Cryo (-Pole) saling menarik dan bertabrakan di jalur Flux Slipstream!' },
-    alchemical: { title: 'CRYO AIRBURST + 4-STATUS MELTDOWN', sub: 'Cryo memecah Plasma di udara jadi 3 pecahan & 4 debuff memicu Domino Status Meltdown!' }
+    alchemical: { title: 'CRYO AIRBURST + 4-STATUS MELTDOWN', sub: 'Cryo memecah Plasma di udara jadi 3 pecahan & 4 debuff memicu Domino Status Meltdown!' },
+    conjunction: { title: 'HAZARD CONJUNCTION + WHIP-SNAP 38.0', sub: 'Tumpukan Radiation + Water meletus jadi Steam Boil sementara rotasi cepat >=50 deg melepas 1.35x Whip-Snap & memicu Mine!' }
   };
   const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
 
@@ -2142,6 +2143,7 @@ function renderLandingPage(actFilter) {
               '<button class="lp-demo-tab' + (lpDemoMode === 'circuit' ? ' active' : '') + '" data-lp-demo="circuit" tabindex="-1">&#9889; Circuit</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'symbiosis' ? ' active' : '') + '" data-lp-demo="symbiosis" tabindex="-1">&#9879; Polarity 29.0</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'alchemical' ? ' active' : '') + '" data-lp-demo="alchemical" tabindex="-1">&#128293; Airburst 30.0</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'conjunction' ? ' active' : '') + '" data-lp-demo="conjunction" tabindex="-1">&#9889; Conjunction 38.0</button>' +
             '</div>' +
           '</div>' +
           '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
@@ -2321,6 +2323,7 @@ function renderLandingPage(actFilter) {
         '<div class="lp-combo-card"><div class="lp-combo-title">&#9670; Photon Prism + Rail/Plasma = 3x Optical Ricochet</div><div class="lp-combo-desc">Taruh Photon Prism di jalur belokan dan putar dengan [R] agar laser memantul balik menghantam sisi belakang musuh (Crossfire Pin).</div><button class="lp-watch-btn" data-lp-watch="optics" tabindex="-1">&#9654; Tonton Pantulan 3x</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#128293; Cryo + Plasma = Cryo-Plasma Comet</div><div class="lp-combo-desc">Tembakkan bola Plasma menembus kabut beku Cryo untuk mengubah proyektil menjadi komet berkecepatan tinggi penghancur armor.</div><button class="lp-watch-btn" data-lp-watch="comet" tabindex="-1">&#9654; Tonton Cryo-Comet</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#9762; Tesla + Surface Circuit = Lantai Listrik &amp; Harmonic Chord</div><div class="lp-combo-desc">Sambungkan petir Tesla ke target di atas genangan acid, oli, atau es, lalu padukan tembakan 2 kelas menara (&le;0.18s) untuk Harmonic Chord.</div><button class="lp-watch-btn" data-lp-watch="circuit" tabindex="-1">&#9654; Tonton Surface Circuit</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#128165; Hazard Conjunction + Whip-Snap (38.0)</div><div class="lp-combo-desc">Tumpuk genangan Radiation &amp; Water menjadi Steam Boil atau ledakkan Mine dari jauh lewat sinar Rail saat menara berputar &ge;50&deg; (Whip-Snap 1.35x).</div><button class="lp-watch-btn" data-lp-watch="conjunction" tabindex="-1">&#9654; Tonton Conjunction 38.0</button></div>' +
       '</div>' +
       '<div class="lp-keybinds"><span><b>[1-6]</b> Build Tower</span><span><b>[SPACE]</b> Launch / Speed Wave</span><span><b>[TAB]</b> Pilot Titan Mech</span><span><b>[B]</b> Barricade</span><span><b>[R]</b> Rotate Prism</span><span><b>[E/Q]</b> Commander Skills</span><span><b>[CLICK]</b> Trigger Map Hazard</span></div>' +
     '</section>';
@@ -2596,6 +2599,33 @@ function drawHeroDiorama(dt) {
     c.beginPath(); c.arc(enemies[2].x, enemies[2].y, 18 + (t * 28) % 34, 0, Math.PI * 2); c.stroke();
     c.fillStyle = '#e879f9'; c.font = '700 11px monospace';
     c.fillText('☢ AIRBURST 3x + 4-STATUS MELTDOWN!', 145, 44);
+  } else if (lpDemoMode === 'conjunction') {
+    // 38.0 Hazard Conjunction (Radiation + Water -> Steam Boil) + Whip-Snap >=50° + Sympathetic Mine
+    c.fillStyle = 'rgba(249, 115, 22, 0.24)';
+    c.beginPath(); c.arc(205, 132, 34, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(56, 189, 248, 0.24)';
+    c.beginPath(); c.arc(238, 156, 34, 0, Math.PI * 2); c.fill();
+    const boilR = 46 + Math.sin(t * 6) * 4;
+    c.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+    c.lineWidth = 2.2;
+    c.setLineDash([6, 4]);
+    c.beginPath(); c.arc(220, 145, boilR, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    if (drawSpr) {
+      try {
+        const swingAng = Math.sin(t * 2.4) * 1.1;
+        drawSpr(c, 'rail', 1, { x: 145, y: 185, angle: swingAng }, t);
+        drawSpr(c, 'plasma', 1, { x: 300, y: 155, angle: 0.4 }, t);
+      } catch (_) {}
+    }
+    const mineX = 315, mineY = 225;
+    c.fillStyle = 'rgba(251, 191, 36, 0.26)';
+    c.beginPath(); c.arc(mineX, mineY, 20 + (t * 24) % 24, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = 2.6;
+    c.beginPath(); c.moveTo(145, 185); c.lineTo(enemies[2].x, enemies[2].y); c.lineTo(enemies[0].x, enemies[0].y); c.stroke();
+    c.fillStyle = '#67e8f9'; c.font = '700 11px monospace';
+    c.fillText('♨ STEAM BOIL + WHIP-SNAP 1.35x + MINE SNIPE!', 110, 44);
   } else {
     // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
     c.fillStyle = 'rgba(163, 230, 53, 0.20)';

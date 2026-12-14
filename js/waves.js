@@ -258,6 +258,12 @@ function onWaveClear() {
     G.vindicator.motifFreq.freq = Math.floor((G.vindicator.motifFreq.freq || 0) * 0.5);
     G.vindicator.motifFreq.surgical = Math.floor((G.vindicator.motifFreq.surgical || 0) * 0.5);
   }
+  if (G.conjunction && G.conjunction.motifFreq) {
+    G.conjunction.motifFreq.hazard = Math.floor((G.conjunction.motifFreq.hazard || 0) * 0.5);
+    G.conjunction.motifFreq.lock = Math.floor((G.conjunction.motifFreq.lock || 0) * 0.5);
+    G.conjunction.motifFreq.whip = Math.floor((G.conjunction.motifFreq.whip || 0) * 0.5);
+    G.conjunction.motifFreq.cadence = Math.floor((G.conjunction.motifFreq.cadence || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;
@@ -592,12 +598,19 @@ function update(dt) {
         addFx('tracer', BASE_PT.x, BASE_PT.y, target.x, target.y, 0.1, '#f43f5e', 2.5);
         burst(target.x, target.y, 4, '#f43f5e', 70, 0.25, 2, false);
         dealDamage(target, dmg, 'energy', null);
+        if (G && G.towers) {
+          const cleanRad = (typeof getConjunctionCfg === 'function') ? (getConjunctionCfg().cadence.citadelEmpCleanseRadius || 180) : 180;
+          for (const tw of G.towers) {
+            if (tw && tw.empT > 0 && Math.hypot((tw.x || 0) - BASE_PT.x, (tw.y || 0) - BASE_PT.y) <= cleanRad) tw.empT = 0;
+          }
+        }
         Sfx.play('hit');
       }
     }
   }
 
   // Hazards tick
+  if (typeof resolveHazardConjunction === 'function') resolveHazardConjunction(dt);
   for (let i = G.hazards.length - 1; i >= 0; i--) {
     const h = G.hazards[i];
     h.life -= dt;
@@ -609,6 +622,26 @@ function update(dt) {
           e.revealT = 2.0;
           dealDamage(e, h.dps * dt, 'phys', null);
           if (hasPerk('nanite_infusion') && e.armor > 0) e.shred = Math.min(e.armor, e.shred + 0.15 * dt);
+          if (h._irradiated) {
+            if (e.armor > 0) e.shred = Math.min(e.armor, (e.shred || 0) + 0.15 * (h.shredMult || 2.2) * dt);
+            e.bleedT = Math.max(e.bleedT || 0, h.bleedDur || 2.5);
+            e.bleedDps = Math.max(e.bleedDps || 0, 18);
+            e.emergentTags = e.emergentTags || [];
+            if (!e.emergentTags.includes('hazard_fusion')) e.emergentTags.push('hazard_fusion');
+            if (e.isJukeMirage && !e.mirageCracked && typeof crackJukeMirage === 'function') crackJukeMirage(e);
+          }
+        }
+      }
+    } else if (h.type === 'steam_boil') {
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= (h.r + e.r) ** 2) {
+          e.brittle = Math.max(e.brittle || 0, h.brittleBonus || 0.15);
+          e.brittleT = Math.max(e.brittleT || 0, 1.5);
+          e.emergentTags = e.emergentTags || [];
+          if (!e.emergentTags.includes('hazard_fusion')) e.emergentTags.push('hazard_fusion');
+          if (e.isJukeMirage && !e.mirageCracked && typeof crackJukeMirage === 'function') crackJukeMirage(e);
+          dealDamage(e, (h.dps || 55) * dt, 'energy', h.src, { isReaction: true });
         }
       }
     } else if (h.type === 'radiation') {

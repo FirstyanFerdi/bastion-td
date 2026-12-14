@@ -654,6 +654,19 @@ function newGame(keepSpeed) {
       rubbleEchoRings: [],
       motifFreq: { intercept: 0, flank: 0, freq: 0, surgical: 0 },
       vindicatorThreats: []
+    },
+    conjunction: {
+      hazardFusionCount: 0,
+      mineSnipeCount: 0,
+      trackLockHits: 0,
+      whipSnapCount: 0,
+      cadenceProcs: 0,
+      discoveredTrideca: {},
+      tridecaMasterworkCount: 0,
+      fusionLinks: [],
+      whipArcs: [],
+      motifFreq: { hazard: 0, lock: 0, whip: 0, cadence: 0 },
+      saboteurThreats: []
     }
   };
   initDoctrineSkills();
@@ -1518,6 +1531,9 @@ function mechFireVulcan(tx, ty) {
   }
   if (typeof interceptPlasmaOrbWithRay === 'function') {
     interceptPlasmaOrbWithRay(bx, by, bx + nx * 260, by + ny * 260, { id: 'titan_mech', type: 'mech' });
+  }
+  if (typeof triggerSympatheticDetonation === 'function') {
+    triggerSympatheticDetonation(bx, by, bx + nx * 260, by + ny * 260, 32, { id: 'titan_mech', type: 'mech' });
   }
   if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('mech_vulcan');
 
@@ -2561,6 +2577,16 @@ function dealDamage(e, amount, type, src, opts) {
       effArmor *= (1 - (fCfg.armorBypass !== undefined ? fCfg.armorBypass : 0.50));
       opts._flankArmorBypassed = true;
     }
+    if (opts && opts.isSympatheticMine) {
+      effArmor = 0;
+    } else if (typeof previewTrackLockStacks === 'function') {
+      const lockSt = previewTrackLockStacks(e, src, opts);
+      if (lockSt > 0) {
+        const piercePer = (typeof getConjunctionCfg === 'function') ? (getConjunctionCfg().tracking.armorPiercePerStack || 0.15) : 0.15;
+        effArmor *= Math.max(0, 1 - piercePer * lockSt);
+        opts._trackLockArmorPierced = true;
+      }
+    }
     a *= (1 - effArmor);
   }
   if (e.brittleT > 0) a *= 1 + (e.brittle || 0.35);
@@ -2964,6 +2990,10 @@ function dealDamage(e, amount, type, src, opts) {
   if (typeof applyGridFreqResonance === 'function' && src && !opts.isReaction && !opts.isSupernova) {
     a = applyGridFreqResonance(e, src, a, type, opts);
   }
+  // 38.0 Track-Lock Tunneling, Whip-Snap Switch, 5th-Shot Cadence Modifiers & Conjunction Saboteur AI
+  if (typeof processConjunctionHit === 'function' && !opts.isSupernova) {
+    a = processConjunctionHit(e, src, a, type, opts);
+  }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
     opts.crit = false;
@@ -3279,6 +3309,10 @@ function killEnemy(e, src) {
   }
   if (typeof evaluateSurgicalKill === 'function') {
     evaluateSurgicalKill(e, src);
+  }
+  if (G && typeof G.citadelCd === 'number' && G.citadelCd > 0) {
+    const cCool = (typeof getConjunctionCfg === 'function') ? (getConjunctionCfg().cadence.citadelKillCool || 0.20) : 0.20;
+    G.citadelCd = Math.max(0, G.citadelCd - cCool);
   }
 
   // 16.0 The Adaptive Entropy Matrix: Tracking & Heist Resolution
@@ -8055,6 +8089,8 @@ function updateBastion20Systems(dt) {
   updateArbitrageSystems(dt);
   // 37.0 The Ballistic Interception, Rear-Arc Flank & Harmonic Frequency Systems
   updateVindicatorSystems(dt);
+  // 38.0 The Hazard Conjunction, Target Whip-Snap & Logistics Cadence Systems
+  updateConjunctionSystems(dt);
 }
 
 /* ============================================================
@@ -9495,6 +9531,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags35 = ['septic_heal', 'shield_circuit', 'tier_ladder', 'bastion_vengeance', 'multi_front'];
     const tags36 = ['branch_dipole', 'ambush_crit', 'relay_quench', 'crowd_compression', 'veteran_surge'];
     const tags37 = ['sky_shear', 'rear_flank', 'freq_lock', 'rubble_echo', 'surgical_kill'];
+    const tags38 = ['hazard_fusion', 'sympathetic_mine', 'track_lock', 'whip_snap', 'logistics_cadence'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9507,6 +9544,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has35 = clean.some(s => tags35.includes(s));
     const has36 = clean.some(s => tags36.includes(s));
     const has37 = clean.some(s => tags37.includes(s));
+    const has38 = clean.some(s => tags38.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9517,7 +9555,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0) + (has38 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9532,6 +9570,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has35) activeEras.push('35');
       if (has36) activeEras.push('36');
       if (has37) activeEras.push('37');
+      if (has38) activeEras.push('38');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9700,6 +9739,42 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addText === 'function') addText(x || 480, (y || 300) - 70, '★ DUODECA-ERA OMEGA CONVERGENCE! +' + mGold + 'G +' + mCores + ' CORES ★', '#22d3ee', 18);
         } else {
           G.vindicator.discoveredDuodeca[mwSig]++;
+        }
+      }
+      if (eraCount >= 13 && G.conjunction) {
+        if (!G.conjunction.discoveredTrideca[mwSig]) {
+          const tCfg = getConjunctionCfg().masterwork;
+          const tGold = tCfg.rewardGold || 750;
+          const tCores = tCfg.rewardCores || 12;
+          const tAmmo = tCfg.refillAmmo || 60;
+          G.conjunction.discoveredTrideca[mwSig] = 1;
+          G.conjunction.tridecaMasterworkCount = (G.conjunction.tridecaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + tGold;
+          em.totalBonusGold = (em.totalBonusGold || 0) + tGold;
+          bountyGold += tGold;
+          if (typeof addCores === 'function') addCores(tCores);
+          if (G.logistics) {
+            G.logistics.kinetic = Math.min(G.logistics.maxKinetic || 1000, (G.logistics.kinetic || 0) + tAmmo);
+            G.logistics.plasma = Math.min(G.logistics.maxPlasma || 150, (G.logistics.plasma || 0) + tAmmo);
+            G.logistics.cryo = Math.min(G.logistics.maxCryo || 80, (G.logistics.cryo || 0) + tAmmo);
+          }
+          if (typeof G.lives === 'number' && G.lives > 0) {
+            G.lives = Math.min(tCfg.maxLivesCap || 20, G.lives + (tCfg.healLives || 2));
+          }
+          G.hazards = G.hazards || [];
+          const sec = (typeof MAP_SECTORS !== 'undefined' && G.sector && MAP_SECTORS[G.sector]) ? MAP_SECTORS[G.sector] : (typeof MAP_SECTORS !== 'undefined' ? MAP_SECTORS.foundry : null);
+          if (sec && sec.leylines) {
+            for (const key of Object.keys(sec.leylines)) {
+              const ly = sec.leylines[key];
+              if (!ly) continue;
+              const lx = ly.c * TILE + TILE / 2, lyPos = ly.r * TILE + TILE / 2;
+              G.hazards.push({ type: 'caltrops', x: lx, y: lyPos, r: 44, life: 12, max: 12, dps: 28, src: null });
+              G.hazards.push({ type: 'mine', x: lx + 12, y: lyPos, r: 22, life: 25, max: 25, src: null });
+            }
+          }
+          if (typeof addText === 'function') addText(x || 480, (y || 300) - 80, '★ TRIDECA-ERA OMEGA SINGULARITY! +' + tGold + 'G +' + tCores + ' CORES ★', '#f97316', 19);
+        } else {
+          G.conjunction.discoveredTrideca[mwSig]++;
         }
       }
     }
@@ -13556,6 +13631,7 @@ function processCrowdCompression(e, src, a, type, opts) {
   if (opts) opts.chain = ch;
   if (typeof addText === 'function') addText(e.x, e.y - 26, '🔊 CROWD SHOCK x' + pack.length + '!', '#38bdf8', 12);
   if (typeof triggerRubbleEcho === 'function') triggerRubbleEcho(e.x, e.y, src, ch);
+  if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(e.x, e.y, null, null, rad, src);
   if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(ch, e.x, e.y);
   return pack.length;
 }
@@ -13872,6 +13948,9 @@ function evaluateSurgicalKill(e, src) {
     G.gold = (G.gold || 0) + (fCfg.drainerBounty || 42);
     if (typeof addText === 'function') addText(e.x, e.y - 38, '+' + (fCfg.drainerResetHz || 1.5) + 'Hz +' + (fCfg.drainerBounty || 42) + 'G LEACH RESET', '#f472b6', 13);
   }
+  if (e.isAmmoLeach && !e.leachCracked && typeof crackAmmoLeach === 'function') {
+    crackAmmoLeach(e, 'SURGICAL KILL');
+  }
   return true;
 }
 
@@ -13920,4 +13999,443 @@ function updateVindicatorSystems(dt) {
       if (crag && crag._echoCd > 0) crag._echoCd = Math.max(0, crag._echoCd - dt);
     }
   }
+}
+
+/* ============================================================
+   BASTION TD 38.0: THE HAZARD CONJUNCTION, TARGET WHIP-SNAP
+   & LOGISTICS CADENCE ENGINE (CONJUNCTION SABOTEUR)
+   ============================================================ */
+function getConjunctionCfg() {
+  if (typeof CONJUNCTION_SABOTEUR_CONFIG !== 'undefined') return CONJUNCTION_SABOTEUR_CONFIG;
+  return {
+    hazardFusion: { steamBoilDps: 55, steamBrittleBonus: 0.15, irradiatedShredMult: 2.2, irradiatedBleedDur: 2.5, mineFusionSplashMult: 1.65, singPullRate: 28, singDpsMult: 1.35, sympatheticDist: 32, mineSnipeRadiusMult: 1.45, mineSnipeBaseDmg: 150 },
+    tracking: { minConsecutiveHits: 3, bonusPerStack: 0.12, maxStacks: 4, armorPiercePerStack: 0.15, whipAngleRad: 0.873, whipDmgMult: 1.35, whipArcMult: 0.45 },
+    cadence: { shotPeriod: 5, barrageSplashMult: 1.45, barrageKnockbackPx: 16, rationRefundAmmo: 1, rationBarricadeHeal: 18, rationGold: 6, standardCaltropDur: 6.0, citadelKillCool: 0.20, citadelEmpCleanseRadius: 180 },
+    masterwork: { minEraCount: 13, rewardGold: 750, rewardCores: 12, refillAmmo: 60, healLives: 2, maxLivesCap: 20 },
+    saboteurAI: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, sweeperRadius: 85, sweeperArmorBonus: 0.45, sweeperBurstDmg: 160, sweeperBounty: 38, jukeHitsTrigger: 3, jukeStepPx: 28, jukeBounty: 36, leachDrainAmmo: 2, leachRefundAllAmmo: 25, leachBounty: 44 }
+  };
+}
+
+function recordConjunctionLink(x1, y1, x2, y2, color) {
+  if (!G || !G.conjunction || !G.conjunction.fusionLinks) return;
+  G.conjunction.fusionLinks.push({ x1, y1, x2, y2, color: color || '#38bdf8', life: 0.5, maxLife: 0.5 });
+  if (G.conjunction.fusionLinks.length > 18) G.conjunction.fusionLinks.shift();
+}
+
+function resolveHazardConjunction(dt) {
+  if (!G || !G.hazards || G.hazards.length < 2) return 0;
+  const cfg = getConjunctionCfg().hazardFusion;
+  const isThermal = t => t === 'radiation' || t === 'frostfire' || t === 'frost_magma';
+  const isTrap = t => t === 'caltrops' || t === 'mine';
+  const isChem = t => t === 'radiation' || t === 'spore_cloud' || t === 'frostfire';
+  let reactions = 0;
+
+  for (let i = 0; i < G.hazards.length; i++) {
+    const h1 = G.hazards[i];
+    if (!h1 || h1.life <= 0 || h1.type === 'drone' || h1.type === 'chrono_echo') continue;
+    for (let j = i + 1; j < G.hazards.length; j++) {
+      const h2 = G.hazards[j];
+      if (!h2 || h2.life <= 0 || h2.type === 'drone' || h2.type === 'chrono_echo' || h1.type === h2.type) continue;
+      const dist = Math.hypot((h1.x || 0) - (h2.x || 0), (h1.y || 0) - (h2.y || 0));
+      if (dist > (h1.r || 35) + (h2.r || 35)) continue;
+
+      // 1. Singularity vortex pulls overlapping hazards inward and concentrates DPS +35%
+      if (h1.type === 'singularity' || h2.type === 'singularity') {
+        const sing = h1.type === 'singularity' ? h1 : h2;
+        const other = sing === h1 ? h2 : h1;
+        if (dist > 4 && typeof dt === 'number' && dt > 0) {
+          const pull = Math.min(dist, (cfg.singPullRate || 28) * dt);
+          other.x += ((sing.x - other.x) / dist) * pull;
+          other.y += ((sing.y - other.y) / dist) * pull;
+        }
+        if (!other._singAmp) {
+          other._singAmp = true;
+          other.dps = (other.dps || 20) * (cfg.singDpsMult || 1.35);
+          reactions++;
+          if (G.conjunction) {
+            G.conjunction.hazardFusionCount++;
+            G.conjunction.motifFreq.hazard++;
+            recordConjunctionLink(sing.x, sing.y, other.x, other.y, '#818cf8');
+          }
+        }
+        continue;
+      }
+
+      // 2. Radiation / Frostfire + Water Pool -> Steam Boil
+      const thermalWater = (isThermal(h1.type) && h2.type === 'water_pool') || (isThermal(h2.type) && h1.type === 'water_pool');
+      if (thermalWater && !h1._boilSpawned && !h2._boilSpawned && G.hazards.length < 28) {
+        h1._boilSpawned = true;
+        h2._boilSpawned = true;
+        const mx = (h1.x + h2.x) * 0.5, my = (h1.y + h2.y) * 0.5;
+        G.hazards.push({
+          type: 'steam_boil', x: mx, y: my, r: 68, life: 5.5, max: 5.5,
+          dps: cfg.steamBoilDps || 55, brittleBonus: cfg.steamBrittleBonus || 0.15, src: h1.src || h2.src
+        });
+        reactions++;
+        if (G.conjunction) {
+          G.conjunction.hazardFusionCount++;
+          G.conjunction.motifFreq.hazard++;
+          recordConjunctionLink(h1.x, h1.y, h2.x, h2.y, '#22d3ee');
+        }
+        if (typeof addRing === 'function') addRing(mx, my, 8, 68, 0.45, '#67e8f9', 3);
+        if (typeof addText === 'function') addText(mx, my - 20, '♨ STEAM BOIL FUSION!', '#67e8f9', 13);
+        if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([h1.type, 'hazard_fusion'], mx, my);
+        continue;
+      }
+
+      // 3. Caltrops / Mine + Radiation / Spore Cloud / Frostfire -> Irradiated Barbs / Volatile Chain Mine
+      const trapChem = (isTrap(h1.type) && isChem(h2.type)) || (isTrap(h2.type) && isChem(h1.type));
+      if (trapChem) {
+        const trap = isTrap(h1.type) ? h1 : h2;
+        const chem = trap === h1 ? h2 : h1;
+        if (trap.type === 'caltrops' && !trap._irradiated) {
+          trap._irradiated = true;
+          trap.dps = (trap.dps || 20) * 1.5;
+          trap.shredMult = cfg.irradiatedShredMult || 2.2;
+          trap.bleedDur = cfg.irradiatedBleedDur || 2.5;
+          reactions++;
+          if (G.conjunction) {
+            G.conjunction.hazardFusionCount++;
+            G.conjunction.motifFreq.hazard++;
+            recordConjunctionLink(trap.x, trap.y, chem.x, chem.y, '#a3e635');
+          }
+          if (typeof addText === 'function') addText(trap.x, trap.y - 16, '☢ IRRADIATED BARBS!', '#a3e635', 12);
+          if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['caltrops', 'hazard_fusion'], trap.x, trap.y);
+        } else if (trap.type === 'mine' && !trap._fusedMine) {
+          trap._fusedMine = true;
+          trap.life = 0;
+          const mRad = 55 * (cfg.mineFusionSplashMult || 1.65);
+          reactions++;
+          if (G.conjunction) {
+            G.conjunction.hazardFusionCount++;
+            G.conjunction.motifFreq.hazard++;
+            recordConjunctionLink(trap.x, trap.y, chem.x, chem.y, '#f97316');
+          }
+          if (typeof addRing === 'function') addRing(trap.x, trap.y, 10, mRad, 0.5, '#f97316', 4);
+          if (typeof addText === 'function') addText(trap.x, trap.y - 22, '💥 VOLATILE MINE FUSION!', '#f97316', 14);
+          for (const e of (G.enemies || [])) {
+            if (e.dead) continue;
+            if (Math.hypot(e.x - trap.x, e.y - trap.y) <= mRad + (e.r || 0)) {
+              e.thermiteT = Math.max(e.thermiteT || 0, 3.0);
+              e.thermiteDps = Math.max(e.thermiteDps || 0, 28);
+              e.emergentTags = e.emergentTags || [];
+              if (!e.emergentTags.includes('hazard_fusion')) e.emergentTags.push('hazard_fusion');
+              dealDamage(e, (cfg.mineSnipeBaseDmg || 150) * 1.15, 'plasma', trap.src || chem.src, { isReaction: true, noReaction: true, chain: ['mine', 'hazard_fusion'] });
+            }
+          }
+          if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['mine', 'hazard_fusion'], trap.x, trap.y);
+        }
+      }
+    }
+  }
+  return reactions;
+}
+
+function crackAmmoLeach(e, reason) {
+  if (!G || !e || !e.isAmmoLeach || e.leachCracked) return;
+  const sCfg = getConjunctionCfg().saboteurAI;
+  const rAmt = sCfg.leachRefundAllAmmo || 25;
+  const goldB = sCfg.leachBounty || 44;
+  e.leachCracked = true;
+  e.shield = 0;
+  if (G.logistics) {
+    G.logistics.kinetic = Math.min(G.logistics.maxKinetic || 1000, (G.logistics.kinetic || 0) + rAmt);
+    G.logistics.plasma = Math.min(G.logistics.maxPlasma || 150, (G.logistics.plasma || 0) + rAmt);
+    G.logistics.cryo = Math.min(G.logistics.maxCryo || 80, (G.logistics.cryo || 0) + rAmt);
+  }
+  G.gold = (G.gold || 0) + goldB;
+  if (typeof addText === 'function') addText(e.x, e.y - 28, '+' + rAmt + ' AMMO +' + goldB + 'G (' + reason + ')', '#a855f7', 13);
+}
+
+function crackSlagSweeper(e, src) {
+  if (!G || !e || !e.isSlagSweeper || e.sweeperCracked) return;
+  const sCfg = getConjunctionCfg().saboteurAI;
+  const goldB = sCfg.sweeperBounty || 38;
+  e.sweeperCracked = true;
+  e.armor = Math.max(0.10, (e.armor || 0.25) - (sCfg.sweeperArmorBonus || 0.45));
+  G.gold = (G.gold || 0) + goldB;
+  if ((e.sweeperAbsorbed || 0) > 0) {
+    const burstDmg = sCfg.sweeperBurstDmg || 160;
+    if (typeof addRing === 'function') addRing(e.x, e.y, 10, 95, 0.45, '#f97316', 4);
+    if (typeof addText === 'function') addText(e.x, e.y - 26, '💥 SLAG RUPTURE ' + burstDmg + ' +' + goldB + 'G!', '#f97316', 13);
+    for (const o of (G.enemies || [])) {
+      if (o.dead) continue;
+      if (Math.hypot(o.x - e.x, o.y - e.y) <= 95 + (o.r || 0)) {
+        dealDamage(o, burstDmg, 'energy', src, { isReaction: true, isSympatheticMine: true, noReaction: true });
+      }
+    }
+  } else if (typeof addText === 'function') {
+    addText(e.x, e.y - 24, '+' + goldB + 'G SWEEPER CRACKED!', '#f97316', 12);
+  }
+}
+
+function crackJukeMirage(e) {
+  if (!G || !e || !e.isJukeMirage || e.mirageCracked) return;
+  const bGold = getConjunctionCfg().saboteurAI.jukeBounty || 36;
+  e.mirageCracked = true;
+  G.gold = (G.gold || 0) + bGold;
+  if (typeof addText === 'function') addText(e.x, e.y - 24, '+' + bGold + 'G MIRAGE LOCKED!', '#38bdf8', 12);
+}
+
+function triggerSympatheticDetonation(x1, y1, x2, y2, radius, src) {
+  if (!G || !G.hazards || G.hazards.length === 0) return 0;
+  const cfg = getConjunctionCfg().hazardFusion;
+  const pad = cfg.sympatheticDist || 32;
+  const isRay = typeof x2 === 'number' && typeof y2 === 'number';
+  let hits = 0;
+
+  for (let i = G.hazards.length - 1; i >= 0; i--) {
+    const h = G.hazards[i];
+    if (!h || h.life <= 0 || h.type !== 'mine') continue;
+    let inRange = false;
+    if (isRay && typeof distToSeg === 'function') {
+      inRange = distToSeg(h.x, h.y, x1, y1, x2, y2) <= pad;
+    } else {
+      inRange = Math.hypot((h.x || 0) - x1, (h.y || 0) - y1) <= (radius || 55) + pad;
+    }
+    if (!inRange) continue;
+
+    h.life = 0;
+    G.hazards.splice(i, 1);
+    hits++;
+    const blastR = 55 * (cfg.mineSnipeRadiusMult || 1.45);
+    const dmg = (cfg.mineSnipeBaseDmg || 150) * (typeof hpScale === 'function' ? Math.max(1, hpScale(G.wave || 1) * 0.4) : 1);
+    if (G.conjunction) {
+      G.conjunction.mineSnipeCount++;
+      G.conjunction.motifFreq.hazard++;
+      if (src && typeof src.x === 'number') recordConjunctionLink(src.x, src.y, h.x, h.y, '#fbbf24');
+    }
+    if (typeof addRing === 'function') addRing(h.x, h.y, 10, blastR, 0.48, '#fbbf24', 4);
+    if (typeof addText === 'function') addText(h.x, h.y - 22, '🎯 SYMPATHETIC SNIPE!', '#fbbf24', 14);
+    for (const o of (G.enemies || [])) {
+      if (o.dead) continue;
+      if (Math.hypot(o.x - h.x, o.y - h.y) <= blastR + (o.r || 0)) {
+        o.emergentTags = o.emergentTags || [];
+        if (!o.emergentTags.includes('sympathetic_mine')) o.emergentTags.push('sympathetic_mine');
+        if (o.isAmmoLeach && !o.leachCracked) crackAmmoLeach(o, 'MINE SNIPE');
+        dealDamage(o, dmg, 'phys', src, { isSympatheticMine: true, isReaction: true, noReaction: true, chain: ['mine', 'sympathetic_mine'] });
+      }
+    }
+    if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['mine', 'sympathetic_mine'], h.x, h.y);
+  }
+  return hits;
+}
+
+function previewTrackLockStacks(e, src, opts) {
+  if (!e || e.id === undefined || !src || typeof src.x !== 'number') return 0;
+  if (opts && (opts.isReaction || opts.isWhipArc || opts.isSupernova)) return 0;
+  const cfg = getConjunctionCfg().tracking;
+  const nextCount = (src._trackId === e.id) ? ((src._trackCount || 0) + 1) : 1;
+  const minHit = cfg.minConsecutiveHits || 3;
+  if (nextCount < minHit) return 0;
+  return Math.min(cfg.maxStacks || 4, nextCount - minHit + 1);
+}
+
+function prepareTowerShotConjunction(t, target) {
+  if (!t || !target) return;
+  const shotAng = Math.atan2(target.y - t.y, target.x - t.x);
+  const cfg = getConjunctionCfg().tracking;
+  if (t._prevShotTargetId !== undefined && t._prevShotTargetId !== target.id && t._prevShotAng !== undefined) {
+    let diff = shotAng - t._prevShotAng;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) >= (cfg.whipAngleRad || 0.873)) {
+      t._whipSnapPending = {
+        targetId: target.id,
+        prevTarget: t._prevShotTarget,
+        prevTargetId: t._prevShotTargetId
+      };
+    }
+  }
+  t._prevShotTargetId = target.id;
+  t._prevShotTarget = target;
+  t._prevShotAng = shotAng;
+}
+
+function processAmmoCadence(t, target) {
+  if (!G || !t || !target) return false;
+  const cfg = getConjunctionCfg().cadence;
+  const period = cfg.shotPeriod || 5;
+  if (!t.shotsFired || (t.shotsFired % period) !== 0) return false;
+
+  const policy = (G.logistics && G.logistics.policy) || 'standard';
+  if (G.conjunction) {
+    G.conjunction.cadenceProcs++;
+    G.conjunction.motifFreq.cadence++;
+  }
+  target.emergentTags = target.emergentTags || [];
+  if (!target.emergentTags.includes('logistics_cadence')) target.emergentTags.push('logistics_cadence');
+
+  if (policy === 'barrage') {
+    t._barrageShotPending = target.id;
+    if (typeof addText === 'function') addText(t.x, t.y - 22, '💥 5TH-SHOT BARRAGE!', '#f43f5e', 11);
+  } else if (policy === 'ration') {
+    t._rationCritPending = target.id;
+    if (G.logistics) {
+      const aKey = (typeof getTowerAmmoType === 'function' ? getTowerAmmoType(t.type) : null) || 'kinetic';
+      const maxMap = { kinetic: G.logistics.maxKinetic || 1000, plasma: G.logistics.maxPlasma || 150, cryo: G.logistics.maxCryo || 80 };
+      if (typeof G.logistics[aKey] === 'number') {
+        G.logistics[aKey] = Math.min(maxMap[aKey] || 1000, G.logistics[aKey] + (cfg.rationRefundAmmo || 1));
+      }
+    }
+    if (G.barricades && G.barricades.length > 0) {
+      let bestBar = null, bd = Infinity;
+      for (const b of G.barricades) {
+        if (!b || b.hp <= 0) continue;
+        const d = Math.hypot((b.x || 0) - t.x, (b.y || 0) - t.y);
+        if (d < bd) { bd = d; bestBar = b; }
+      }
+      if (bestBar) bestBar.hp = Math.min(bestBar.maxHp || bestBar.hp + 18, bestBar.hp + (cfg.rationBarricadeHeal || 18));
+    }
+    G.gold = (G.gold || 0) + (cfg.rationGold || 6);
+    if (typeof addText === 'function') addText(t.x, t.y - 22, '♻ RATION +1 AMMO +6G!', '#34d399', 11);
+  } else {
+    G.hazards = G.hazards || [];
+    if (G.hazards.length < 30) {
+      G.hazards.push({
+        type: 'caltrops', x: target.x, y: target.y, r: 34,
+        life: cfg.standardCaltropDur || 6.0, max: cfg.standardCaltropDur || 6.0, dps: 24, src: t
+      });
+    }
+    if (typeof addText === 'function') addText(target.x, target.y - 18, '▲ FIELD CALTROPS!', '#fbbf24', 11);
+  }
+  return policy;
+}
+
+function processConjunctionHit(e, src, a, type, opts) {
+  if (!G || !e) return a;
+  const cfg = getConjunctionCfg();
+  const isPureHit = !opts || (!opts.isReaction && !opts.isWhipArc);
+
+  // Saboteur 3: ammo_leach shield siphons -2 ammo unless broken
+  if (e.isAmmoLeach && !e.leachCracked && e.shield > 0 && G.logistics && isPureHit && !opts.isSympatheticMine) {
+    const aKey = (typeof getTowerAmmoType === 'function' ? getTowerAmmoType(src && src.type) : null) || 'kinetic';
+    if (typeof G.logistics[aKey] === 'number') {
+      G.logistics[aKey] = Math.max(0, G.logistics[aKey] - (cfg.saboteurAI.leachDrainAmmo || 2));
+    }
+  }
+
+  // Hazard Fusion status crack on juke_mirage
+  if (e.isJukeMirage && !e.mirageCracked && e.emergentTags && e.emergentTags.includes('hazard_fusion')) {
+    crackJukeMirage(e);
+  }
+
+  if (!src || typeof src.x !== 'number') return a;
+
+  // 38.0 Ration 5th-shot Crit & Ammo Leach Crack
+  if (src._rationCritPending === e.id && isPureHit) {
+    src._rationCritPending = null;
+    if (opts && !opts.crit) { opts.crit = true; a *= 1.5; }
+    if (e.isAmmoLeach && !e.leachCracked) crackAmmoLeach(e, 'RATION CRIT');
+  }
+
+  // 38.0 Barrage 5th-shot Overpressure Knockback & Slag Sweeper Crack
+  if (src._barrageShotPending === e.id && isPureHit) {
+    src._barrageShotPending = null;
+    a *= (cfg.cadence.barrageSplashMult || 1.45);
+    const kb = cfg.cadence.barrageKnockbackPx || 16;
+    for (const o of (G.enemies || [])) {
+      if (o.dead) continue;
+      if (Math.hypot(o.x - e.x, o.y - e.y) <= 52 + (o.r || 0)) {
+        if (o.type !== 'boss' && typeof o.d === 'number') o.d = Math.max(0, o.d - kb);
+        if (o.isSlagSweeper && !o.sweeperCracked) crackSlagSweeper(o, src);
+      }
+    }
+  }
+
+  // 38.0 Axiom 2B: Whip-Snap Discharge
+  if (src._whipSnapPending && src._whipSnapPending.targetId === e.id && isPureHit) {
+    const wInfo = src._whipSnapPending;
+    src._whipSnapPending = null;
+    a *= (cfg.tracking.whipDmgMult || 1.35);
+    e.whipSnappedT = 2.0;
+    e.emergentTags = e.emergentTags || [];
+    if (!e.emergentTags.includes('whip_snap')) e.emergentTags.push('whip_snap');
+    if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [type], 'whip_snap') : ['whip_snap'];
+    if (G.conjunction) {
+      G.conjunction.whipSnapCount++;
+      G.conjunction.motifFreq.whip++;
+      if (wInfo.prevTarget) {
+        G.conjunction.whipArcs.push({ x1: e.x, y1: e.y, x2: wInfo.prevTarget.x, y2: wInfo.prevTarget.y, life: 0.35, maxLife: 0.35 });
+        if (G.conjunction.whipArcs.length > 14) G.conjunction.whipArcs.shift();
+      }
+    }
+    if (e.isSlagSweeper && !e.sweeperCracked) crackSlagSweeper(e, src);
+    if (e.isJukeMirage && !e.mirageCracked) crackJukeMirage(e);
+    if (typeof addText === 'function') addText(e.x, e.y - 24, '⚡ WHIP-SNAP 1.35x!', '#38bdf8', 13);
+    if (wInfo.prevTarget && !wInfo.prevTarget.dead) {
+      dealDamage(wInfo.prevTarget, a * (cfg.tracking.whipArcMult || 0.45), type, src, { isWhipArc: true, isReaction: true, noReaction: true, chain: opts ? opts.chain : ['whip_snap'] });
+    }
+  }
+
+  // 38.0 Axiom 2A: Track-Lock Tunneling
+  if (e.id !== undefined && isPureHit) {
+    if (src._trackId === e.id) src._trackCount = (src._trackCount || 0) + 1;
+    else { src._trackId = e.id; src._trackCount = 1; }
+    const minHit = cfg.tracking.minConsecutiveHits || 3;
+    const stacks = (src._trackCount >= minHit) ? Math.min(cfg.tracking.maxStacks || 4, src._trackCount - minHit + 1) : 0;
+    src._lockStacks = stacks;
+    if (stacks > 0) {
+      a *= (1 + (cfg.tracking.bonusPerStack || 0.12) * stacks);
+      if (e.shield > 0) a *= (1 + (cfg.tracking.armorPiercePerStack || 0.15) * stacks * 0.5);
+      e.emergentTags = e.emergentTags || [];
+      if (!e.emergentTags.includes('track_lock')) e.emergentTags.push('track_lock');
+      if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [type], 'track_lock') : ['track_lock'];
+      if (G.conjunction) {
+        G.conjunction.trackLockHits++;
+        G.conjunction.motifFreq.lock++;
+      }
+    }
+    if (e.isJukeMirage && !e.mirageCracked) {
+      if (e.lastLockTowerId === src.id) e.jukeLockHits = (e.jukeLockHits || 0) + 1;
+      else { e.lastLockTowerId = src.id; e.jukeLockHits = 1; }
+      if (e.jukeLockHits >= (cfg.saboteurAI.jukeHitsTrigger || 3)) {
+        e.jukeLockHits = 0;
+        src._trackCount = 0;
+        src._lockStacks = 0;
+        const jStep = cfg.saboteurAI.jukeStepPx || 28;
+        if (typeof e.d === 'number') e.d += jStep;
+        else e.x += jStep;
+        if (typeof addText === 'function') addText(e.x, e.y - 26, '💨 PHASE JUKE! LOCK RESET', '#38bdf8', 12);
+      }
+    }
+  }
+  return a;
+}
+
+function analyzeConjunctionSaboteur(waveNum) {
+  if (!G || !G.conjunction || !G.conjunction.motifFreq) return [];
+  const cfg = getConjunctionCfg().saboteurAI;
+  const mwCount = (G.topology && G.topology.masterworkCount) || 0;
+  const unlocked = waveNum >= (cfg.unlockWave || 5) || (waveNum >= (cfg.earlyUnlockWave || 3) && mwCount >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.conjunction.saboteurThreats = [];
+    return [];
+  }
+  const mf = G.conjunction.motifFreq;
+  const trig = cfg.triggerCount || 2;
+  const picks = [];
+  if ((mf.hazard || 0) >= trig) picks.push('slag_sweeper');
+  if ((mf.lock || 0) >= trig) picks.push('juke_mirage');
+  if ((mf.whip || 0) >= trig || (mf.cadence || 0) >= trig + 1) picks.push('ammo_leach');
+  G.conjunction.saboteurThreats = picks.slice();
+  if (picks.length === 0) return [];
+  const cap = Math.min(3, Math.max(1, picks.length));
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateConjunctionSystems(dt) {
+  if (!G || !G.conjunction) return;
+  const c = G.conjunction;
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(c.fusionLinks);
+  decay(c.whipArcs);
 }
