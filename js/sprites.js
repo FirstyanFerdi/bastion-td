@@ -680,6 +680,11 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, r + 11, 0, TAU); c.stroke();
   }
+  if (e.isSeebeckSiphon || e.isPrismNullifier || e.isAnomalyHijacker) {
+    c.strokeStyle = e.isSeebeckSiphon ? '#38bdf8' : (e.isPrismNullifier ? '#c084fc' : '#fbbf24');
+    c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, r + 12, 0, TAU); c.stroke();
+  }
   if (e.whipSnappedT > 0) {
     c.save();
     c.strokeStyle = '#38bdf8';

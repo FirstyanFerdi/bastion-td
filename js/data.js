@@ -1212,6 +1212,10 @@ const ED = {
   slag_sweeper: { name: 'Hazard Slag-Sweeper', hp: 620, speed: 64, r: 16, armor: 0.25, reward: 56, leak: 2, isSlagSweeper: true, mass: 2.2, color: '#f97316' },
   juke_mirage: { name: 'Phase Juke Mirage', hp: 500, speed: 78, r: 14, armor: 0.20, reward: 54, leak: 2, isJukeMirage: true, mass: 1.5, color: '#38bdf8' },
   ammo_leach: { name: 'Logistics Siphon Carrier', hp: 920, speed: 48, r: 18, armor: 0.42, reward: 74, leak: 3, isAmmoLeach: true, mass: 3.9, color: '#a855f7' },
+  // 39.0 The Thermoelectric Seebeck, Prismatic Optical Cavity & Faraday Anomaly Engine: Thermoelectric Sovereign
+  seebeck_siphon: { name: 'Thermal Equilibrium Leech', hp: 540, speed: 68, r: 15, armor: 0.24, reward: 56, leak: 2, isSeebeckSiphon: true, mass: 1.8, color: '#38bdf8' },
+  prism_nullifier: { name: 'Faceted Prism Nullifier', hp: 900, speed: 46, r: 18, armor: 0.44, reward: 74, leak: 3, isPrismNullifier: true, mass: 4.0, color: '#c084fc' },
+  anomaly_hijacker: { name: 'Chrono-Smuggler Interceptor', hp: 480, speed: 82, r: 14, armor: 0.18, reward: 58, leak: 2, isAnomalyHijacker: true, mass: 1.4, color: '#fbbf24' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1434,6 +1438,13 @@ function buildSpawns(n) {
     const csList = analyzeConjunctionSaboteur(n);
     for (let cIdx = 0; cIdx < csList.length; cIdx++) {
       add(9.0 + cIdx * 2.4, csList[cIdx]);
+    }
+  }
+  // 39.0 The Thermoelectric Sovereign AI: Counter-Spawns for Seebeck Bridge, Prism Cavity & Anomaly Harvest
+  if (typeof analyzeThermoelectricSovereign === 'function') {
+    const svList = analyzeThermoelectricSovereign(n);
+    for (let sIdx = 0; sIdx < svList.length; sIdx++) {
+      add(9.4 + sIdx * 2.4, svList[sIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3728,7 +3739,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     freq_drainer: 1.7,
     slag_sweeper: 2.2,
     juke_mirage: 1.5,
-    ammo_leach: 3.9
+    ammo_leach: 3.9,
+    seebeck_siphon: 1.8,
+    prism_nullifier: 4.0,
+    anomaly_hijacker: 1.4
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4384,6 +4398,67 @@ const CONJUNCTION_SABOTEUR_CONFIG = {
     leachDrainAmmo: 2,
     leachRefundAllAmmo: 25,
     leachBounty: 44
+  }
+};
+
+// 39.0 The Thermoelectric Seebeck, Prismatic Optical Cavity & Faraday Anomaly Engine Config
+const SOVEREIGN_THERMAL_CONFIG = {
+  seebeck: {
+    minHeatDiff: 40,
+    heatTransferPerSec: 6.0,
+    gridHzPerSec: 0.35,
+    rateBonus: 0.22,
+    arcRadiusPx: 75,
+    arcDmg: 40,
+    arcCd: 1.1
+  },
+  flashVent: {
+    minHeat: 85,
+    coolAmt: 35,
+    nextShotMult: 1.40
+  },
+  prismOptics: {
+    teslaPrismRadius: 95,
+    bounceRangeMult: 1.60,
+    bonusTargets: 2,
+    shieldStrip: 45,
+    flashSlowDur: 0.8,
+    cavityMaxDistTiles: 4.5,
+    cavityDur: 2.0,
+    cavityDps: 75
+  },
+  anomalyHarvest: {
+    supplyGold: 65,
+    supplyAmmo: 15,
+    supplyCdRefund: 0.15,
+    droneGold: 90,
+    droneCores: 1,
+    chronoDmgMult: 1.30,
+    faradayOverchargeDur: 4.0,
+    faradayGridHz: 1.2
+  },
+  masterwork: {
+    minEraCount: 14,
+    rewardGold: 900,
+    rewardCores: 15,
+    aegisDur: 3.5,
+    mechBatteryFull: 100
+  },
+  sovereignAI: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    siphonRadius: 110,
+    siphonShieldPerSec: 50,
+    siphonBounty: 38,
+    nullifierBeamMult: 0.65,
+    nullifierCavityFreeze: 2.0,
+    nullifierBounty: 40,
+    hijackerRadius: 120,
+    hijackerSpeedBonus: 1.35,
+    hijackerBounty: 46,
+    hijackerCores: 1
   }
 };
 

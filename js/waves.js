@@ -264,6 +264,12 @@ function onWaveClear() {
     G.conjunction.motifFreq.whip = Math.floor((G.conjunction.motifFreq.whip || 0) * 0.5);
     G.conjunction.motifFreq.cadence = Math.floor((G.conjunction.motifFreq.cadence || 0) * 0.5);
   }
+  if (G.sovereign && G.sovereign.motifFreq) {
+    G.sovereign.motifFreq.seebeck = Math.floor((G.sovereign.motifFreq.seebeck || 0) * 0.5);
+    G.sovereign.motifFreq.cavity = Math.floor((G.sovereign.motifFreq.cavity || 0) * 0.5);
+    G.sovereign.motifFreq.anomaly = Math.floor((G.sovereign.motifFreq.anomaly || 0) * 0.5);
+    G.sovereign.motifFreq.vent = Math.floor((G.sovereign.motifFreq.vent || 0) * 0.5);
+  }
   const n = G.wave, bonus = 25 + n * 4;
   const isVC = hasPerk('venture_capital');
   const intRate = isVC ? 0.14 : 0.08, intCap = isVC ? 260 : 150;
@@ -633,6 +639,7 @@ function update(dt) {
         }
       }
     } else if (h.type === 'steam_boil') {
+      if (typeof ventSupercriticalBurst === 'function') ventSupercriticalBurst(h.x, h.y, h.src, (h.r || 68) + 28);
       for (const e of G.enemies) {
         if (e.dead) continue;
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= (h.r + e.r) ** 2) {
@@ -1333,11 +1340,30 @@ function detonateIonStrike(an) {
       dealDamage(e, 1500, 'energy', null);
     }
   }
-  for (const t of G.towers) {
-    const d = Math.hypot(t.x - an.x, t.y - an.y);
-    if (d <= an.r * 0.7) {
-      t.empT = 2.5;
-      addText(t.x, t.y - 18, 'ION STUN', '#38bdf8', 12);
+  const fCfg = (typeof getSovereignCfg === 'function') ? getSovereignCfg().anomalyHarvest : { faradayOverchargeDur: 4.0, faradayGridHz: 1.2 };
+  const hasFaradayGround = (G.towers && G.towers.some(t => t && (t.type === 'relay' || t.type === 'tesla') && Math.hypot(t.x - an.x, t.y - an.y) <= an.r + 12)) ||
+    (G.prisms && G.prisms.some(pr => pr && Math.hypot(pr.x - an.x, pr.y - an.y) <= an.r + 12));
+  if (hasFaradayGround) {
+    const ocDur = fCfg.faradayOverchargeDur || 4.0;
+    if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(50.0, G.gridFreq + (fCfg.faradayGridHz || 1.2));
+    for (const t of (G.towers || [])) {
+      if (t && Math.hypot(t.x - an.x, t.y - an.y) <= an.r * 1.5) {
+        t.overchargeT = Math.max(t.overchargeT || 0, ocDur);
+      }
+    }
+    if (G.sovereign) {
+      G.sovereign.faradayCaptures = (G.sovereign.faradayCaptures || 0) + 1;
+      G.sovereign.motifFreq.anomaly = (G.sovereign.motifFreq.anomaly || 0) + 1;
+    }
+    if (typeof addText === 'function') addText(an.x, an.y - 52, '⚡ FARADAY STRIKE CAPTURED! 2x OVERCHARGE', '#22d3ee', 15);
+    if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(['tesla', 'faraday_capture'], an.x, an.y);
+  } else {
+    for (const t of G.towers) {
+      const d = Math.hypot(t.x - an.x, t.y - an.y);
+      if (d <= an.r * 0.7) {
+        t.empT = 2.5;
+        addText(t.x, t.y - 18, 'ION STUN', '#38bdf8', 12);
+      }
     }
   }
 }

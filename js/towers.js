@@ -518,6 +518,11 @@ function updateTower(t, dt) {
   if (G && G.fluxConduits && G.fluxConduits.some(fc => (fc.t1 === t || fc.t2 === t) && !fc.disabledT)) {
     rateMult *= 1.25;
   }
+  // 39.0 Thermal Seebeck Gradient (+22% Attack Speed on paired hot/cold neighbors)
+  if ((t._seebeckBuffT || 0) > 0) {
+    const sRate = (typeof getSovereignCfg === 'function') ? (getSovereignCfg().seebeck.rateBonus || 0.22) : 0.22;
+    rateMult *= (1 + sRate);
+  }
   // 20.0 Overclock Throttle & Supercritical Meltdown State
   t.throttle = t.throttle || 1.0;
   rateMult *= t.throttle;
@@ -810,6 +815,7 @@ function fireGatling(t, st, e) {
   const gAng = Math.atan2(e.y - my, e.x - mx);
   addFx('tracer', mx, my, e.x, e.y, 0.09, color, isFlak ? 3.5 : 2);
   burst(e.x, e.y, isFlak ? 8 : 2, color, isFlak ? 110 : 70, 0.25, isFlak ? 3 : 2, false);
+  if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(mx, my, e.x, e.y, t);
   dealDamage(e, gActor.dmg, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain, fromAngle: gAng });
   // 30.0 Phase Beacon Homing Curve & Phase Rift Duplicate Shot
   if (G && G.alchemical && !(e.beaconT > 0) && G.enemies) {
@@ -1067,6 +1073,7 @@ function cryoPulse(t, st, rangePx, effRate) {
   if (typeof processCryoHeatSiphon === 'function') processCryoHeatSiphon(t);
   if (typeof quenchOverheatedRelay === 'function') quenchOverheatedRelay(t.x, t.y, t);
   if (typeof stabilizeGridFrequency === 'function') stabilizeGridFrequency(undefined, t);
+  if (typeof ventSupercriticalBurst === 'function') ventSupercriticalBurst(t.x, t.y, t, rangePx);
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1110,11 +1117,21 @@ function fireTesla(t, st, e) {
   addTowerHeat(t, 4.0);
   consumeTowerAmmo(t, e);
   const hit = [e];
+  // 39.0 Prismatic Tesla Lens: Conduct near G.prisms -> +1.6x bounce range & +2 bonus targets + Optical Cavity
+  const pOpt = (typeof getSovereignCfg === 'function') ? getSovereignCfg().prismOptics : { teslaPrismRadius: 95, bounceRangeMult: 1.60, bonusTargets: 2, shieldStrip: 45, flashSlowDur: 0.8 };
+  const prismR = pOpt.teslaPrismRadius || 95;
+  const nearPrism = (G && G.prisms) ? G.prisms.find(pr => pr && (Math.hypot(pr.x - t.x, pr.y - t.y) <= prismR || Math.hypot(pr.x - e.x, pr.y - e.y) <= prismR)) : null;
+  if (nearPrism && G.sovereign) {
+    G.sovereign.prismTeslaProcs = (G.sovereign.prismTeslaProcs || 0) + 1;
+    G.sovereign.motifFreq.cavity = (G.sovereign.motifFreq.cavity || 0) + 1;
+    if (typeof activatePrismCavities === 'function') activatePrismCavities(nearPrism, t);
+  }
+  const effBounce = BOUNCE * (nearPrism ? (pOpt.bounceRangeMult || 1.60) : 1.0);
   // Hive Mutation: Grounding Rubber Hulls restricts chain bounce to 1
-  const bonusTargets = (G && G.sector === 'abyssal') ? 2 : 0; // Sektor 07: Water conductivity (+2 targets)
+  const bonusTargets = ((G && G.sector === 'abyssal') ? 2 : 0) + (nearPrism ? (pOpt.bonusTargets || 2) : 0);
   const maxTargets = (e.grounded || (hit.length > 0 && hit[0].grounded)) ? 1 : ((st.targets || 4) + bonusTargets);
   for (let k = 1; k < maxTargets; k++) {
-    const cur = hit[hit.length - 1]; let best = null, bd = (BOUNCE * TILE) ** 2;
+    const cur = hit[hit.length - 1]; let best = null, bd = (effBounce * TILE) ** 2;
     for (const o of G.enemies) {
       if (o.dead || o.x < 2 || hit.indexOf(o) >= 0) continue;
       const d = (o.x - cur.x) ** 2 + (o.y - cur.y) ** 2;
@@ -1142,6 +1159,13 @@ function fireTesla(t, st, e) {
 
   hit.forEach((h, i) => {
     h.revealT = 2.5; // reveals stealth
+    if (nearPrism) {
+      if (h.shield > 0) h.shield = Math.max(0, h.shield - (pOpt.shieldStrip || 45));
+      h.slowAmt = Math.max(h.slowAmt || 0, 0.35);
+      h.slowT = Math.max(h.slowT || 0, pOpt.flashSlowDur || 0.8);
+      h.emergentTags = h.emergentTags || [];
+      if (!h.emergentTags.includes('prism_cavity')) h.emergentTags.push('prism_cavity');
+    }
     if (isEmp) {
       if (h.shield > 0) { h.shield = 0; h.shieldT = 0; burst(h.x, h.y, 8, '#22d3ee', 100, 0.4, 3, true); }
       if (h.type !== 'boss') h.stunT = Math.max(h.stunT, st.empStun * (isCat ? 1.5 : 1));
@@ -1194,6 +1218,7 @@ function fireRail(t, st, e) {
   if (typeof registerRayAndCheckKnot === 'function') registerRayAndCheckKnot(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(mx, my, mx + dx * len, my + dy * len, 32, t);
+  if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
@@ -1319,6 +1344,12 @@ function fireDeathRay(t, st, e) {
   addFx('rail', t.x, t.y, ex, ey, 0.24, '#c084fc', 6);
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(t.x, t.y, ex, ey, t);
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(t.x, t.y, ex, ey, 32, t);
+  if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(t.x, t.y, ex, ey, t);
+  if (G && G.prisms && typeof activatePrismCavities === 'function' && typeof distToSeg === 'function') {
+    for (const pr of G.prisms) {
+      if (pr && distToSeg(pr.x, pr.y, t.x, t.y, ex, ey) <= 28) activatePrismCavities(pr, t);
+    }
+  }
   addFx('beam', t.x, t.y, e.x, e.y, 0.22, '#38bdf8', 3.5);
   dealDamage(e, st.dmg, 'energy', t, { crit: true });
 

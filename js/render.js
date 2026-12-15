@@ -587,6 +587,8 @@ function render() {
   if (typeof drawVindicatorFieldVfx === 'function') drawVindicatorFieldVfx(c, time);
   // 38.0 Conjunction Saboteur Field VFX (Hazard Fusion Links & Whip-Snap Arcs)
   if (typeof drawConjunctionFieldVfx === 'function') drawConjunctionFieldVfx(c, time);
+  // 39.0 Thermoelectric Sovereign Field VFX (Seebeck Gradient & Optical Cavities)
+  if (typeof drawSovereignFieldVfx === 'function') drawSovereignFieldVfx(c, time);
 
   // placement / hover / selection / casting
   if (G.casting) {
@@ -805,6 +807,8 @@ function render() {
   if (typeof drawVindicatorHUD === 'function') drawVindicatorHUD(c);
   // 38.0 Conjunction Saboteur Diegetic HUD
   if (typeof drawConjunctionHUD === 'function') drawConjunctionHUD(c);
+  // 39.0 Thermoelectric Sovereign Diegetic HUD
+  if (typeof drawSovereignHUD === 'function') drawSovereignHUD(c);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5718,6 +5722,82 @@ function drawConjunctionHUD(c) {
   } else {
     c.fillStyle = '#a855f7';
     c.fillText('CD:' + (cj.cadenceProcs || 0) + ((cj.tridecaMasterworkCount || 0) > 0 ? ' 13E:' + cj.tridecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
+  }
+  c.restore();
+}
+
+// ============================================================
+// BASTION TD 39.0: THERMOELECTRIC SOVEREIGN FIELD VFX & HUD
+// ============================================================
+function drawSovereignFieldVfx(c, time) {
+  if (!G || !G.sovereign) return;
+  const sv = G.sovereign;
+  if (sv.seebeckLinks && sv.seebeckLinks.length > 0) {
+    for (const s of sv.seebeckLinks) {
+      const alpha = clamp(s.life / (s.maxLife || 0.22), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.9;
+      c.strokeStyle = '#fb923c';
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2); c.stroke();
+      c.strokeStyle = '#67e8f9';
+      c.lineWidth = 1.2;
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.moveTo(s.x1, s.y1); c.lineTo(s.x2, s.y2); c.stroke();
+      c.restore();
+    }
+  }
+  if (sv.cavities && sv.cavities.length > 0) {
+    for (const cav of sv.cavities) {
+      if (cav.life <= 0) continue;
+      const alpha = clamp(cav.life / (cav.maxLife || 2.0), 0, 1);
+      c.save();
+      c.globalAlpha = cav.disabledT > 0 ? 0.25 : alpha * 0.92;
+      c.strokeStyle = cav.disabledT > 0 ? '#94a3b8' : '#38bdf8';
+      c.lineWidth = 4.2 + Math.sin(time * 18) * 1.1;
+      c.beginPath(); c.moveTo(cav.x1, cav.y1); c.lineTo(cav.x2, cav.y2); c.stroke();
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(cav.x1, cav.y1); c.lineTo(cav.x2, cav.y2); c.stroke();
+      c.restore();
+    }
+  }
+  if (sv.harvestBeams && sv.harvestBeams.length > 0) {
+    for (const hb of sv.harvestBeams) {
+      const alpha = clamp(hb.life / (hb.maxLife || 0.4), 0, 1);
+      c.save();
+      c.globalAlpha = alpha;
+      c.strokeStyle = '#fbbf24';
+      c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(hb.x1, hb.y1); c.lineTo(hb.x2, hb.y2); c.stroke();
+      c.restore();
+    }
+  }
+}
+
+function drawSovereignHUD(c) {
+  if (!G || !G.sovereign || G.state === 'menu' || G.state === 'landing') return;
+  const sv = G.sovereign;
+  const hasAny = (sv.seebeckArcs || 0) > 0 || (sv.flashVents || 0) > 0 || (sv.cavityActivations || 0) > 0 || (sv.anomaliesHarvested || 0) > 0 || (sv.faradayCaptures || 0) > 0 || (sv.sovereignThreats && sv.sovereignThreats.length > 0);
+  if (!hasAny && G.wave < 3) return;
+  const bx = 197, by = 304, bw = 168, bh = 22;
+  c.save();
+  c.fillStyle = 'rgba(12,18,28,0.86)';
+  c.fillRect(bx, by, bw, bh);
+  c.strokeStyle = (sv.sovereignThreats && sv.sovereignThreats.length > 0) ? 'rgba(251,191,36,0.75)' : 'rgba(56,189,248,0.65)';
+  c.lineWidth = 1;
+  c.strokeRect(bx, by, bw, bh);
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#fb923c';
+  c.fillText('SB:' + (sv.seebeckArcs || 0) + ' CV:' + (sv.cavityActivations || 0), bx + 6, by + 14.5);
+  c.textAlign = 'right';
+  if (sv.sovereignThreats && sv.sovereignThreats.length > 0) {
+    c.fillStyle = '#fbbf24';
+    c.fillText('SOV:' + sv.sovereignThreats[0].slice(0, 6).toUpperCase(), bx + bw - 6, by + 14.5);
+  } else {
+    c.fillStyle = '#38bdf8';
+    c.fillText('ANM:' + ((sv.anomaliesHarvested || 0) + (sv.faradayCaptures || 0)) + ((sv.tetradecaMasterworkCount || 0) > 0 ? ' 14E:' + sv.tetradecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
   }
   c.restore();
 }

@@ -161,6 +161,12 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     jukeLockHits: 0,
     lastLockTowerId: null,
     whipSnappedT: 0,
+    isSeebeckSiphon: !!(d && d.isSeebeckSiphon) || type === 'seebeck_siphon',
+    isPrismNullifier: !!(d && d.isPrismNullifier) || type === 'prism_nullifier',
+    isAnomalyHijacker: !!(d && d.isAnomalyHijacker) || type === 'anomaly_hijacker',
+    siphonCracked: false,
+    nullifierCracked: false,
+    hijackerCracked: false,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -362,6 +368,43 @@ function updateEnemy(e, dt) {
         }
         if (typeof addText === 'function') addText(e.x, e.y - 22, '🛡 HAZARD ABSORBED!', '#f97316', 11);
       }
+    }
+  }
+  if (e.isSeebeckSiphon && !e.siphonCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.towers && G.towers.length > 1) {
+    const svCfg = (typeof getSovereignCfg === 'function') ? getSovereignCfg().sovereignAI : { siphonRadius: 110, siphonShieldPerSec: 50 };
+    const rad = svCfg.siphonRadius || 110;
+    const nearTw = G.towers.filter(tw => tw && Math.hypot((tw.x || 0) - e.x, (tw.y || 0) - e.y) <= rad);
+    if (nearTw.length >= 2) {
+      let sum = 0;
+      for (const tw of nearTw) sum += (tw.heat || 0);
+      const avg = sum / nearTw.length;
+      for (const tw of nearTw) {
+        tw.heat = (tw.heat || 0) + (avg - (tw.heat || 0)) * Math.min(1, 2.5 * dt);
+      }
+      const gain = (svCfg.siphonShieldPerSec || 50) * dt;
+      e.shield = (e.shield || 0) + gain;
+      e.maxShield = Math.max(e.maxShield || 0, e.shield);
+      e._siphonedActive = true;
+    }
+  }
+  if (e.isPrismNullifier && !e.nullifierCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.sovereign && G.sovereign.cavities) {
+    const freezeSec = (typeof getSovereignCfg === 'function') ? (getSovereignCfg().sovereignAI.nullifierCavityFreeze || 2.0) : 2.0;
+    for (const cav of G.sovereign.cavities) {
+      if (!cav || cav.life <= 0) continue;
+      if (typeof distToSeg === 'function' && distToSeg(e.x, e.y, cav.x1, cav.y1, cav.x2, cav.y2) <= 28) {
+        cav.disabledT = Math.max(cav.disabledT || 0, freezeSec);
+        if (typeof addText === 'function') addText(e.x, e.y - 22, '◆ CAVITY SCRAMBLED!', '#c084fc', 11);
+      }
+    }
+  }
+  if (e.isAnomalyHijacker && !e.hijackerCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.anomalies && G.anomalies.length > 0) {
+    const svCfg = (typeof getSovereignCfg === 'function') ? getSovereignCfg().sovereignAI : { hijackerRadius: 120, hijackerSpeedBonus: 1.35 };
+    const rad = svCfg.hijackerRadius || 120;
+    if (G.anomalies.some(an => an && (an.type === 'chrono_rift' || an.type === 'supply_drop') && Math.hypot((an.x || 0) - e.x, (an.y || 0) - e.y) <= rad)) {
+      e.speedBoostT = Math.max(e.speedBoostT || 0, 2.0);
+      e.speedBoost = Math.max(e.speedBoost || 1, svCfg.hijackerSpeedBonus || 1.35);
+      e.stealth = true;
+      e._hijackedAnomaly = true;
     }
   }
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
