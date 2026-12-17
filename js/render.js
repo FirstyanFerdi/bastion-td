@@ -1552,12 +1552,13 @@ function drawTitanMech(c, time) {
   c.restore();
 
   // Floating Health & Battery Bars above mech
+  const cfg = typeof TITAN_MECH_CONFIG !== 'undefined' ? TITAN_MECH_CONFIG : { maxHp: 1200, maxBattery: 100 };
   const barW = 44, barH = 4;
   const bx = mx - barW / 2, by = my - 36;
   // Hull HP Bar
   c.fillStyle = 'rgba(15, 23, 42, 0.8)';
   c.fillRect(bx, by, barW, barH);
-  const hpPct = clamp(m.hp / m.maxHp, 0, 1);
+  const hpPct = clamp(m.hp / (m.maxHp || cfg.maxHp || 1200), 0, 1);
   c.fillStyle = hpPct > 0.4 ? '#22c55e' : '#ef4444';
   c.fillRect(bx, by, barW * hpPct, barH);
   c.strokeStyle = '#0f172a';
@@ -1567,7 +1568,7 @@ function drawTitanMech(c, time) {
   // Battery Bar
   c.fillStyle = 'rgba(15, 23, 42, 0.8)';
   c.fillRect(bx, by + barH + 2, barW, barH);
-  const batPct = clamp(m.battery / m.maxBattery, 0, 1);
+  const batPct = clamp(m.battery / (m.maxBattery || cfg.maxBattery || 100), 0, 1);
   c.fillStyle = batPct > 0.2 ? '#38bdf8' : '#f59e0b';
   c.fillRect(bx, by + barH + 2, barW * batPct, barH);
   c.strokeRect(bx, by + barH + 2, barW, barH);

@@ -22,7 +22,7 @@ function drawBase(c, col, tier, branch) {
 }
 function drawTowerSprite(c, type, tier, o, time) {
   const col = o.branch ? TD[type].branches[o.branch].color : TD[type].color;
-  const rec = o.recoil || 0, fl = o.flash || 0, a = o.angle || 0;
+  const rec = o.recoil || 0, fl = o.flash || 0, a = o.angle || 0, spin = o.spin || 0;
   c.save(); c.translate(o.x, o.y);
   const pop = o.pop || 0; if (pop > 0) { const s = 1 + pop * 0.18; c.scale(s, s); }
   drawBase(c, col, tier, o.branch);
@@ -36,7 +36,7 @@ function drawTowerSprite(c, type, tier, o, time) {
       c.fillStyle = '#24304f'; rr(c, -10, -8, 11, 16, 3); c.fill();
       const heat = o.heat || 0;
       for (let i = 0; i < n; i++) {
-        const ang = o.spin + i * TAU / n, y = Math.sin(ang) * R, z = Math.cos(ang), g = Math.round(112 + z * 48);
+        const ang = spin + i * TAU / n, y = Math.sin(ang) * R, z = Math.cos(ang), g = Math.round(112 + z * 48);
         c.fillStyle = isOverdrive && heat > 0.2 ? 'rgb(' + Math.round(180 + heat * 75) + ',' + Math.round(80 * (1 - heat)) + ',40)' : 'rgb(' + g + ',' + (g + 24) + ',' + (g + 46) + ')';
         c.fillRect(3, y - 2, len, isFlak ? 5 : 4);
         c.fillStyle = col; c.fillRect(3 + len - 3, y - 2, 3, isFlak ? 5 : 4);
@@ -66,7 +66,7 @@ function drawTowerSprite(c, type, tier, o, time) {
       const isAbsZero = o.branch === 'A', isVortex = o.branch === 'B';
       const pulse = 0.5 + 0.5 * Math.sin(time * 3);
       glow(c, 0, 0, 26, isAbsZero ? '#93c5fd' : (isVortex ? '#3b82f6' : '#60a5fa'), 0.2 + 0.15 * pulse + fl * 0.5);
-      c.save(); c.rotate(isVortex ? -o.spin * 1.5 : o.spin);
+      c.save(); c.rotate(isVortex ? -spin * 1.5 : spin);
       const sp = isAbsZero ? 8 : (4 + tier * 2);
       for (let i = 0; i < sp; i++) {
         c.save(); c.rotate(i * TAU / sp);
@@ -76,7 +76,7 @@ function drawTowerSprite(c, type, tier, o, time) {
       }
       c.restore();
       c.fillStyle = '#1e3a8a'; c.strokeStyle = '#bfdbfe'; c.lineWidth = 1.5;
-      c.beginPath(); for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + o.spin * 0.3; c.lineTo(Math.cos(q) * 9, Math.sin(q) * 9); } c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + spin * 0.3; c.lineTo(Math.cos(q) * 9, Math.sin(q) * 9); } c.closePath(); c.fill(); c.stroke();
       glow(c, 0, 0, 7, '#eff6ff', 0.7 + 0.3 * pulse);
       break;
     }
@@ -90,7 +90,7 @@ function drawTowerSprite(c, type, tier, o, time) {
       }
       const pr = 3 + tier, tips = [];
       for (let i = 0; i < pr; i++) {
-        const q = i * TAU / pr + o.spin * 0.3, x1 = Math.cos(q) * 7, y1 = Math.sin(q) * 7, x2 = Math.cos(q) * 15, y2 = Math.sin(q) * 15;
+        const q = i * TAU / pr + spin * 0.3, x1 = Math.cos(q) * 7, y1 = Math.sin(q) * 7, x2 = Math.cos(q) * 15, y2 = Math.sin(q) * 15;
         c.strokeStyle = '#a16207'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
         c.fillStyle = col; c.beginPath(); c.arc(x2, y2, 2, 0, TAU); c.fill(); tips.push(x2, y2);
       }
