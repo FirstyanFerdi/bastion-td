@@ -1216,6 +1216,10 @@ const ED = {
   seebeck_siphon: { name: 'Thermal Equilibrium Leech', hp: 540, speed: 68, r: 15, armor: 0.24, reward: 56, leak: 2, isSeebeckSiphon: true, mass: 1.8, color: '#38bdf8' },
   prism_nullifier: { name: 'Faceted Prism Nullifier', hp: 900, speed: 46, r: 18, armor: 0.44, reward: 74, leak: 3, isPrismNullifier: true, mass: 4.0, color: '#c084fc' },
   anomaly_hijacker: { name: 'Chrono-Smuggler Interceptor', hp: 480, speed: 82, r: 14, armor: 0.18, reward: 58, leak: 2, isAnomalyHijacker: true, mass: 1.4, color: '#fbbf24' },
+  // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Engine: Aether Conductor
+  storm_insulator: { name: 'Dielectric Storm-Leech', hp: 560, speed: 66, r: 15, armor: 0.25, reward: 58, leak: 2, isStormInsulator: true, mass: 1.9, color: '#22d3ee' },
+  string_dampener: { name: 'Harmonic Mute Strider', hp: 520, speed: 78, r: 14, armor: 0.22, reward: 56, leak: 2, isStringDampener: true, mass: 1.6, color: '#a855f7' },
+  scent_stalker: { name: 'Pheromone Barricade Sapper', hp: 860, speed: 52, r: 17, armor: 0.36, reward: 68, leak: 3, isScentStalker: true, mass: 3.4, color: '#f97316' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1445,6 +1449,13 @@ function buildSpawns(n) {
     const svList = analyzeThermoelectricSovereign(n);
     for (let sIdx = 0; sIdx < svList.length; sIdx++) {
       add(9.4 + sIdx * 2.4, svList[sIdx]);
+    }
+  }
+  // 40.0 The Aether Conductor AI: Counter-Spawns for Weather Catalysis, Lattice Pluck, Swap & Pheromone Flare
+  if (typeof analyzeAetherConductor === 'function') {
+    const acList = analyzeAetherConductor(n);
+    for (let aIdx = 0; aIdx < acList.length; aIdx++) {
+      add(9.8 + aIdx * 2.4, acList[aIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3742,7 +3753,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     ammo_leach: 3.9,
     seebeck_siphon: 1.8,
     prism_nullifier: 4.0,
-    anomaly_hijacker: 1.4
+    anomaly_hijacker: 1.4,
+    storm_insulator: 1.9,
+    string_dampener: 1.6,
+    scent_stalker: 3.4
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4459,6 +4473,74 @@ const SOVEREIGN_THERMAL_CONFIG = {
     hijackerSpeedBonus: 1.35,
     hijackerBounty: 46,
     hijackerCores: 1
+  }
+};
+
+// 40.0 The Atmospheric Catalysis, Harmonic Lattice Choreographer & Pheromone Conduit Engine Config
+const AETHER_CONDUCTOR_CONFIG = {
+  weatherAlchemy: {
+    sporeIgnitionDmg: 120,
+    sporeIgnitionRadius: 110,
+    sporeClearDur: 4.0,
+    ionConduitDmg: 45,
+    ionConduitRadius: 140,
+    ionShieldStrip: 35,
+    causticDmg: 95,
+    causticRadius: 95,
+    causticBrittle: 0.25,
+    quenchCoolAmt: 20,
+    frostStunBonus: 0.8
+  },
+  latticeChoreo: {
+    pluckDistPx: 24,
+    pluckDur: 1.5,
+    pluckCd: 0.6,
+    pluckDmg: 55,
+    chordMarkDur: 3.0,
+    pluckGridHz: 0.30,
+    pluckDreadCharge: 5,
+    swapKnockbackPx: 24,
+    swapRushDur: 4.0,
+    swapSpeedBonus: 0.35,
+    swapCorridorPx: 42
+  },
+  pheromoneConduit: {
+    minPheromone: 2.0,
+    flareDmg: 75,
+    flareRadius: 85,
+    maxHops: 4,
+    flareDreadCharge: 5,
+    barricadeLinkPx: 125,
+    barricadeGridHz: 0.15,
+    barricadeShieldHeal: 14,
+    orbitalChordMult: 1.35
+  },
+  masterwork: {
+    minEraCount: 15,
+    rewardGold: 1200,
+    rewardCores: 18,
+    pinpointRodDmg: 720,
+    pinpointRodRadius: 140,
+    choirDur: 4.0,
+    choirSpeedBonus: 0.45
+  },
+  aetherAI: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    insulatorShieldPerSec: 45,
+    insulatorStormMult: 0.65,
+    insulatorBounty: 40,
+    dampenerMuteDur: 2.5,
+    dampenerSwapDodge: 0.30,
+    dampenerBounty: 42,
+    dampenerGridHz: 0.5,
+    stalkerEatMin: 0.5,
+    stalkerSpeedBonus: 1.40,
+    stalkerSiegeMult: 2.5,
+    stalkerBounty: 48,
+    stalkerCores: 1
   }
 };
 

@@ -683,6 +683,25 @@ function newGame(keepSpeed) {
       harvestBeams: [],
       motifFreq: { seebeck: 0, cavity: 0, anomaly: 0, vent: 0 },
       sovereignThreats: []
+    },
+    // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Engine
+    aether: {
+      weatherCatalysis: 0,
+      soilAlchemy: 0,
+      latticePlucks: 0,
+      swapMomentumCount: 0,
+      pheromoneFlares: 0,
+      barricadeConduits: 0,
+      orbitalPrecisionHits: 0,
+      discoveredPentadeca: {},
+      pentadecaMasterworkCount: 0,
+      choirT: 0,
+      swapWakes: [],
+      pluckBeams: [],
+      flareLinks: [],
+      weatherRings: [],
+      motifFreq: { weather: 0, pluck: 0, swap: 0, pheromone: 0 },
+      aetherThreats: []
     }
   };
   initDoctrineSkills();
@@ -1741,10 +1760,11 @@ function updateDreadnought(dt) {
           if (e.dead) continue;
           const dist = Math.hypot(e.x - r.x, e.y - r.y);
           if (dist <= cfg.rodRadius + e.r) {
-            dealDamage(e, cfg.rodDmg, 'plasma', null);
+            dealDamage(e, cfg.rodDmg, 'plasma', null, { isOrbital: true, chain: ['orbital'] });
             e.stunT = Math.max(e.stunT || 0, 2.5);
           }
         }
+        if (typeof triggerPheromoneFlare === 'function') triggerPheromoneFlare(r.x, r.y, null, { isOrbital: true });
 
         // 9.0 Dreadnought Kinetic Rod Damage to Destructible Crags
         if (G && G.destructibleCrags && typeof damageCrag === 'function') {
@@ -3019,6 +3039,10 @@ function dealDamage(e, amount, type, src, opts) {
   // 39.0 Thermoelectric Sovereign: Flash Vent Shot, Chrono-Rift Amp & Sovereign AI Counters
   if (typeof processSovereignHit === 'function' && !opts.isSupernova) {
     a = processSovereignHit(e, src, a, type, opts);
+  }
+  // 40.0 Aether Conductor: Weather/Soil Catalysis, Pheromone Flares, Orbital Precision & Aether AI Counters
+  if (typeof processAetherHit === 'function' && !opts.isSupernova) {
+    a = processAetherHit(e, src, a, type, opts);
   }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
@@ -8119,6 +8143,8 @@ function updateBastion20Systems(dt) {
   updateConjunctionSystems(dt);
   // 39.0 The Thermoelectric Seebeck, Prismatic Optical Cavity & Faraday Anomaly Systems
   updateSovereignSystems(dt);
+  // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Systems
+  updateAetherSystems(dt);
 }
 
 /* ============================================================
@@ -9561,6 +9587,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags37 = ['sky_shear', 'rear_flank', 'freq_lock', 'rubble_echo', 'surgical_kill'];
     const tags38 = ['hazard_fusion', 'sympathetic_mine', 'track_lock', 'whip_snap', 'logistics_cadence'];
     const tags39 = ['seebeck_bridge', 'flash_vent', 'prism_cavity', 'anomaly_harvest', 'faraday_capture'];
+    const tags40 = ['weather_catalysis', 'soil_alchemy', 'lattice_pluck', 'phase_swap', 'pheromone_flare', 'barricade_conduit', 'orbital_precision'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9575,6 +9602,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has37 = clean.some(s => tags37.includes(s));
     const has38 = clean.some(s => tags38.includes(s));
     const has39 = clean.some(s => tags39.includes(s));
+    const has40 = clean.some(s => tags40.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9585,7 +9613,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0) + (has38 ? 1 : 0) + (has39 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0) + (has38 ? 1 : 0) + (has39 ? 1 : 0) + (has40 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9602,6 +9630,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has37) activeEras.push('37');
       if (has38) activeEras.push('38');
       if (has39) activeEras.push('39');
+      if (has40) activeEras.push('40');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9829,6 +9858,60 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addText === 'function') addText(x || 480, (y || 300) - 92, '★ TETRADECA-ERA SOVEREIGN APEX! +' + sGold + 'G +' + sCores + ' CORES ★', '#fbbf24', 20);
         } else {
           G.sovereign.discoveredTetradeca[mwSig]++;
+        }
+      }
+      if (eraCount >= 15 && G.aether) {
+        if (!G.aether.discoveredPentadeca[mwSig]) {
+          const aCfg = getAetherCfg().masterwork;
+          const aGold = aCfg.rewardGold || 1200;
+          const aCores = aCfg.rewardCores || 18;
+          G.aether.discoveredPentadeca[mwSig] = 1;
+          G.aether.pentadecaMasterworkCount = (G.aether.pentadecaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + aGold;
+          em.totalBonusGold = (em.totalBonusGold || 0) + aGold;
+          bountyGold += aGold;
+          if (typeof addCores === 'function') addCores(aCores);
+          G.aether.choirT = Math.max(G.aether.choirT || 0, aCfg.choirDur || 4.0);
+          if (G.logistics) {
+            G.logistics.kinetic = G.logistics.maxKinetic || 1000;
+            G.logistics.plasma = G.logistics.maxPlasma || 150;
+            G.logistics.cryo = G.logistics.maxCryo || 80;
+          }
+          if (G.barricades) {
+            for (const bar of G.barricades) {
+              if (bar) bar.hp = bar.maxHp || 300;
+            }
+          }
+          // Pinpoint Free Orbital Kinetic Rod on densest enemy or (x, y)
+          let rx = typeof x === 'number' ? x : 480, ry = typeof y === 'number' ? y : 300;
+          if (G.enemies && G.enemies.length > 0) {
+            let bestE = null, bestScore = -1;
+            for (const cand of G.enemies) {
+              if (!cand || cand.dead) continue;
+              const cnt = G.enemies.filter(o => o && !o.dead && Math.hypot(o.x - cand.x, o.y - cand.y) <= (aCfg.pinpointRodRadius || 140)).length;
+              if (cnt > bestScore) { bestScore = cnt; bestE = cand; }
+            }
+            if (bestE) { rx = bestE.x; ry = bestE.y; }
+          }
+          const rodR = aCfg.pinpointRodRadius || 140;
+          const rodDmg = aCfg.pinpointRodDmg || 720;
+          if (typeof addRing === 'function') addRing(rx, ry, 12, rodR, 0.75, '#f59e0b', 6);
+          if (typeof burst === 'function') burst(rx, ry, 42, '#f97316', 220, 0.85, 4.5, true);
+          if (G.enemies) {
+            for (const foe of G.enemies) {
+              if (foe && !foe.dead && Math.hypot(foe.x - rx, foe.y - ry) <= rodR + (foe.r || 12)) {
+                dealDamage(foe, rodDmg, 'plasma', null, { isOrbital: true, isReaction: true, isNoveltyEvaluated: true, chain: appendChainStep(clean, 'orbital_precision') });
+                foe.stunT = Math.max(foe.stunT || 0, 2.0);
+              }
+            }
+          }
+          if (G.dreadnought) {
+            G.dreadnought.craters = G.dreadnought.craters || [];
+            G.dreadnought.craters.push({ x: rx, y: ry, r: rodR * 0.75, life: 12.0, maxLife: 12.0, dps: 55 });
+          }
+          if (typeof addText === 'function') addText(rx, ry - 98, '★ PENTADECA-ERA ZENITH CHOIR! +' + aGold + 'G +' + aCores + ' CORES ★', '#67e8f9', 20);
+        } else {
+          G.aether.discoveredPentadeca[mwSig]++;
         }
       }
     }
@@ -12696,94 +12779,6 @@ function applyGridOvervoltOnHit(e, src, a, type, opts) {
   if (con.surplusBolts.length > 16) con.surplusBolts.shift();
 
   if (typeof propagateSurfaceCircuit === 'function' && G.emergent && G.emergent.surfaceConductors) {
-    propagateSurfaceCircuit(e.x, e.y, Math.round(a * 0.4), src, appendChainStep(opts && opts.chain || [], 'grid_overvolt'));
-  }
-  if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'grid_overvolt') : ['grid_overvolt'];
-  if (typeof addText === 'function') addText(e.x, e.y - 22, '⚡ OVERVOLT BOLT!', '#22d3ee', 12);
-  if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
-  return a;
-}
-
-function dropSalvageScrap(t) {
-  if (!G || !G.continuum || !t) return null;
-  const cfg = getContinuumCfg().salvageScrap;
-  if ((t.tier || 0) < 1 && (t.shotsFired || 0) < (cfg.minShotsFired || 5)) return null;
-
-  const scrap = {
-    x: t.x, y: t.y, c: t.c, r: t.r,
-    life: cfg.durationSec || 12.0,
-    maxLife: cfg.durationSec || 12.0,
-    type: t.type
-  };
-  G.continuum.salvageScraps.push(scrap);
-  if (G.continuum.salvageScraps.length > 12) G.continuum.salvageScraps.shift();
-  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
-  if (typeof addText === 'function') addText(t.x, t.y - 22, '⚙ SALVAGE CAPACITOR', '#fbbf24', 11);
-  return scrap;
-}
-
-function inheritSalvageScrap(t) {
-  if (!G || !G.continuum || !t || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return false;
-  const cfg = getContinuumCfg().salvageScrap;
-  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
-  const radPx = (cfg.inheritRadiusTiles || 2.0) * tileSz;
-
-  const idx = G.continuum.salvageScraps.findIndex(s => Math.hypot((s.x || 0) - t.x, (s.y || 0) - t.y) <= radPx);
-  if (idx === -1) return false;
-
-  const scr = G.continuum.salvageScraps.splice(idx, 1)[0];
-  t.legacyTuningT = cfg.buffDur || 10.0;
-  G.continuum.salvageInheritCount = (G.continuum.salvageInheritCount || 0) + 1;
-  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
-
-  if (typeof addBolt === 'function') addBolt(scr.x, scr.y, t.x, t.y, '#fbbf24');
-  if (typeof addText === 'function') addText(t.x, t.y - 28, '★ LEGACY TUNING (+45% SPD)!', '#fbbf24', 13);
-  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', t.type, 'salvage_inherit'], t.x, t.y);
-  return true;
-}
-
-function detonateSalvageScrapsAt(x, y, radiusPx) {
-  if (!G || !G.continuum || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return 0;
-  const cfg = getContinuumCfg().salvageScrap;
-  const hitR = radiusPx || 70;
-  let detonated = 0;
-
-  for (let i = G.continuum.salvageScraps.length - 1; i >= 0; i--) {
-    const scr = G.continuum.salvageScraps[i];
-    if (Math.hypot((scr.x || 0) - x, (scr.y || 0) - y) <= hitR) {
-      G.continuum.salvageScraps.splice(i, 1);
-      detonated++;
-      G.continuum.salvageNovaCount = (G.continuum.salvageNovaCount || 0) + 1;
-      G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
-
-      const novaR = cfg.novaRadiusPx || 110;
-      if (typeof addRing === 'function') addRing(scr.x, scr.y, 10, novaR, 0.45, '#22d3ee', 3.5);
-      if (typeof addText === 'function') addText(scr.x, scr.y - 26, '💥 SALVAGE EMP NOVA!', '#22d3ee', 14);
-      if (G.enemies) {
-        for (const e of G.enemies) {
-          if (e.dead || Math.hypot(e.x - scr.x, e.y - scr.y) > novaR) continue;
-          if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.novaEmpDur || 1.8);
-          e.shield = 0;
-          if (e.isMagScavenger && !e.scavengerCracked) {
-            e.scavengerCracked = true;
-            G.gold = (G.gold || 0) + (getContinuumCfg().shellCascade.scavengerBounty || 20);
-          }
-          dealDamage(e, cfg.novaDmg || 120, 'energy', null, { isReaction: true, isSupernova: true, noReaction: true });
-        }
-      }
-      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', 'salvage_nova'], scr.x, scr.y);
-    }
-  }
-  return detonated;
-}
-
-function spawnTelemetrySurgeMark() {
-  if (!G || !G.enemies || G.enemies.length === 0) return null;
-  const cfg = getContinuumCfg().telemetryCall;
-  if ((G.callStreak || 0) < (cfg.minCallStreak || 2)) return null;
-
-  let lead = null;
-  for (const e of G.enemies) {
     if (!e.dead && typeof e.x === "number" && typeof e.y === "number" && (!lead || (e.d || 0) > (lead.d || 0))) lead = e;
   }
   if (!lead) return null;
@@ -14841,6 +14836,475 @@ function updateSovereignSystems(dt) {
           }
         }
       }
+    }
+  }
+}
+
+/* ============================================================
+   40.0 THE ATMOSPHERIC CATALYSIS, LATTICE CHOREOGRAPHER & PHEROMONE CONDUIT ENGINE
+   ============================================================ */
+
+function getAetherCfg() {
+  if (typeof AETHER_CONDUCTOR_CONFIG !== 'undefined') return AETHER_CONDUCTOR_CONFIG;
+  return {
+    weatherAlchemy: { sporeIgnitionDmg: 120, sporeIgnitionRadius: 110, sporeClearDur: 4.0, ionConduitDmg: 45, ionConduitRadius: 140, ionShieldStrip: 35, causticDmg: 95, causticRadius: 95, causticBrittle: 0.25, quenchCoolAmt: 20, frostStunBonus: 0.8 },
+    latticeChoreo: { pluckDistPx: 24, pluckDur: 1.5, pluckCd: 0.6, pluckDmg: 55, chordMarkDur: 3.0, pluckGridHz: 0.30, pluckDreadCharge: 5, swapKnockbackPx: 24, swapRushDur: 4.0, swapSpeedBonus: 0.35, swapCorridorPx: 42 },
+    pheromoneConduit: { minPheromone: 2.0, flareDmg: 75, flareRadius: 85, maxHops: 4, flareDreadCharge: 5, barricadeLinkPx: 125, barricadeGridHz: 0.15, barricadeShieldHeal: 14, orbitalChordMult: 1.35 },
+    masterwork: { minEraCount: 15, rewardGold: 1200, rewardCores: 18, pinpointRodDmg: 720, pinpointRodRadius: 140, choirDur: 4.0, choirSpeedBonus: 0.45 },
+    aetherAI: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, insulatorShieldPerSec: 45, insulatorStormMult: 0.65, insulatorBounty: 40, dampenerMuteDur: 2.5, dampenerSwapDodge: 0.30, dampenerBounty: 42, dampenerGridHz: 0.5, stalkerEatMin: 0.5, stalkerSpeedBonus: 1.40, stalkerSiegeMult: 2.5, stalkerBounty: 48, stalkerCores: 1 }
+  };
+}
+
+function rewardAetherCrack(e, text, col, goldAmt, coreAmt) {
+  if (!G || !e) return;
+  G.gold = (G.gold || 0) + (goldAmt || 0);
+  if (coreAmt > 0 && typeof addCores === 'function') addCores(coreAmt);
+  if (typeof burst === 'function') burst(e.x, e.y, 16, col || '#38bdf8', 120, 0.45, 3, true);
+  if (typeof addText === 'function') addText(e.x, e.y - 28, text, col || '#38bdf8', 13);
+}
+
+function crackStormInsulator(e) {
+  if (!G || !e || !e.isStormInsulator || e.insulatorCracked) return;
+  const bGold = getAetherCfg().aetherAI.insulatorBounty || 40;
+  e.insulatorCracked = true;
+  e.shield = 0;
+  rewardAetherCrack(e, '+' + bGold + 'G INSULATOR SHATTERED!', '#22d3ee', bGold, 0);
+}
+
+function crackStringDampener(e) {
+  if (!G || !e || !e.isStringDampener || e.dampenerCracked) return;
+  const ai = getAetherCfg().aetherAI;
+  const bGold = ai.dampenerBounty || 42;
+  e.dampenerCracked = true;
+  if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(51.0, G.gridFreq + (ai.dampenerGridHz || 0.5));
+  rewardAetherCrack(e, '+' + bGold + 'G +' + (ai.dampenerGridHz || 0.5) + 'Hz DAMPENER BROKEN!', '#a855f7', bGold, 0);
+}
+
+function crackScentStalker(e) {
+  if (!G || !e || !e.isScentStalker || e.stalkerCracked) return;
+  const ai = getAetherCfg().aetherAI;
+  const bGold = ai.stalkerBounty || 48;
+  const bCores = ai.stalkerCores || 1;
+  e.stalkerCracked = true;
+  e.speedBoostT = 0;
+  rewardAetherCrack(e, '+' + bGold + 'G +' + bCores + 'C STALKER PURGED!', '#f97316', bGold, bCores);
+}
+
+function segOrient(ax, ay, bx, by, cx, cy) {
+  return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+}
+
+function segIntersectsOrClose(x1, y1, x2, y2, ax, ay, bx, by, maxDist) {
+  const o1 = segOrient(x1, y1, x2, y2, ax, ay), o2 = segOrient(x1, y1, x2, y2, bx, by);
+  const o3 = segOrient(ax, ay, bx, by, x1, y1), o4 = segOrient(ax, ay, bx, by, x2, y2);
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+  if (typeof distToSeg !== 'function') return false;
+  const md = maxDist || 24;
+  return distToSeg(ax, ay, x1, y1, x2, y2) <= md || distToSeg(bx, by, x1, y1, x2, y2) <= md ||
+    distToSeg(x1, y1, ax, ay, bx, by) <= md || distToSeg(x2, y2, ax, ay, bx, by) <= md;
+}
+
+function processWeatherCatalysis(x, y, elemType, src, opts) {
+  if (!G || !G.aether || (opts && opts.isReaction)) return 0;
+  const cfg = getAetherCfg().weatherAlchemy;
+  const ac = G.aether;
+  let procs = 0;
+
+  // 1A-i: Spore Fog Flash-Ignition (plasma / thermite / rail / heavy energy ignites spore mist)
+  const nearSporeHaz = G.hazards && G.hazards.some(h => h && h.type === 'spore_cloud' && Math.hypot((h.x || 0) - x, (h.y || 0) - y) <= 105);
+  if ((G.currentWeather === 'spore_fog' || nearSporeHaz) && (elemType === 'plasma' || elemType === 'rail' || elemType === 'phys' || elemType === 'energy')) {
+    const rad = cfg.sporeIgnitionRadius || 110;
+    const dmg = cfg.sporeIgnitionDmg || 120;
+    if (src) src.fogClearedT = Math.max(src.fogClearedT || 0, cfg.sporeClearDur || 4.0);
+    ac.weatherCatalysis++;
+    ac.motifFreq.weather++;
+    ac.weatherRings.push({ x, y, r: rad, color: '#fb923c', life: 0.45, maxLife: 0.45 });
+    if (typeof burst === 'function') burst(x, y, 18, '#f97316', 140, 0.45, 3, true);
+    if (typeof addText === 'function') addText(x, y - 22, '☁ SPORE FLASH-IGNITION!', '#fb923c', 13);
+    if (G.enemies) {
+      const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || [elemType], 'weather_catalysis') : ['weather_catalysis'];
+      for (const foe of G.enemies) {
+        if (!foe || foe.dead) continue;
+        if (Math.hypot(foe.x - x, foe.y - y) <= rad + (foe.r || 12)) {
+          foe.thermiteT = Math.max(foe.thermiteT || 0, 3.0);
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('weather_catalysis')) foe.emergentTags.push('weather_catalysis');
+          if (foe.isStringDampener && !foe.dampenerCracked) crackStringDampener(foe);
+          if (foe.isScentStalker && !foe.stalkerCracked) crackScentStalker(foe);
+          dealDamage(foe, dmg, 'plasma', src || null, { isReaction: true, isWeatherCatalysis: true, chain });
+        }
+      }
+    }
+    procs++;
+  }
+
+  // 1A-ii: Ion Squall Wet Conduction (tesla / energy strikes frost_slick or water_pool -> chains 140px)
+  const nearWetSoil = G.soilTiles && Object.values(G.soilTiles).some(st => st && st.type === 'frost_slick' && Math.hypot(st.x - x, st.y - y) <= 95);
+  const nearWaterHaz = G.hazards && G.hazards.some(h => h && h.type === 'water_pool' && Math.hypot((h.x || 0) - x, (h.y || 0) - y) <= 95);
+  if (G.currentWeather === 'ion_squall' && (elemType === 'energy' || elemType === 'tesla') && (nearWetSoil || nearWaterHaz)) {
+    const rad = cfg.ionConduitRadius || 140;
+    const dmg = cfg.ionConduitDmg || 45;
+    const shStrip = cfg.ionShieldStrip || 35;
+    ac.weatherCatalysis++;
+    ac.motifFreq.weather++;
+    ac.weatherRings.push({ x, y, r: rad, color: '#22d3ee', life: 0.40, maxLife: 0.40 });
+    if (typeof addText === 'function') addText(x, y - 20, '⚡ STORM WET CONDUIT!', '#22d3ee', 12);
+    if (G.enemies) {
+      const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || ['energy'], 'weather_catalysis') : ['weather_catalysis'];
+      for (const foe of G.enemies) {
+        if (!foe || foe.dead) continue;
+        if (Math.hypot(foe.x - x, foe.y - y) <= rad + (foe.r || 12)) {
+          if (foe.shield > 0) foe.shield = Math.max(0, foe.shield - shStrip);
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('weather_catalysis')) foe.emergentTags.push('weather_catalysis');
+          if (typeof addBolt === 'function') addBolt(x, y, foe.x, foe.y, '#22d3ee');
+          dealDamage(foe, dmg, 'energy', src || null, { isReaction: true, isWeatherCatalysis: true, chain });
+        }
+      }
+    }
+    procs++;
+  }
+  return procs;
+}
+
+function reactSoilTile(x, y, elemType, src, opts) {
+  if (!G || !G.soilTiles || !G.aether || (opts && opts.isReaction)) return 0;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const key = Math.floor(x / tileSz) + '_' + Math.floor(y / tileSz);
+  const soil = G.soilTiles[key];
+  if (!soil) return 0;
+  const cfg = getAetherCfg().weatherAlchemy;
+  const ac = G.aether;
+  const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || [elemType], 'soil_alchemy') : ['soil_alchemy'];
+
+  if (soil.type === 'acid_sinkhole' && (elemType === 'plasma' || elemType === 'rail' || elemType === 'phys')) {
+    const rad = cfg.causticRadius || 95, dmg = cfg.causticDmg || 95, brit = cfg.causticBrittle || 0.25;
+    ac.soilAlchemy++; ac.motifFreq.weather++;
+    ac.weatherRings.push({ x: soil.x, y: soil.y, r: rad, color: '#a3e635', life: 0.4, maxLife: 0.4 });
+    if (typeof burst === 'function') burst(soil.x, soil.y, 16, '#a3e635', 130, 0.4, 3, true);
+    if (typeof addText === 'function') addText(soil.x, soil.y - 20, '☣ CAUSTIC DETONATION!', '#a3e635', 12);
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe && !foe.dead && Math.hypot(foe.x - soil.x, foe.y - soil.y) <= rad + (foe.r || 12)) {
+          foe.brittle = Math.max(foe.brittle || 0, brit);
+          foe.brittleT = Math.max(foe.brittleT || 0, 3.5);
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('soil_alchemy')) foe.emergentTags.push('soil_alchemy');
+          if (foe.isStormInsulator && !foe.insulatorCracked) crackStormInsulator(foe);
+          dealDamage(foe, dmg, 'plasma', src || null, { isReaction: true, chain });
+        }
+      }
+    }
+    return 1;
+  }
+
+  if (soil.type === 'thermal_ash' && elemType === 'cryo') {
+    ac.soilAlchemy++; ac.motifFreq.weather++;
+    ac.weatherRings.push({ x: soil.x, y: soil.y, r: 85, color: '#67e8f9', life: 0.45, maxLife: 0.45 });
+    G.hazards = G.hazards || [];
+    G.hazards.push({ type: 'steam_boil', x: soil.x, y: soil.y, r: 72, life: 4.5, max: 4.5, dps: 52, src: src || null });
+    if (G.towers) {
+      for (const tw of G.towers) {
+        if (tw && typeof tw.heat === 'number' && Math.hypot(tw.x - soil.x, tw.y - soil.y) <= 125) {
+          tw.heat = Math.max(0, tw.heat - (cfg.quenchCoolAmt || 20));
+        }
+      }
+    }
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe && !foe.dead && Math.hypot(foe.x - soil.x, foe.y - soil.y) <= 85) {
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('soil_alchemy')) foe.emergentTags.push('soil_alchemy');
+          if (foe.isStormInsulator && !foe.insulatorCracked) crackStormInsulator(foe);
+        }
+      }
+    }
+    if (typeof addText === 'function') addText(soil.x, soil.y - 20, '♨ THERMAL QUENCH CLOUD!', '#67e8f9', 12);
+    return 1;
+  }
+
+  if (soil.type === 'frost_slick' && (elemType === 'energy' || elemType === 'tesla')) {
+    ac.soilAlchemy++; ac.motifFreq.weather++;
+    ac.weatherRings.push({ x: soil.x, y: soil.y, r: 95, color: '#38bdf8', life: 0.4, maxLife: 0.4 });
+    if (typeof addText === 'function') addText(soil.x, soil.y - 20, '⚡ SUPERCONDUCTING SLIDE!', '#38bdf8', 12);
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe && !foe.dead && Math.hypot(foe.x - soil.x, foe.y - soil.y) <= 110) {
+          if (foe.type !== 'boss') foe.stunT = Math.max(foe.stunT || 0, cfg.frostStunBonus || 0.8);
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('soil_alchemy')) foe.emergentTags.push('soil_alchemy');
+          dealDamage(foe, 45, 'energy', src || null, { isReaction: true, chain });
+        }
+      }
+    }
+    return 1;
+  }
+  return 0;
+}
+
+function pluckHarmonicLattice(x1, y1, x2, y2, src, forceLattice) {
+  if (!G || !G.aether || !G.harmonicLattices || G.harmonicLattices.length === 0) return 0;
+  const cfg = getAetherCfg().latticeChoreo;
+  const now = G.time || 0;
+  const maxD = cfg.pluckDistPx || 24;
+  let plucked = 0;
+
+  for (const lat of G.harmonicLattices) {
+    if (!lat || !lat.p1 || !lat.p2 || !lat.p3) continue;
+    if ((lat.mutedT || 0) > 0) continue;
+    if ((now - (lat._lastPluckT || -9)) < (cfg.pluckCd || 0.6)) continue;
+
+    let hit = !!forceLattice;
+    if (!hit) {
+      hit = segIntersectsOrClose(x1, y1, x2, y2, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y, maxD) ||
+            segIntersectsOrClose(x1, y1, x2, y2, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y, maxD) ||
+            segIntersectsOrClose(x1, y1, x2, y2, lat.p3.x, lat.p3.y, lat.p1.x, lat.p1.y, maxD);
+    }
+    if (!hit) continue;
+
+    lat._lastPluckT = now;
+    lat.pluckT = cfg.pluckDur || 1.5;
+    G.aether.latticePlucks++;
+    G.aether.motifFreq.pluck++;
+    plucked++;
+
+    const col = lat.color || '#38bdf8';
+    G.aether.pluckBeams.push(
+      { x1: lat.p1.x, y1: lat.p1.y, x2: lat.p2.x, y2: lat.p2.y, color: col, life: 0.45, maxLife: 0.45 },
+      { x1: lat.p2.x, y1: lat.p2.y, x2: lat.p3.x, y2: lat.p3.y, color: col, life: 0.45, maxLife: 0.45 },
+      { x1: lat.p3.x, y1: lat.p3.y, x2: lat.p1.x, y2: lat.p1.y, color: col, life: 0.45, maxLife: 0.45 }
+    );
+
+    if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(51.0, G.gridFreq + (cfg.pluckGridHz || 0.30));
+    if (G.dreadnought) G.dreadnought.charge = Math.min(G.dreadnought.maxCharge || 100, (G.dreadnought.charge || 0) + (cfg.pluckDreadCharge || 5));
+
+    const cx = (lat.p1.x + lat.p2.x + lat.p3.x) / 3, cy = (lat.p1.y + lat.p2.y + lat.p3.y) / 3;
+    if (typeof addText === 'function') addText(cx, cy - 16, '♪ LATTICE CHORD PLUCK!', col, 12);
+
+    if (G.enemies) {
+      for (const e of G.enemies) {
+        if (!e || e.dead) continue;
+        const onEdge = typeof distToSeg === 'function' && (
+          distToSeg(e.x, e.y, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y) <= (e.r || 12) + 22 ||
+          distToSeg(e.x, e.y, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y) <= (e.r || 12) + 22 ||
+          distToSeg(e.x, e.y, lat.p3.x, lat.p3.y, lat.p1.x, lat.p1.y) <= (e.r || 12) + 22
+        );
+        const inside = typeof pointInTriangle === 'function' && pointInTriangle(e.x, e.y, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y);
+        if (onEdge || inside) {
+          e.chordMarkedT = Math.max(e.chordMarkedT || 0, cfg.chordMarkDur || 3.0);
+          e.emergentTags = e.emergentTags || [];
+          if (!e.emergentTags.includes('lattice_pluck')) e.emergentTags.push('lattice_pluck');
+          if (e.isStormInsulator && !e.insulatorCracked) crackStormInsulator(e);
+          dealDamage(e, cfg.pluckDmg || 55, 'energy', src || null, { isReaction: true, isPluck: true, chain: ['lattice_pluck'] });
+        }
+      }
+    }
+  }
+  return plucked;
+}
+
+function triggerSwapMomentum(t1, t2) {
+  if (!G || !G.aether || !t1 || !t2) return 0;
+  const cfg = getAetherCfg().latticeChoreo;
+  const rushDur = cfg.swapRushDur || 4.0;
+  t1.cd = 0; t2.cd = 0;
+  t1.swapRushT = Math.max(t1.swapRushT || 0, rushDur);
+  t2.swapRushT = Math.max(t2.swapRushT || 0, rushDur);
+  G.aether.swapMomentumCount++;
+  G.aether.motifFreq.swap++;
+  G.aether.swapWakes.push({ x1: t1.x, y1: t1.y, x2: t2.x, y2: t2.y, life: 0.55, maxLife: 0.55 });
+
+  let hits = 0;
+  const corrR = cfg.swapCorridorPx || 42;
+  const kb = cfg.swapKnockbackPx || 24;
+  if (G.enemies && typeof distToSeg === 'function') {
+    for (const e of G.enemies) {
+      if (!e || e.dead) continue;
+      if (distToSeg(e.x, e.y, t1.x, t1.y, t2.x, t2.y) <= corrR + (e.r || 12)) {
+        hits++;
+        if (e.type !== 'boss') e.d = Math.max(0, (e.d || 0) - kb);
+        e.stealth = false;
+        e.revealT = Math.max(e.revealT || 0, 3.0);
+        e.emergentTags = e.emergentTags || [];
+        if (!e.emergentTags.includes('phase_swap')) e.emergentTags.push('phase_swap');
+        if (e.isScentStalker && !e.stalkerCracked) crackScentStalker(e);
+        dealDamage(e, 45, 'phys', t1, { isReaction: true, isSwapWake: true, chain: ['phase_swap'] });
+      }
+    }
+  }
+  pluckHarmonicLattice(t1.x, t1.y, t2.x, t2.y, t1, true);
+  if (typeof addText === 'function') addText((t1.x + t2.x) * 0.5, (t1.y + t2.y) * 0.5 - 22, '⇄ PHASE-SWAP WAKE! +35% SPD', '#38bdf8', 13);
+  return hits;
+}
+
+function triggerPheromoneFlare(x, y, src, opts) {
+  if (!G || !G.aether || !G.pheromoneMap || (opts && opts.isFlare)) return 0;
+  const cfg = getAetherCfg().pheromoneConduit;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const sc = Math.floor(x / tileSz), sr = Math.floor(y / tileSz);
+  const minPh = cfg.minPheromone || 2.0;
+
+  let seedKey = null;
+  for (let dc = -1; dc <= 1 && !seedKey; dc++) {
+    for (let dr = -1; dr <= 1 && !seedKey; dr++) {
+      const k = (sc + dc) + '_' + (sr + dr);
+      if ((G.pheromoneMap[k] || 0) >= minPh) seedKey = k;
+    }
+  }
+  if (!seedKey) return 0;
+
+  const queue = [seedKey], visited = new Set([seedKey]);
+  const maxHops = cfg.maxHops || 4;
+  const flaredTiles = [];
+  while (queue.length > 0 && flaredTiles.length < maxHops) {
+    const cur = queue.shift();
+    flaredTiles.push(cur);
+    G.pheromoneMap[cur] = Math.max(0, (G.pheromoneMap[cur] || 0) - 0.8);
+    const [cc, cr] = cur.split('_').map(Number);
+    for (let dc = -1; dc <= 1; dc++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        if (dc === 0 && dr === 0) continue;
+        const nk = (cc + dc) + '_' + (cr + dr);
+        if (!visited.has(nk) && (G.pheromoneMap[nk] || 0) >= 1.2) {
+          visited.add(nk);
+          queue.push(nk);
+          G.aether.flareLinks.push({
+            x1: cc * tileSz + tileSz * 0.5, y1: cr * tileSz + tileSz * 0.5,
+            x2: (cc + dc) * tileSz + tileSz * 0.5, y2: (cr + dr) * tileSz + tileSz * 0.5,
+            life: 0.45, maxLife: 0.45
+          });
+        }
+      }
+    }
+  }
+
+  G.aether.pheromoneFlares += flaredTiles.length;
+  G.aether.motifFreq.pheromone++;
+  if (G.dreadnought) G.dreadnought.charge = Math.min(G.dreadnought.maxCharge || 100, (G.dreadnought.charge || 0) + (cfg.flareDreadCharge || 5));
+
+  const dmg = cfg.flareDmg || 75, rad = cfg.flareRadius || 85;
+  const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || ['plasma'], 'pheromone_flare') : ['pheromone_flare'];
+  for (const fk of flaredTiles) {
+    const [fc, fr] = fk.split('_').map(Number);
+    const fx = fc * tileSz + tileSz * 0.5, fy = fr * tileSz + tileSz * 0.5;
+    if (typeof burst === 'function') burst(fx, fy, 12, '#fb923c', 110, 0.4, 2.5, true);
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (foe && !foe.dead && Math.hypot(foe.x - fx, foe.y - fy) <= rad + (foe.r || 12)) {
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('pheromone_flare')) foe.emergentTags.push('pheromone_flare');
+          if (foe.isStringDampener && !foe.dampenerCracked) crackStringDampener(foe);
+          dealDamage(foe, dmg, 'plasma', src || null, { isReaction: true, isFlare: true, chain });
+        }
+      }
+    }
+  }
+  if (typeof addText === 'function') addText(x, y - 24, '🔥 PHEROMONE FLARE x' + flaredTiles.length + '!', '#f97316', 13);
+  return flaredTiles.length;
+}
+
+function processBarricadeConduitPulse(bar, dt) {
+  if (!G || !G.aether || !bar || !G.towers) return false;
+  bar._conduitCd = Math.max(0, (bar._conduitCd || 0) - (dt || 0));
+  if (bar._conduitCd > 0) return false;
+  const cfg = getAetherCfg().pheromoneConduit;
+  const linkPx = cfg.barricadeLinkPx || 125;
+  const conduitTw = G.towers.find(tw => tw && (tw.type === 'relay' || tw.type === 'tesla') && Math.hypot(tw.x - bar.x, tw.y - bar.y) <= linkPx);
+  if (!conduitTw) return false;
+
+  bar._conduitCd = 1.0;
+  if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(51.0, G.gridFreq + (cfg.barricadeGridHz || 0.15));
+  bar.hp = Math.min(bar.maxHp || 300, (bar.hp || 0) + (cfg.barricadeShieldHeal || 14));
+  G.aether.barricadeConduits++;
+  G.aether.motifFreq.pheromone++;
+  if (typeof addBolt === 'function') addBolt(conduitTw.x, conduitTw.y, bar.x, bar.y, '#38bdf8');
+  return true;
+}
+
+function processAetherHit(e, src, a, type, opts) {
+  if (!G || !e || !G.aether) return a;
+  const cfg = getAetherCfg();
+  const isOrb = !!(opts && opts.isOrbital);
+
+  if (isOrb) {
+    const marked = (e.chordMarkedT || 0) > 0 || (e.emergentTags && (e.emergentTags.includes('pheromone_flare') || e.emergentTags.includes('weather_catalysis')));
+    if (marked) {
+      a *= (cfg.pheromoneConduit.orbitalChordMult || 1.35);
+      G.aether.orbitalPrecisionHits++;
+      e.emergentTags = e.emergentTags || [];
+      if (!e.emergentTags.includes('orbital_precision')) e.emergentTags.push('orbital_precision');
+      if (e.isScentStalker && !e.stalkerCracked) crackScentStalker(e);
+    }
+  }
+
+  if (e.isStormInsulator && !e.insulatorCracked) {
+    if (!(opts && opts.isPluck) && (type === 'energy' || type === 'tesla' || (opts && opts.isWeatherCatalysis))) {
+      a *= (cfg.aetherAI.insulatorStormMult || 0.65);
+    }
+  }
+
+  if (e.isStringDampener && !e.dampenerCracked) {
+    if ((opts && opts.isWhipArc) || (e.whipSnappedT || 0) > 0) {
+      crackStringDampener(e);
+    } else if (src && (src.swapRushT || 0) > 0 && Math.random() < (cfg.aetherAI.dampenerSwapDodge || 0.30)) {
+      if (typeof addText === 'function') addText(e.x, e.y - 20, '♪ EVADED SWAP', '#a855f7', 11);
+      return 0;
+    }
+  }
+
+  return a;
+}
+
+function analyzeAetherConductor(waveNum) {
+  if (!G || !G.aether || !G.aether.motifFreq) return [];
+  const cfg = getAetherCfg().aetherAI;
+  const mwCount = (G.topology && G.topology.masterworkCount) || 0;
+  const unlocked = waveNum >= (cfg.unlockWave || 5) || (waveNum >= (cfg.earlyUnlockWave || 3) && mwCount >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.aether.aetherThreats = [];
+    return [];
+  }
+  const mf = G.aether.motifFreq;
+  const trig = cfg.triggerCount || 2;
+  const picks = [];
+  if ((mf.weather || 0) >= trig) picks.push('storm_insulator');
+  if ((mf.pluck || 0) >= trig || (mf.swap || 0) >= trig) picks.push('string_dampener');
+  if ((mf.pheromone || 0) >= trig) picks.push('scent_stalker');
+  G.aether.aetherThreats = picks.slice();
+  if (picks.length === 0) return [];
+  const cap = Math.min(3, Math.max(1, picks.length));
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateAetherSystems(dt) {
+  if (!G || !G.aether) return;
+  const ac = G.aether;
+  if (ac.choirT > 0) ac.choirT = Math.max(0, ac.choirT - dt);
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(ac.swapWakes);
+  decay(ac.pluckBeams);
+  decay(ac.flareLinks);
+  decay(ac.weatherRings);
+
+  if (G.harmonicLattices) {
+    for (const lat of G.harmonicLattices) {
+      if (!lat) continue;
+      if (lat.pluckT > 0) lat.pluckT = Math.max(0, lat.pluckT - dt);
+      if (lat.mutedT > 0) lat.mutedT = Math.max(0, lat.mutedT - dt);
+    }
+  }
+  if (G.enemies) {
+    for (const e of G.enemies) {
+      if (!e || e.dead) continue;
+      if (e.chordMarkedT > 0) e.chordMarkedT = Math.max(0, e.chordMarkedT - dt);
     }
   }
 }
