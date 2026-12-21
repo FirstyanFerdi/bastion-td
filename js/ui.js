@@ -2062,7 +2062,7 @@ function renderLandingPage(actFilter) {
   if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
     lpActiveAct = actFilter;
   }
-  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical' || actFilter === 'demo_conjunction' || actFilter === 'demo_sovereign') {
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical' || actFilter === 'demo_conjunction' || actFilter === 'demo_sovereign' || actFilter === 'demo_aether') {
     lpDemoMode = actFilter.replace('demo_', '');
   }
   const shell = $('lpShell');
@@ -2091,7 +2091,8 @@ function renderLandingPage(actFilter) {
     symbiosis: { title: 'POLARITY TETHER + CASCADE x5 OMEGA', sub: 'Target Plasma (+Pole) & Cryo (-Pole) saling menarik dan bertabrakan di jalur Flux Slipstream!' },
     alchemical: { title: 'CRYO AIRBURST + 4-STATUS MELTDOWN', sub: 'Cryo memecah Plasma di udara jadi 3 pecahan & 4 debuff memicu Domino Status Meltdown!' },
     conjunction: { title: 'HAZARD CONJUNCTION + WHIP-SNAP 38.0', sub: 'Tumpukan Radiation + Water meletus jadi Steam Boil sementara rotasi cepat >=50 deg melepas 1.35x Whip-Snap & memicu Mine!' },
-    sovereign: { title: 'SEEBECK BRIDGE + OPTICAL CAVITY 39.0', sub: 'Menara panas & dingin menyalurkan arus Seebeck, 2 Prism menyalakan Standing Laser Cavity, dan Ion Strike ditangkap Overcharge!' }
+    sovereign: { title: 'SEEBECK BRIDGE + OPTICAL CAVITY 39.0', sub: 'Menara panas & dingin menyalurkan arus Seebeck, 2 Prism menyalakan Standing Laser Cavity, dan Ion Strike ditangkap Overcharge!' },
+    aether: { title: 'SPORE IGNITION + LATTICE PLUCK 40.0', sub: 'Tembakan Plasma membakar kabut Spora & memicu Suar Feromon sementara tembakan lintas segitiga Lattice memetik senar harmoni + memandu Orbital Rod!' }
   };
   const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
 
@@ -2146,6 +2147,7 @@ function renderLandingPage(actFilter) {
               '<button class="lp-demo-tab' + (lpDemoMode === 'alchemical' ? ' active' : '') + '" data-lp-demo="alchemical" tabindex="-1">&#128293; Airburst 30.0</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'conjunction' ? ' active' : '') + '" data-lp-demo="conjunction" tabindex="-1">&#9889; Conjunction 38.0</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'sovereign' ? ' active' : '') + '" data-lp-demo="sovereign" tabindex="-1">&#128293; Sovereign 39.0</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'aether' ? ' active' : '') + '" data-lp-demo="aether" tabindex="-1">&#9889; Aether 40.0</button>' +
             '</div>' +
           '</div>' +
           '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
@@ -2327,6 +2329,7 @@ function renderLandingPage(actFilter) {
         '<div class="lp-combo-card"><div class="lp-combo-title">&#9762; Tesla + Surface Circuit = Lantai Listrik &amp; Harmonic Chord</div><div class="lp-combo-desc">Sambungkan petir Tesla ke target di atas genangan acid, oli, atau es, lalu padukan tembakan 2 kelas menara (&le;0.18s) untuk Harmonic Chord.</div><button class="lp-watch-btn" data-lp-watch="circuit" tabindex="-1">&#9654; Tonton Surface Circuit</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#128165; Hazard Conjunction + Whip-Snap (38.0)</div><div class="lp-combo-desc">Tumpuk genangan Radiation &amp; Water menjadi Steam Boil atau ledakkan Mine dari jauh lewat sinar Rail saat menara berputar &ge;50&deg; (Whip-Snap 1.35x).</div><button class="lp-watch-btn" data-lp-watch="conjunction" tabindex="-1">&#9654; Tonton Conjunction 38.0</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#128293; Seebeck Bridge + Optical Cavity (39.0)</div><div class="lp-combo-desc">Pasangkan menara panas &amp; dingin untuk jembatan listrik Seebeck, sejajarkan 2 Photon Prism untuk laser berdiri 2.0s, dan tangkap Ion Strike menjadi Overcharge!</div><button class="lp-watch-btn" data-lp-watch="sovereign" tabindex="-1">&#9654; Tonton Sovereign 39.0</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#9889; Spore Ignition + Lattice Pluck (40.0)</div><div class="lp-combo-desc">Bakar kabut Spore Fog &amp; jejak feromon dengan tembakan Plasma, petik senar segitiga Lattice lintas tembakan atau lewat Phase-Swap, lalu pandu Orbital Strike x1.35!</div><button class="lp-watch-btn" data-lp-watch="aether" tabindex="-1">&#9654; Tonton Aether 40.0</button></div>' +
       '</div>' +
       '<div class="lp-keybinds"><span><b>[1-6]</b> Build Tower</span><span><b>[SPACE]</b> Launch / Speed Wave</span><span><b>[TAB]</b> Pilot Titan Mech</span><span><b>[B]</b> Barricade</span><span><b>[R]</b> Rotate Prism</span><span><b>[E/Q]</b> Commander Skills</span><span><b>[CLICK]</b> Trigger Map Hazard</span></div>' +
     '</section>';
@@ -2657,6 +2660,30 @@ function drawHeroDiorama(dt) {
     c.beginPath(); c.arc(315, 175, 24 + (t * 28) % 28, 0, Math.PI * 2); c.stroke();
     c.fillStyle = '#fb923c'; c.font = '700 11px monospace';
     c.fillText('🔥 SEEBECK BRIDGE + OPTICAL CAVITY + FARADAY 2x!', 95, 44);
+  } else if (lpDemoMode === 'aether') {
+    // 40.0 Spore Fog Flash-Ignition + Lattice String Pluck + Pheromone Flare + Orbital Rod
+    c.fillStyle = 'rgba(163, 230, 53, 0.14)';
+    c.beginPath(); c.arc(275, 165, 86, 0, Math.PI * 2); c.fill();
+    const tri = [{ x: 130, y: 120 }, { x: 255, y: 205 }, { x: 350, y: 112 }];
+    const vib = Math.sin(t * 28) * 4;
+    c.strokeStyle = 'rgba(56, 189, 248, 0.88)'; c.lineWidth = 2.6;
+    c.beginPath();
+    c.moveTo(tri[0].x, tri[0].y); c.quadraticCurveTo(192, 162 + vib, tri[1].x, tri[1].y);
+    c.lineTo(tri[2].x, tri[2].y); c.lineTo(tri[0].x, tri[0].y);
+    c.stroke();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'tesla', 1, { x: tri[0].x, y: tri[0].y, angle: 0, spin: t }, t);
+        drawSpr(c, 'cryo', 1, { x: tri[1].x, y: tri[1].y, angle: 0, spin: t }, t);
+        drawSpr(c, 'plasma', 1, { x: tri[2].x, y: tri[2].y, angle: 2.3, spin: t }, t);
+      } catch (_) {}
+    }
+    c.strokeStyle = 'rgba(251, 146, 60, 0.9)'; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(enemies[2].x, enemies[2].y, 20 + (t * 32) % 28, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#fbbf24'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(enemies[2].x, 22); c.lineTo(enemies[2].x, enemies[2].y); c.stroke();
+    c.fillStyle = '#22d3ee'; c.font = '700 11px monospace';
+    c.fillText('⚡ LATTICE PLUCK + SPORE IGNITION + ORBITAL x1.35!', 92, 44);
   } else {
     // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
     c.fillStyle = 'rgba(163, 230, 53, 0.20)';

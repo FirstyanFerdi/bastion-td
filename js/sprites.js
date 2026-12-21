@@ -685,6 +685,19 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.2;
     c.beginPath(); c.arc(0, 0, r + 12, 0, TAU); c.stroke();
   }
+  if (e.isStormInsulator || e.isStringDampener || e.isScentStalker) {
+    c.strokeStyle = e.isStormInsulator ? '#22d3ee' : (e.isStringDampener ? '#a855f7' : '#f97316');
+    c.lineWidth = 2.4;
+    c.beginPath(); c.arc(0, 0, r + 12, 0, TAU); c.stroke();
+  }
+  if (e.chordMarkedT > 0) {
+    c.save();
+    c.strokeStyle = '#38bdf8';
+    c.lineWidth = 1.8;
+    c.setLineDash([4, 3]);
+    c.beginPath(); c.arc(0, 0, r + 15, 0, TAU); c.stroke();
+    c.restore();
+  }
   if (e.whipSnappedT > 0) {
     c.save();
     c.strokeStyle = '#38bdf8';

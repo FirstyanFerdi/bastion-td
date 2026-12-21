@@ -1160,11 +1160,12 @@ function update(dt) {
       gs.droneCd = (typeof gs.droneCd === 'number' ? gs.droneCd : 1.0) - dt;
       if (gs.droneCd <= 0 && G.enemies.length > 0) {
         gs.droneCd = 1.2;
-        const target = G.enemies.find(e => !e.dead);
+        const target = G.enemies.find(e => !e.dead && (e.chordMarkedT || 0) > 0) || G.enemies.find(e => !e.dead);
         if (target) {
           addFx('tracer', gs.x, gs.y, target.x, target.y, 0.15, '#fbbf24', 3.5);
           burst(target.x, target.y, 10, '#fbbf24', 115, 0.4, 3, true);
-          dealDamage(target, 120, 'plasma', null);
+          dealDamage(target, 120, 'plasma', null, { isOrbital: true, chain: ['gunship', 'orbital'] });
+          if (typeof triggerPheromoneFlare === 'function') triggerPheromoneFlare(target.x, target.y, null, { chain: ['gunship', 'orbital'] });
           if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('boom');
         }
       }

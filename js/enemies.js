@@ -167,6 +167,13 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     siphonCracked: false,
     nullifierCracked: false,
     hijackerCracked: false,
+    isStormInsulator: !!(d && d.isStormInsulator) || type === 'storm_insulator',
+    isStringDampener: !!(d && d.isStringDampener) || type === 'string_dampener',
+    isScentStalker: !!(d && d.isScentStalker) || type === 'scent_stalker',
+    insulatorCracked: false,
+    dampenerCracked: false,
+    stalkerCracked: false,
+    chordMarkedT: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
   };
@@ -405,6 +412,43 @@ function updateEnemy(e, dt) {
       e.speedBoost = Math.max(e.speedBoost || 1, svCfg.hijackerSpeedBonus || 1.35);
       e.stealth = true;
       e._hijackedAnomaly = true;
+    }
+  }
+  // 40.0 The Aether Conductor AI Behaviors
+  if (e.isStormInsulator && !e.insulatorCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G) {
+    const inStorm = G.currentWeather === 'ion_squall' || G.currentWeather === 'spore_fog';
+    const nearWet = (G.soilTiles && Object.values(G.soilTiles).some(st => st && st.type === 'frost_slick' && Math.hypot(st.x - e.x, st.y - e.y) <= 115)) ||
+      (G.hazards && G.hazards.some(h => h && h.type === 'water_pool' && Math.hypot((h.x || 0) - e.x, (h.y || 0) - e.y) <= 115));
+    if (inStorm || nearWet) {
+      const shRate = (typeof getAetherCfg === 'function') ? (getAetherCfg().aetherAI.insulatorShieldPerSec || 45) : 45;
+      const gain = shRate * dt;
+      e.shield = (e.shield || 0) + gain;
+      e.maxShield = Math.max(e.maxShield || 0, e.shield);
+      e._insulatorActive = true;
+    }
+  }
+  if (e.isStringDampener && !e.dampenerCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.harmonicLattices) {
+    const muteDur = (typeof getAetherCfg === 'function') ? (getAetherCfg().aetherAI.dampenerMuteDur || 2.5) : 2.5;
+    for (const lat of G.harmonicLattices) {
+      if (!lat || !lat.p1 || !lat.p2 || !lat.p3) continue;
+      const nearLat = (typeof pointInTriangle === 'function' && pointInTriangle(e.x, e.y, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y)) ||
+        (typeof distToSeg === 'function' && distToSeg(e.x, e.y, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y) <= 28);
+      if (nearLat && !(lat.mutedT > 0)) {
+        lat.mutedT = muteDur;
+        lat.pluckT = 0;
+        if (typeof addText === 'function') addText(e.x, e.y - 22, '♪ LATTICE MUTED!', '#a855f7', 11);
+      }
+    }
+  }
+  if (e.isScentStalker && !e.stalkerCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.pheromoneMap) {
+    const sc = Math.floor(e.x / TILE), sr = Math.floor(e.y / TILE);
+    const pk = sc + '_' + sr;
+    const aiCfg = (typeof getAetherCfg === 'function') ? getAetherCfg().aetherAI : { stalkerEatMin: 0.5, stalkerSpeedBonus: 1.40 };
+    if ((G.pheromoneMap[pk] || 0) >= (aiCfg.stalkerEatMin || 0.5)) {
+      G.pheromoneMap[pk] = Math.max(0, G.pheromoneMap[pk] - dt * 1.5);
+      e.speedBoostT = Math.max(e.speedBoostT || 0, 2.0);
+      e.speedBoost = Math.max(e.speedBoost || 1, aiCfg.stalkerSpeedBonus || 1.40);
+      e._stalkerFed = true;
     }
   }
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {
@@ -944,11 +988,17 @@ function updateEnemy(e, dt) {
       const bar = G.barricades[bIdx];
       if (bar.hp > 0 && Math.hypot(bar.x - e.x, bar.y - e.y) <= 32) {
         sp = 0;
-        const atkDmg = (e.type === 'boss' ? 80 : (e.type === 'brute' || e.type === 'carrier' ? 45 : 18));
+        const baseAtk = (e.type === 'boss' ? 80 : (e.type === 'brute' || e.type === 'carrier' ? 45 : 18));
+        const siegeMult = (e.isScentStalker && !e.stalkerCracked) ? ((typeof getAetherCfg === 'function') ? (getAetherCfg().aetherAI.stalkerSiegeMult || 2.5) : 2.5) : 1.0;
+        const atkDmg = baseAtk * siegeMult;
         bar.hp -= atkDmg * dt;
         // 26.0 Barricade Capacitor Kinetic Charging
         if (typeof chargeBarricadeCapacitor === 'function') {
           chargeBarricadeCapacitor(bar, atkDmg * dt * 1.2, 'kinetic');
+        }
+        // 40.0 Living Barricade Conduit Circuit Pulse
+        if (typeof processBarricadeConduitPulse === 'function') {
+          processBarricadeConduitPulse(bar, dt);
         }
         if (Math.random() < 0.15) burst(bar.x, bar.y, 2, '#38bdf8', 35, 0.2, 1.5, false);
         if (bar.hp <= 0) {

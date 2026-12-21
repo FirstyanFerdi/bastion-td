@@ -222,6 +222,8 @@ function swapTowers(t1, t2) {
   addText(x1, y1 - 25, 'SHIFTED!', '#38bdf8', 14);
   addText(x2, y2 - 25, 'SHIFTED!', '#38bdf8', 14);
   if (typeof updateResonanceConduits === 'function') updateResonanceConduits();
+  if (typeof updateHarmonicLattices === 'function') updateHarmonicLattices();
+  if (typeof triggerSwapMomentum === 'function') triggerSwapMomentum(t1, t2);
   G.uiDirty = true;
   return true;
 }
@@ -692,6 +694,17 @@ function updateTower(t, dt) {
   if (t.siphonSuppressedT > 0) {
     t.siphonSuppressedT = Math.max(0, t.siphonSuppressedT - dt);
   }
+  // 40.0 Aether Conductor Timers (Swap Rush, Fog Cleared, Zenith Choir)
+  if (t.fogClearedT > 0) t.fogClearedT = Math.max(0, t.fogClearedT - dt);
+  if (t.swapRushT > 0) {
+    t.swapRushT = Math.max(0, t.swapRushT - dt);
+    const swBonus = (typeof getAetherCfg === 'function') ? (getAetherCfg().latticeChoreo.swapSpeedBonus || 0.35) : 0.35;
+    rateMult *= (1 + swBonus);
+  }
+  if (G && G.aether && G.aether.choirT > 0) {
+    const chBonus = (typeof getAetherCfg === 'function') ? (getAetherCfg().masterwork.choirSpeedBonus || 0.45) : 0.45;
+    rateMult *= (1 + chBonus);
+  }
 
   // 9.0 Nemesis Neural Core Chip (+25% Fire Rate)
   if (t.chips && t.chips.includes('nemesis_neural_core')) {
@@ -746,8 +759,8 @@ function updateTower(t, dt) {
   t.charge = clamp(1 - t.cd * effRate, 0, 1);
   const sensorRangeBonus = (t.leyline && t.leyline.id === 'sensor') ? 2.5 * TILE : 0;
   if (G && G.sector === 'dunes' && !(t.leyline && t.leyline.id === 'sensor')) rangeMult *= 0.90; // Sektor 05: Quicksand dust reduces range
-  // 9.0 Weather: Toxic Spore Fog reduces range unless Sensor Leyline
-  if (G && G.currentWeather === 'spore_fog' && !(t.leyline && t.leyline.id === 'sensor')) {
+  // 9.0 Weather: Toxic Spore Fog reduces range unless Sensor Leyline or Fog Flash-Cleared
+  if (G && G.currentWeather === 'spore_fog' && !(t.leyline && t.leyline.id === 'sensor') && !(t.fogClearedT > 0)) {
     rangeMult *= 0.65;
   }
   const rangePx = st.range * rangeMult * TILE + sensorRangeBonus;
@@ -816,6 +829,9 @@ function fireGatling(t, st, e) {
   addFx('tracer', mx, my, e.x, e.y, 0.09, color, isFlak ? 3.5 : 2);
   burst(e.x, e.y, isFlak ? 8 : 2, color, isFlak ? 110 : 70, 0.25, isFlak ? 3 : 2, false);
   if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(mx, my, e.x, e.y, t);
+  if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, e.x, e.y, t);
+  if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(e.x, e.y, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain });
+  if (typeof reactSoilTile === 'function') reactSoilTile(e.x, e.y, 'phys', t, { chain: gActor.chain });
   dealDamage(e, gActor.dmg, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain, fromAngle: gAng });
   // 30.0 Phase Beacon Homing Curve & Phase Rift Duplicate Shot
   if (G && G.alchemical && !(e.beaconT > 0) && G.enemies) {
@@ -887,6 +903,7 @@ function firePlasma(t, st, e) {
   if (typeof checkSlipstreamBoost === 'function') checkSlipstreamBoost(pObj, mx, my, tx, ty);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, 'plasma', t);
   if (typeof checkPhaseRiftDuplicate === 'function') checkPhaseRiftDuplicate(mx, my, tx, ty, st.dmg, 'plasma', t, pObj.chain);
+  if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, tx, ty, t);
   G.proj.push(pObj);
   t.recoil = 1; t.flash = 1;
   burst(mx, my, 6, '#fdba74', 90, 0.3, 3, true);
@@ -1034,6 +1051,10 @@ function explode(p) {
   if (typeof magnetizeDebrisFromShockwave === 'function') {
     magnetizeDebrisFromShockwave(p.x, p.y, p.src, p.chain);
   }
+  // 40.0 Weather Spore Flash-Ignition, Tri-Soil Alchemy & Pheromone Flare
+  if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(p.x, p.y, 'plasma', p.src, { chain: p.chain });
+  if (typeof reactSoilTile === 'function') reactSoilTile(p.x, p.y, 'plasma', p.src, { chain: p.chain, radiusPx: Math.max(48, p.splash || 48) });
+  if (typeof triggerPheromoneFlare === 'function') triggerPheromoneFlare(p.x, p.y, p.src, { chain: p.chain });
 }
 function cryoPulse(t, st, rangePx, effRate) {
   addTowerHeat(t, 2.5);
@@ -1074,6 +1095,7 @@ function cryoPulse(t, st, rangePx, effRate) {
   if (typeof quenchOverheatedRelay === 'function') quenchOverheatedRelay(t.x, t.y, t);
   if (typeof stabilizeGridFrequency === 'function') stabilizeGridFrequency(undefined, t);
   if (typeof ventSupercriticalBurst === 'function') ventSupercriticalBurst(t.x, t.y, t, rangePx);
+  if (typeof reactSoilTile === 'function') reactSoilTile(t.x, t.y, 'cryo', t, { chain: cryoActor.chain, radiusPx: rangePx });
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1185,6 +1207,8 @@ function fireTesla(t, st, e) {
     transmuteCorpseMatter(hit[0].x, hit[0].y, 'energy', st.dmg, t, ['tesla']);
   }
   if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'energy', t);
+  if (hit.length > 0 && typeof processWeatherCatalysis === 'function') processWeatherCatalysis(hit[0].x, hit[0].y, 'energy', t, { chain: ['tesla'] });
+  if (hit.length > 0 && typeof reactSoilTile === 'function') reactSoilTile(hit[0].x, hit[0].y, 'energy', t, { chain: ['tesla'], radiusPx: 65 });
 
   // 6.0 Neural Synapse: Tesla + Relay (Conduit Perimeter Lightning)
   const tSyns = typeof getTowerSynapses === 'function' ? getTowerSynapses(t) : [];
@@ -1219,6 +1243,7 @@ function fireRail(t, st, e) {
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(mx, my, mx + dx * len, my + dy * len, 32, t);
   if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(mx, my, mx + dx * len, my + dy * len, t);
+  if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
@@ -1235,7 +1260,7 @@ function fireRail(t, st, e) {
     o.revealT = 3.0; // reveals stealth
     burst(o.x, o.y, 8, rActor.ionized ? '#22d3ee' : '#fda4af', 150, 0.4, 3, false);
     // 25.0 Frozen Crystal Refraction (Frozen enemies act as Optical/Energy Prisms!)
-    if ((o.stunT > 0 || o.freezeT > 0) && typeof triggerFrozenCrystalRefraction === 'function') {
+    if (typeof triggerFrozenCrystalRefraction === 'function' && (o.stunT > 0 || o.freezeT > 0)) {
       triggerFrozenCrystalRefraction(o, dmg, a, t, rActor.chain);
     }
     // Executioner execution check (Boss immune on Ascension 5)
@@ -1286,6 +1311,10 @@ function fireRail(t, st, e) {
   // 27.0 Photon Prism Directional Optical Ricochet (Opsi A: Railgun up to 3 bounces)
   if (typeof resolvePrismBounce === 'function') {
     resolvePrismBounce(mx, my, a, len, dmg, rActor.ionized ? 'energy' : 'phys', t, rActor.chain, crit);
+  }
+  if (hits.length > 0 && hits[0] && hits[0].o) {
+    if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(hits[0].o.x, hits[0].o.y, 'rail', t, { chain: rActor.chain });
+    if (typeof reactSoilTile === 'function') reactSoilTile(hits[0].o.x, hits[0].o.y, 'rail', t, { chain: rActor.chain, radiusPx: 45 });
   }
   // 30.0 Phase Rift Duplicate Shot along Railgun Beam
   if (typeof checkPhaseRiftDuplicate === 'function') {
@@ -1345,6 +1374,7 @@ function fireDeathRay(t, st, e) {
   if (typeof interceptPlasmaOrbWithRay === 'function') interceptPlasmaOrbWithRay(t.x, t.y, ex, ey, t);
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(t.x, t.y, ex, ey, 32, t);
   if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(t.x, t.y, ex, ey, t);
+  if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(t.x, t.y, ex, ey, t);
   if (G && G.prisms && typeof activatePrismCavities === 'function' && typeof distToSeg === 'function') {
     for (const pr of G.prisms) {
       if (pr && distToSeg(pr.x, pr.y, t.x, t.y, ex, ey) <= 28) activatePrismCavities(pr, t);

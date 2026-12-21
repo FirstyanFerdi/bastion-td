@@ -589,6 +589,8 @@ function render() {
   if (typeof drawConjunctionFieldVfx === 'function') drawConjunctionFieldVfx(c, time);
   // 39.0 Thermoelectric Sovereign Field VFX (Seebeck Gradient & Optical Cavities)
   if (typeof drawSovereignFieldVfx === 'function') drawSovereignFieldVfx(c, time);
+  // 40.0 Aether Conductor Field VFX (Lattice Plucks, Phase-Swap Wakes & Pheromone Flares)
+  if (typeof drawAetherFieldVfx === 'function') drawAetherFieldVfx(c, time);
 
   // placement / hover / selection / casting
   if (G.casting) {
@@ -809,6 +811,8 @@ function render() {
   if (typeof drawConjunctionHUD === 'function') drawConjunctionHUD(c);
   // 39.0 Thermoelectric Sovereign Diegetic HUD
   if (typeof drawSovereignHUD === 'function') drawSovereignHUD(c);
+  // 40.0 Aether Conductor Diegetic HUD
+  if (typeof drawAetherHUD === 'function') drawAetherHUD(c);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5799,6 +5803,91 @@ function drawSovereignHUD(c) {
   } else {
     c.fillStyle = '#38bdf8';
     c.fillText('ANM:' + ((sv.anomaliesHarvested || 0) + (sv.faradayCaptures || 0)) + ((sv.tetradecaMasterworkCount || 0) > 0 ? ' 14E:' + sv.tetradecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
+  }
+  c.restore();
+}
+
+// ============================================================
+// BASTION TD 40.0: AETHER CONDUCTOR FIELD VFX & HUD
+// ============================================================
+function drawAetherFieldVfx(c, time) {
+  if (!G || !G.aether) return;
+  const ac = G.aether;
+  if (ac.weatherRings && ac.weatherRings.length > 0) {
+    for (const wr of ac.weatherRings) {
+      const p = 1 - clamp((wr.life || 0) / (wr.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = clamp(1 - p, 0, 1) * 0.75;
+      c.strokeStyle = wr.color || '#fb923c';
+      c.lineWidth = 2.6;
+      c.beginPath(); c.arc(wr.x, wr.y, Math.max(6, (wr.r || 95) * (0.35 + p * 0.65)), 0, TAU); c.stroke();
+      c.restore();
+    }
+  }
+  if (ac.pluckBeams && ac.pluckBeams.length > 0) {
+    for (const pb of ac.pluckBeams) {
+      const alpha = clamp((pb.life || 0) / (pb.maxLife || 0.45), 0, 1);
+      const mx = (pb.x1 + pb.x2) * 0.5 + Math.sin(time * 42) * 5 * alpha;
+      const my = (pb.y1 + pb.y2) * 0.5 + Math.cos(time * 42) * 5 * alpha;
+      c.save();
+      c.globalAlpha = alpha * 0.9;
+      c.strokeStyle = pb.color || '#38bdf8';
+      c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(pb.x1, pb.y1); c.quadraticCurveTo(mx, my, pb.x2, pb.y2); c.stroke();
+      c.restore();
+    }
+  }
+  if (ac.swapWakes && ac.swapWakes.length > 0) {
+    for (const sw of ac.swapWakes) {
+      const alpha = clamp((sw.life || 0) / (sw.maxLife || 0.55), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.85;
+      c.strokeStyle = '#67e8f9';
+      c.lineWidth = 5.0;
+      c.setLineDash([8, 5]);
+      c.beginPath(); c.moveTo(sw.x1, sw.y1); c.lineTo(sw.x2, sw.y2); c.stroke();
+      c.setLineDash([]);
+      c.restore();
+    }
+  }
+  if (ac.flareLinks && ac.flareLinks.length > 0) {
+    for (const fl of ac.flareLinks) {
+      const alpha = clamp((fl.life || 0) / (fl.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.88;
+      c.strokeStyle = '#fb923c';
+      c.lineWidth = 3.0;
+      c.beginPath(); c.moveTo(fl.x1, fl.y1); c.lineTo(fl.x2, fl.y2); c.stroke();
+      c.restore();
+    }
+  }
+}
+
+function drawAetherHUD(c) {
+  if (!G || !G.aether || G.state === 'menu' || G.state === 'landing') return;
+  const ac = G.aether;
+  const hasAny = (ac.weatherCatalysis || 0) > 0 || (ac.soilAlchemy || 0) > 0 || (ac.latticePlucks || 0) > 0 ||
+    (ac.swapMomentumCount || 0) > 0 || (ac.pheromoneFlares || 0) > 0 || (ac.barricadeConduits || 0) > 0 ||
+    (ac.aetherThreats && ac.aetherThreats.length > 0);
+  if (!hasAny && G.wave < 3) return;
+  const bx = 197, by = 330, bw = 168, bh = 22;
+  c.save();
+  c.fillStyle = 'rgba(12,18,28,0.86)';
+  c.fillRect(bx, by, bw, bh);
+  c.strokeStyle = (ac.aetherThreats && ac.aetherThreats.length > 0) ? 'rgba(168,85,247,0.78)' : 'rgba(34,211,238,0.65)';
+  c.lineWidth = 1;
+  c.strokeRect(bx, by, bw, bh);
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#22d3ee';
+  c.fillText('WX:' + ((ac.weatherCatalysis || 0) + (ac.soilAlchemy || 0)) + ' LK:' + ((ac.latticePlucks || 0) + (ac.swapMomentumCount || 0)), bx + 6, by + 14.5);
+  c.textAlign = 'right';
+  if (ac.aetherThreats && ac.aetherThreats.length > 0) {
+    c.fillStyle = '#c084fc';
+    c.fillText('AET:' + ac.aetherThreats[0].slice(0, 6).toUpperCase(), bx + bw - 6, by + 14.5);
+  } else {
+    c.fillStyle = '#fb923c';
+    c.fillText('PF:' + ((ac.pheromoneFlares || 0) + (ac.barricadeConduits || 0)) + ((ac.pentadecaMasterworkCount || 0) > 0 ? ' 15E:' + ac.pentadecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
   }
   c.restore();
 }

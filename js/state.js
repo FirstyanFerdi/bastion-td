@@ -14971,7 +14971,10 @@ function reactSoilTile(x, y, elemType, src, opts) {
   if (!G || !G.soilTiles || !G.aether || (opts && opts.isReaction)) return 0;
   const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
   const key = Math.floor(x / tileSz) + '_' + Math.floor(y / tileSz);
-  const soil = G.soilTiles[key];
+  let soil = G.soilTiles[key];
+  if (!soil && opts && opts.radiusPx) {
+    soil = Object.values(G.soilTiles).find(st => st && Math.hypot((st.x || 0) - x, (st.y || 0) - y) <= opts.radiusPx);
+  }
   if (!soil) return 0;
   const cfg = getAetherCfg().weatherAlchemy;
   const ac = G.aether;
@@ -15057,8 +15060,8 @@ function pluckHarmonicLattice(x1, y1, x2, y2, src, forceLattice) {
     let hit = !!forceLattice;
     if (!hit) {
       hit = segIntersectsOrClose(x1, y1, x2, y2, lat.p1.x, lat.p1.y, lat.p2.x, lat.p2.y, maxD) ||
-            segIntersectsOrClose(x1, y1, x2, y2, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y, maxD) ||
-            segIntersectsOrClose(x1, y1, x2, y2, lat.p3.x, lat.p3.y, lat.p1.x, lat.p1.y, maxD);
+        segIntersectsOrClose(x1, y1, x2, y2, lat.p2.x, lat.p2.y, lat.p3.x, lat.p3.y, maxD) ||
+        segIntersectsOrClose(x1, y1, x2, y2, lat.p3.x, lat.p3.y, lat.p1.x, lat.p1.y, maxD);
     }
     if (!hit) continue;
 

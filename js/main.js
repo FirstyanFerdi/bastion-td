@@ -862,6 +862,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   CONJUNCTION_SABOTEUR_CONFIG, getConjunctionCfg, resolveHazardConjunction, triggerSympatheticDetonation, previewTrackLockStacks, prepareTowerShotConjunction, processAmmoCadence, processConjunctionHit, crackAmmoLeach, crackSlagSweeper, crackJukeMirage, analyzeConjunctionSaboteur, updateConjunctionSystems, consumeTowerAmmo,
   // 39.0 The Thermoelectric Seebeck, Prismatic Optical Cavity & Faraday Anomaly Exports
   SOVEREIGN_THERMAL_CONFIG, getSovereignCfg, crackSeebeckSiphon, crackPrismNullifier, crackAnomalyHijacker, processSeebeckGradient, ventSupercriticalBurst, activatePrismCavities, harvestAnomalyByFire, processSovereignHit, analyzeThermoelectricSovereign, updateSovereignSystems,
+  // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Exports
+  AETHER_CONDUCTOR_CONFIG, getAetherCfg, crackStormInsulator, crackStringDampener, crackScentStalker, processWeatherCatalysis, reactSoilTile, pluckHarmonicLattice, triggerSwapMomentum, triggerPheromoneFlare, processBarricadeConduitPulse, processAetherHit, analyzeAetherConductor, updateAetherSystems, swapTowers,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought
