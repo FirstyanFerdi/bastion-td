@@ -864,6 +864,8 @@ window.__nb = { setDoctrine, COMMANDER_DOCTRINES, MODULAR_CHIPS, HIVE_MUTATIONS,
   SOVEREIGN_THERMAL_CONFIG, getSovereignCfg, crackSeebeckSiphon, crackPrismNullifier, crackAnomalyHijacker, processSeebeckGradient, ventSupercriticalBurst, activatePrismCavities, harvestAnomalyByFire, processSovereignHit, analyzeThermoelectricSovereign, updateSovereignSystems,
   // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Exports
   AETHER_CONDUCTOR_CONFIG, getAetherCfg, crackStormInsulator, crackStringDampener, crackScentStalker, processWeatherCatalysis, reactSoilTile, pluckHarmonicLattice, triggerSwapMomentum, triggerPheromoneFlare, processBarricadeConduitPulse, processAetherHit, analyzeAetherConductor, updateAetherSystems, swapTowers,
+  // 41.0 The Zero-G Fluid Alchemy, Portal Vector Sling & Parry Echo Exports
+  CONTINUUM_WARDEN_CONFIG, getWardenCfg, crackGasScrubber, crackFoldAnchor, crackGravityLeech, applyZeroGravityCloudStep, processCloudCatalysis, pulseConduitsAt, slingShotThroughFolds, processDeflectedImpact, processWardenHit, analyzeContinuumWarden, updateWardenSystems,
   // Landing Page Portal Exports
   isLandingVisible, showLandingPage, hideLandingPage, renderLandingPage,
   explode, cryoPulse, dealDamage, killEnemy, updateEnemy, updateTower, updateDreadnought

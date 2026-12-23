@@ -690,6 +690,11 @@ function drawEnemy(c, e, time) {
     c.lineWidth = 2.4;
     c.beginPath(); c.arc(0, 0, r + 12, 0, TAU); c.stroke();
   }
+  if (e.isGasScrubber || e.isFoldAnchor || e.isGravityLeech) {
+    c.strokeStyle = e.isGasScrubber ? '#84cc16' : (e.isFoldAnchor ? '#c084fc' : '#38bdf8');
+    c.lineWidth = 2.4;
+    c.beginPath(); c.arc(0, 0, r + 13, 0, TAU); c.stroke();
+  }
   if (e.chordMarkedT > 0) {
     c.save();
     c.strokeStyle = '#38bdf8';

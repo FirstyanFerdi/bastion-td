@@ -705,6 +705,11 @@ function updateTower(t, dt) {
     const chBonus = (typeof getAetherCfg === 'function') ? (getAetherCfg().masterwork.choirSpeedBonus || 0.45) : 0.45;
     rateMult *= (1 + chBonus);
   }
+  if (t.conduitRushT > 0) {
+    const crBonus = (typeof getWardenCfg === 'function') ? (getWardenCfg().portalSling.conduitSpeedBonus || 0.25) : 0.25;
+    rateMult *= (1 + crBonus);
+  }
+  if (G && G.warden && G.warden.echoOverdriveT > 0) rateMult *= 1.35;
 
   // 9.0 Nemesis Neural Core Chip (+25% Fire Rate)
   if (t.chips && t.chips.includes('nemesis_neural_core')) {
@@ -832,6 +837,8 @@ function fireGatling(t, st, e) {
   if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, e.x, e.y, t);
   if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(e.x, e.y, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain });
   if (typeof reactSoilTile === 'function') reactSoilTile(e.x, e.y, 'phys', t, { chain: gActor.chain });
+  if (typeof slingShotThroughFolds === 'function') slingShotThroughFolds(mx, my, e.x, e.y, gActor.dmg, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain });
+  if (typeof processCloudCatalysis === 'function') processCloudCatalysis(e.x, e.y, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain });
   dealDamage(e, gActor.dmg, gActor.ionized ? 'energy' : 'phys', t, { chain: gActor.chain, fromAngle: gAng });
   // 30.0 Phase Beacon Homing Curve & Phase Rift Duplicate Shot
   if (G && G.alchemical && !(e.beaconT > 0) && G.enemies) {
@@ -904,6 +911,7 @@ function firePlasma(t, st, e) {
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, 'plasma', t);
   if (typeof checkPhaseRiftDuplicate === 'function') checkPhaseRiftDuplicate(mx, my, tx, ty, st.dmg, 'plasma', t, pObj.chain);
   if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, tx, ty, t);
+  if (typeof slingShotThroughFolds === 'function') slingShotThroughFolds(mx, my, tx, ty, st.dmg, 'plasma', t, { chain: pObj.chain });
   G.proj.push(pObj);
   t.recoil = 1; t.flash = 1;
   burst(mx, my, 6, '#fdba74', 90, 0.3, 3, true);
@@ -1055,6 +1063,7 @@ function explode(p) {
   if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(p.x, p.y, 'plasma', p.src, { chain: p.chain });
   if (typeof reactSoilTile === 'function') reactSoilTile(p.x, p.y, 'plasma', p.src, { chain: p.chain, radiusPx: Math.max(48, p.splash || 48) });
   if (typeof triggerPheromoneFlare === 'function') triggerPheromoneFlare(p.x, p.y, p.src, { chain: p.chain });
+  if (typeof processCloudCatalysis === 'function') processCloudCatalysis(p.x, p.y, 'plasma', p.src, { chain: p.chain });
 }
 function cryoPulse(t, st, rangePx, effRate) {
   addTowerHeat(t, 2.5);
@@ -1096,6 +1105,7 @@ function cryoPulse(t, st, rangePx, effRate) {
   if (typeof stabilizeGridFrequency === 'function') stabilizeGridFrequency(undefined, t);
   if (typeof ventSupercriticalBurst === 'function') ventSupercriticalBurst(t.x, t.y, t, rangePx);
   if (typeof reactSoilTile === 'function') reactSoilTile(t.x, t.y, 'cryo', t, { chain: cryoActor.chain, radiusPx: rangePx });
+  if (typeof processCloudCatalysis === 'function') processCloudCatalysis(t.x, t.y, 'cryo', t, { chain: cryoActor.chain });
   for (const e of G.enemies) {
     if (e.dead || e.x < 2) continue;
     if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 > (rangePx + e.r) ** 2) continue;
@@ -1209,6 +1219,8 @@ function fireTesla(t, st, e) {
   if (typeof imprintRelayElement === 'function') imprintRelayElement(t.x, t.y, 'energy', t);
   if (hit.length > 0 && typeof processWeatherCatalysis === 'function') processWeatherCatalysis(hit[0].x, hit[0].y, 'energy', t, { chain: ['tesla'] });
   if (hit.length > 0 && typeof reactSoilTile === 'function') reactSoilTile(hit[0].x, hit[0].y, 'energy', t, { chain: ['tesla'], radiusPx: 65 });
+  if (hit.length > 0 && typeof processCloudCatalysis === 'function') processCloudCatalysis(hit[0].x, hit[0].y, 'energy', t, { chain: ['tesla'] });
+  if (hit.length > 0 && typeof slingShotThroughFolds === 'function') slingShotThroughFolds(t.x, t.y, hit[0].x, hit[0].y, st.dmg, 'energy', t, { chain: ['tesla'] });
 
   // 6.0 Neural Synapse: Tesla + Relay (Conduit Perimeter Lightning)
   const tSyns = typeof getTowerSynapses === 'function' ? getTowerSynapses(t) : [];
@@ -1244,6 +1256,7 @@ function fireRail(t, st, e) {
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(mx, my, mx + dx * len, my + dy * len, 32, t);
   if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(mx, my, mx + dx * len, my + dy * len, t);
   if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(mx, my, mx + dx * len, my + dy * len, t);
+  if (typeof slingShotThroughFolds === 'function') slingShotThroughFolds(mx, my, mx + dx * len, my + dy * len, dmg, rActor.ionized ? 'energy' : 'phys', t, { chain: rActor.chain });
   if (typeof imprintRelayElement === 'function') imprintRelayElement(mx, my, rActor.ionized ? 'energy' : 'phys', t);
   dmg = rActor.dmg;
   const hits = [];
@@ -1315,6 +1328,7 @@ function fireRail(t, st, e) {
   if (hits.length > 0 && hits[0] && hits[0].o) {
     if (typeof processWeatherCatalysis === 'function') processWeatherCatalysis(hits[0].o.x, hits[0].o.y, 'rail', t, { chain: rActor.chain });
     if (typeof reactSoilTile === 'function') reactSoilTile(hits[0].o.x, hits[0].o.y, 'rail', t, { chain: rActor.chain, radiusPx: 45 });
+    if (typeof processCloudCatalysis === 'function') processCloudCatalysis(hits[0].o.x, hits[0].o.y, 'rail', t, { chain: rActor.chain });
   }
   // 30.0 Phase Rift Duplicate Shot along Railgun Beam
   if (typeof checkPhaseRiftDuplicate === 'function') {
@@ -1375,6 +1389,7 @@ function fireDeathRay(t, st, e) {
   if (typeof triggerSympatheticDetonation === 'function') triggerSympatheticDetonation(t.x, t.y, ex, ey, 32, t);
   if (typeof harvestAnomalyByFire === 'function') harvestAnomalyByFire(t.x, t.y, ex, ey, t);
   if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(t.x, t.y, ex, ey, t);
+  if (typeof slingShotThroughFolds === 'function') slingShotThroughFolds(t.x, t.y, ex, ey, st.dmg, 'energy', t, { chain: ['deathray'] });
   if (G && G.prisms && typeof activatePrismCavities === 'function' && typeof distToSeg === 'function') {
     for (const pr of G.prisms) {
       if (pr && distToSeg(pr.x, pr.y, t.x, t.y, ex, ey) <= 28) activatePrismCavities(pr, t);

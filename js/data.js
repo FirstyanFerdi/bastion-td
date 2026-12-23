@@ -1220,6 +1220,10 @@ const ED = {
   storm_insulator: { name: 'Dielectric Storm-Leech', hp: 560, speed: 66, r: 15, armor: 0.25, reward: 58, leak: 2, isStormInsulator: true, mass: 1.9, color: '#22d3ee' },
   string_dampener: { name: 'Harmonic Mute Strider', hp: 520, speed: 78, r: 14, armor: 0.22, reward: 56, leak: 2, isStringDampener: true, mass: 1.6, color: '#a855f7' },
   scent_stalker: { name: 'Pheromone Barricade Sapper', hp: 860, speed: 52, r: 17, armor: 0.36, reward: 68, leak: 3, isScentStalker: true, mass: 3.4, color: '#f97316' },
+  // 41.0 The Zero-G Fluid Alchemy, Portal Vector Sling & Parry Echo Engine: Continuum Warden
+  gas_scrubber: { name: 'Cryo-Catalyst Scrubber', hp: 580, speed: 62, r: 15, armor: 0.26, reward: 60, leak: 2, isGasScrubber: true, mass: 2.0, color: '#84cc16' },
+  fold_anchor: { name: 'Dimensional Pin-Strider', hp: 540, speed: 74, r: 14, armor: 0.24, reward: 58, leak: 2, isFoldAnchor: true, mass: 1.7, color: '#c084fc' },
+  gravity_leech: { name: 'Artillery Null-Bulwark', hp: 920, speed: 46, r: 18, armor: 0.42, reward: 76, leak: 3, isGravityLeech: true, mass: 4.1, color: '#38bdf8' },
   // 28.0 17-Sector Exclusive Signature Unique Hostiles (1 per Sector)
   slag_forger: { name: 'Slag-Forger Golem', hp: 480, speed: 52, r: 16, armor: 0.45, reward: 38, leak: 2, color: '#f97316', sectorSignature: 'foundry', mass: 2.8, traitDesc: 'Thermite-immune; drops molten ash on death.' },
   cryo_wraith: { name: 'Glacial Cryo-Wraith', hp: 360, speed: 74, r: 14, armor: 0.20, reward: 36, leak: 2, color: '#38bdf8', sectorSignature: 'abyss', mass: 1.3, traitDesc: 'Freeze-immune; chills nearby towers.' },
@@ -1456,6 +1460,13 @@ function buildSpawns(n) {
     const acList = analyzeAetherConductor(n);
     for (let aIdx = 0; aIdx < acList.length; aIdx++) {
       add(9.8 + aIdx * 2.4, acList[aIdx]);
+    }
+  }
+  // 41.0 The Continuum Warden AI: Counter-Spawns for Cloud Catalysis, Zero-G Suspension, Fold Sling & Parry Echo
+  if (typeof analyzeContinuumWarden === 'function') {
+    const wdList = analyzeContinuumWarden(n);
+    for (let wIdx = 0; wIdx < wdList.length; wIdx++) {
+      add(10.2 + wIdx * 2.4, wdList[wIdx]);
     }
   }
   if (typeof G !== 'undefined' && G && G.symbiosis && G.symbiosis.waveCollisionActive) {
@@ -3756,7 +3767,10 @@ const EMERGENT_CRUCIBLE_CONFIG = {
     anomaly_hijacker: 1.4,
     storm_insulator: 1.9,
     string_dampener: 1.6,
-    scent_stalker: 3.4
+    scent_stalker: 3.4,
+    gas_scrubber: 2.0,
+    fold_anchor: 1.7,
+    gravity_leech: 4.1
   },
   mirrorArchitect: {
     unlockWave: 5,
@@ -4541,6 +4555,64 @@ const AETHER_CONDUCTOR_CONFIG = {
     stalkerSiegeMult: 2.5,
     stalkerBounty: 48,
     stalkerCores: 1
+  }
+};
+
+// 41.0 The Zero-G Fluid Alchemy, Portal Vector Sling & Parry Echo Engine Config
+const CONTINUUM_WARDEN_CONFIG = {
+  cloudAlchemy: {
+    bioGasChainRadius: 140,
+    ionizedSteamDmg: 65,
+    ionizedSteamShieldStrip: 30,
+    ionizedSteamGridHz: 0.25,
+    fissureCoolAmt: 18,
+    zeroGShellSpeedMult: 0.35,
+    zeroGCloudLifeDiv: 1.5,
+    zeroGCloudRadiusMult: 1.5,
+    zeroGBallisticMult: 1.30,
+    zeroGArmorPen: 0.15
+  },
+  portalSling: {
+    entryRadiusPx: 38,
+    slingshotDmgMult: 1.45,
+    stressPerShot: 8,
+    conduitSyncRadiusPx: 125,
+    minionRateBoost: 2.0,
+    emitterBatteryHeal: 8,
+    conduitSpeedBonus: 0.25,
+    conduitHeatCool: 15
+  },
+  parryEcho: {
+    echoDelaySec: 1.0,
+    echoDmgRatio: 0.50,
+    echoRadiusPx: 80
+  },
+  masterwork: {
+    minEraCount: 16,
+    rewardGold: 1600,
+    rewardCores: 24,
+    overdriveDur: 5.0,
+    gridBoostHz: 0.8,
+    mechBatteryFull: 100
+  },
+  wardenAI: {
+    unlockWave: 5,
+    earlyUnlockWave: 3,
+    earlyUnlockMasterworks: 2,
+    triggerCount: 2,
+    scrubberRadius: 115,
+    scrubberHealPerSec: 60,
+    scrubberPlasmaMult: 0.65,
+    scrubberBurstDmg: 190,
+    scrubberBounty: 44,
+    anchorRadius: 110,
+    anchorLifeDrainPerSec: 4.0,
+    anchorBounty: 46,
+    anchorParadoxCharge: 10,
+    leechRadius: 120,
+    leechShieldPerSec: 45,
+    leechBounty: 52,
+    leechCores: 1
   }
 };
 

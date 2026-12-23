@@ -1118,20 +1118,37 @@ function update(dt) {
     }
   }
 
-  // 6.0 Reclaimed Nanite Minions
+  // 6.0 Reclaimed Nanite Minions (with 41.0 Conduit Sync & Fold Cross-Shot)
   if (G.reclaimedMinions && G.reclaimedMinions.length > 0) {
+    const pCfg = (typeof getWardenCfg === 'function') ? getWardenCfg().portalSling : { conduitSyncRadiusPx: 125, emitterBatteryHeal: 8 };
+    const syncR = pCfg.conduitSyncRadiusPx || 125;
+    const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
     for (let i = G.reclaimedMinions.length - 1; i >= 0; i--) {
       const m = G.reclaimedMinions[i];
       m.life -= dt;
+      if (m.empT > 0) { m.empT = Math.max(0, m.empT - dt); if (m.life <= 0 || m.hp <= 0) G.reclaimedMinions.splice(i, 1); continue; }
+      const nearTw = G.towers && G.towers.some(tw => tw && (tw.type === 'relay' || tw.type === 'tesla') && Math.hypot(tw.x - m.x, tw.y - m.y) <= syncR);
+      const nearFold = G.spatialFolds && G.spatialFolds.some(f => f && f.active && f.ptA && Math.hypot(f.ptA.x - m.x, f.ptA.y - m.y) <= syncR);
+      const nearCon = G.logisticsConduits && G.logisticsConduits.some(cn => cn && (Math.hypot(cn.c1 * tileSz + tileSz * 0.5 - m.x, cn.r1 * tileSz + tileSz * 0.5 - m.y) <= syncR || Math.hypot(cn.c2 * tileSz + tileSz * 0.5 - m.x, cn.r2 * tileSz + tileSz * 0.5 - m.y) <= syncR));
+      const synced = !!(nearTw || nearFold || nearCon);
       if (m.type === 'drone_hive') {
         m.droneCd = (m.droneCd || 1.5) - dt;
         if (m.droneCd <= 0 && G.enemies.length > 0) {
-          m.droneCd = 2.0;
+          m.droneCd = synced ? 1.0 : 2.0;
           const target = G.enemies.find(e => !e.dead && Math.hypot(e.x - m.x, e.y - m.y) <= 220);
           if (target) {
             addBolt(m.x, m.y, target.x, target.y, '#34d399');
             burst(target.x, target.y, 8, '#34d399', 90, 0.35, 3, true);
-            dealDamage(target, 90, 'energy', null);
+            dealDamage(target, 90, 'energy', null, { chain: synced ? ['conduit_sync'] : ['minion'] });
+            if (synced) {
+              if (G.warden) G.warden.conduitSyncs++;
+              const bonusTgt = G.enemies.find(e => !e.dead && e !== target && Math.hypot(e.x - target.x, e.y - target.y) <= 115);
+              if (bonusTgt) {
+                addBolt(target.x, target.y, bonusTgt.x, bonusTgt.y, '#67e8f9');
+                dealDamage(bonusTgt, 65, 'energy', null, { isReaction: true, chain: ['conduit_sync'] });
+              }
+            }
+            if (typeof slingShotThroughFolds === 'function') slingShotThroughFolds(m.x, m.y, target.x, target.y, 90, 'energy', null, { chain: ['conduit_sync'] });
             if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('hit');
           }
         }
@@ -1145,6 +1162,10 @@ function update(dt) {
               t.empT = 0;
               burst(t.x, t.y, 6, '#6ee7b7', 60, 0.3, 2.5, true);
             }
+          }
+          if (synced) {
+            if (G.mech) G.mech.battery = Math.min(100, (G.mech.battery || 0) + (pCfg.emitterBatteryHeal || 8));
+            if (typeof pulseConduitsAt === 'function') pulseConduitsAt(m.x, m.y, null);
           }
         }
       }

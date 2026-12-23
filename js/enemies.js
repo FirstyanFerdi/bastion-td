@@ -173,6 +173,12 @@ function spawnEnemy(type, n, affix, threat, pathId, titanId) {
     insulatorCracked: false,
     dampenerCracked: false,
     stalkerCracked: false,
+    isGasScrubber: !!(d && d.isGasScrubber) || type === 'gas_scrubber',
+    isFoldAnchor: !!(d && d.isFoldAnchor) || type === 'fold_anchor',
+    isGravityLeech: !!(d && d.isGravityLeech) || type === 'gravity_leech',
+    scrubberCracked: false,
+    anchorCracked: false,
+    leechCracked: false,
     chordMarkedT: 0,
     slimeSprayCd: 3.0,
     genome: { kin: 0.1, heat: 0.1, elec: 0.1, cryo: 0.1, twitch: 0.1, mitosis: 0, frenzy: 0, entropic: 0 }
@@ -449,6 +455,53 @@ function updateEnemy(e, dt) {
       e.speedBoostT = Math.max(e.speedBoostT || 0, 2.0);
       e.speedBoost = Math.max(e.speedBoost || 1, aiCfg.stalkerSpeedBonus || 1.40);
       e._stalkerFed = true;
+    }
+  }
+  // 41.0 The Continuum Warden AI Behaviors
+  if (e.isGasScrubber && !e.scrubberCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G) {
+    const ai = (typeof getWardenCfg === 'function') ? getWardenCfg().wardenAI : { scrubberRadius: 115, scrubberHealPerSec: 60 };
+    const rad = ai.scrubberRadius || 115;
+    let drained = false;
+    for (const arr of [G.bioGasClouds, G.steamClouds]) {
+      if (!arr) continue;
+      for (const cl of arr) {
+        if (cl && cl.life > 0 && Math.hypot((cl.x || 0) - e.x, (cl.y || 0) - e.y) <= rad) {
+          cl.life = Math.max(0, cl.life - dt * 1.5);
+          drained = true;
+        }
+      }
+    }
+    if (drained) {
+      e.hp = Math.min(e.maxHp || e.hp, e.hp + (ai.scrubberHealPerSec || 60) * dt);
+      e._scrubberFed = true;
+    }
+  }
+  if (e.isFoldAnchor && !e.anchorCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G) {
+    const ai = (typeof getWardenCfg === 'function') ? getWardenCfg().wardenAI : { anchorRadius: 110, anchorLifeDrainPerSec: 4.0 };
+    const rad = ai.anchorRadius || 110;
+    if (G.spatialFolds) {
+      for (const f of G.spatialFolds) {
+        if (f && f.active && ((f.ptA && Math.hypot(f.ptA.x - e.x, f.ptA.y - e.y) <= rad) || (f.ptB && Math.hypot(f.ptB.x - e.x, f.ptB.y - e.y) <= rad))) {
+          f.life = Math.max(0, f.life - (ai.anchorLifeDrainPerSec || 4.0) * dt);
+          f.stress = 0;
+        }
+      }
+    }
+    if (G.reclaimedMinions) {
+      for (const m of G.reclaimedMinions) {
+        if (m && Math.hypot((m.x || 0) - e.x, (m.y || 0) - e.y) <= rad) m.empT = Math.max(m.empT || 0, 1.5);
+      }
+    }
+  }
+  if (e.isGravityLeech && !e.leechCracked && !e.dead && !(e.stunT > 0) && typeof G !== 'undefined' && G && G.enemies) {
+    const ai = (typeof getWardenCfg === 'function') ? getWardenCfg().wardenAI : { leechRadius: 120, leechShieldPerSec: 45 };
+    const rad = ai.leechRadius || 120;
+    const gain = (ai.leechShieldPerSec || 45) * dt;
+    for (const ally of G.enemies) {
+      if (ally && !ally.dead && Math.hypot(ally.x - e.x, ally.y - e.y) <= rad) {
+        ally.shield = (ally.shield || 0) + gain;
+        ally.maxShield = Math.max(ally.maxShield || 0, ally.shield);
+      }
     }
   }
   if (e.surplusShred > 0 && !(e.acidT > 0 || e.brittleT > 0 || e.thermiteT > 0)) {

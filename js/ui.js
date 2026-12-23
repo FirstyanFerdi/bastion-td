@@ -2062,7 +2062,7 @@ function renderLandingPage(actFilter) {
   if (actFilter === 'all' || actFilter === 'frontier' || actFilter === 'crucible' || actFilter === 'omega') {
     lpActiveAct = actFilter;
   }
-  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical' || actFilter === 'demo_conjunction' || actFilter === 'demo_sovereign' || actFilter === 'demo_aether') {
+  if (actFilter === 'demo_optics' || actFilter === 'demo_comet' || actFilter === 'demo_circuit' || actFilter === 'demo_symbiosis' || actFilter === 'demo_alchemical' || actFilter === 'demo_conjunction' || actFilter === 'demo_sovereign' || actFilter === 'demo_aether' || actFilter === 'demo_warden') {
     lpDemoMode = actFilter.replace('demo_', '');
   }
   const shell = $('lpShell');
@@ -2092,7 +2092,8 @@ function renderLandingPage(actFilter) {
     alchemical: { title: 'CRYO AIRBURST + 4-STATUS MELTDOWN', sub: 'Cryo memecah Plasma di udara jadi 3 pecahan & 4 debuff memicu Domino Status Meltdown!' },
     conjunction: { title: 'HAZARD CONJUNCTION + WHIP-SNAP 38.0', sub: 'Tumpukan Radiation + Water meletus jadi Steam Boil sementara rotasi cepat >=50 deg melepas 1.35x Whip-Snap & memicu Mine!' },
     sovereign: { title: 'SEEBECK BRIDGE + OPTICAL CAVITY 39.0', sub: 'Menara panas & dingin menyalurkan arus Seebeck, 2 Prism menyalakan Standing Laser Cavity, dan Ion Strike ditangkap Overcharge!' },
-    aether: { title: 'SPORE IGNITION + LATTICE PLUCK 40.0', sub: 'Tembakan Plasma membakar kabut Spora & memicu Suar Feromon sementara tembakan lintas segitiga Lattice memetik senar harmoni + memandu Orbital Rod!' }
+    aether: { title: 'SPORE IGNITION + LATTICE PLUCK 40.0', sub: 'Tembakan Plasma membakar kabut Spora & memicu Suar Feromon sementara tembakan lintas segitiga Lattice memetik senar harmoni + memandu Orbital Rod!' },
+    warden: { title: 'ZERO-G PARRY + PORTAL SLING 41.0', sub: 'Medan Zero-G menahan peluru musuh & memperluas awan Bio-Gas, Portal ptA->ptB melompatkan tembakan 1.45x, dan Parry memicu Temporal Echo!' }
   };
   const dCap = demoCaptions[lpDemoMode] || demoCaptions.optics;
 
@@ -2148,6 +2149,7 @@ function renderLandingPage(actFilter) {
               '<button class="lp-demo-tab' + (lpDemoMode === 'conjunction' ? ' active' : '') + '" data-lp-demo="conjunction" tabindex="-1">&#9889; Conjunction 38.0</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'sovereign' ? ' active' : '') + '" data-lp-demo="sovereign" tabindex="-1">&#128293; Sovereign 39.0</button>' +
               '<button class="lp-demo-tab' + (lpDemoMode === 'aether' ? ' active' : '') + '" data-lp-demo="aether" tabindex="-1">&#9889; Aether 40.0</button>' +
+              '<button class="lp-demo-tab' + (lpDemoMode === 'warden' ? ' active' : '') + '" data-lp-demo="warden" tabindex="-1">&#127744; Warden 41.0</button>' +
             '</div>' +
           '</div>' +
           '<canvas class="lp-diorama-canvas" width="520" height="300" data-lp-diorama></canvas>' +
@@ -2330,6 +2332,7 @@ function renderLandingPage(actFilter) {
         '<div class="lp-combo-card"><div class="lp-combo-title">&#128165; Hazard Conjunction + Whip-Snap (38.0)</div><div class="lp-combo-desc">Tumpuk genangan Radiation &amp; Water menjadi Steam Boil atau ledakkan Mine dari jauh lewat sinar Rail saat menara berputar &ge;50&deg; (Whip-Snap 1.35x).</div><button class="lp-watch-btn" data-lp-watch="conjunction" tabindex="-1">&#9654; Tonton Conjunction 38.0</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#128293; Seebeck Bridge + Optical Cavity (39.0)</div><div class="lp-combo-desc">Pasangkan menara panas &amp; dingin untuk jembatan listrik Seebeck, sejajarkan 2 Photon Prism untuk laser berdiri 2.0s, dan tangkap Ion Strike menjadi Overcharge!</div><button class="lp-watch-btn" data-lp-watch="sovereign" tabindex="-1">&#9654; Tonton Sovereign 39.0</button></div>' +
         '<div class="lp-combo-card"><div class="lp-combo-title">&#9889; Spore Ignition + Lattice Pluck (40.0)</div><div class="lp-combo-desc">Bakar kabut Spore Fog &amp; jejak feromon dengan tembakan Plasma, petik senar segitiga Lattice lintas tembakan atau lewat Phase-Swap, lalu pandu Orbital Strike x1.35!</div><button class="lp-watch-btn" data-lp-watch="aether" tabindex="-1">&#9654; Tonton Aether 40.0</button></div>' +
+        '<div class="lp-combo-card"><div class="lp-combo-title">&#127744; Zero-G Parry + Portal Sling (41.0)</div><div class="lp-combo-desc">Tahan artileri musuh &amp; perluas awan Bio-Gas di medan Zero-G, pantulkan untuk Temporal Echo Replay, dan tembak lewat lipatan portal ptA&rarr;ptB (1.45x)!</div><button class="lp-watch-btn" data-lp-watch="warden" tabindex="-1">&#9654; Tonton Warden 41.0</button></div>' +
       '</div>' +
       '<div class="lp-keybinds"><span><b>[1-6]</b> Build Tower</span><span><b>[SPACE]</b> Launch / Speed Wave</span><span><b>[TAB]</b> Pilot Titan Mech</span><span><b>[B]</b> Barricade</span><span><b>[R]</b> Rotate Prism</span><span><b>[E/Q]</b> Commander Skills</span><span><b>[CLICK]</b> Trigger Map Hazard</span></div>' +
     '</section>';
@@ -2684,6 +2687,31 @@ function drawHeroDiorama(dt) {
     c.beginPath(); c.moveTo(enemies[2].x, 22); c.lineTo(enemies[2].x, enemies[2].y); c.stroke();
     c.fillStyle = '#22d3ee'; c.font = '700 11px monospace';
     c.fillText('⚡ LATTICE PLUCK + SPORE IGNITION + ORBITAL x1.35!', 92, 44);
+  } else if (lpDemoMode === 'warden') {
+    // 41.0 Zero-G Suspended Shell + Portal Cross-Shot ptA->ptB + Bio-Gas Thermobaric Detonation
+    const zg = { x: 215, y: 150, r: 58 };
+    c.fillStyle = 'rgba(56, 189, 248, 0.14)';
+    c.strokeStyle = 'rgba(56, 189, 248, 0.72)'; c.lineWidth = 2; c.setLineDash([6, 4]);
+    c.beginPath(); c.arc(zg.x, zg.y, zg.r, 0, Math.PI * 2); c.fill(); c.stroke(); c.setLineDash([]);
+    const ptA = { x: 165, y: 160 }, ptB = { x: 365, y: 190 };
+    c.strokeStyle = '#c084fc'; c.lineWidth = 2.6; c.setLineDash([7, 4]);
+    c.beginPath(); c.moveTo(ptA.x, ptA.y); c.lineTo(ptB.x, ptB.y); c.stroke(); c.setLineDash([]);
+    for (const pt of [ptA, ptB]) {
+      c.strokeStyle = '#e879f9'; c.lineWidth = 2.2;
+      c.beginPath(); c.arc(pt.x, pt.y, 16 + Math.sin(t * 8) * 3, 0, Math.PI * 2); c.stroke();
+    }
+    c.fillStyle = 'rgba(132, 204, 22, 0.24)';
+    c.beginPath(); c.arc(ptB.x, ptB.y, 34 + (t * 26) % 24, 0, Math.PI * 2); c.fill();
+    if (drawSpr) {
+      try {
+        drawSpr(c, 'rail', 1, { x: 96, y: 160, angle: 0, spin: t }, t);
+        drawSpr(c, 'tesla', 1, { x: 265, y: 235, angle: -0.7, spin: t }, t);
+      } catch (_) {}
+    }
+    c.fillStyle = '#fbbf24';
+    c.beginPath(); c.arc(zg.x + Math.sin(t * 1.4) * 14, zg.y - 12, 6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#a3e635'; c.font = '700 11px monospace';
+    c.fillText('🌀 ZERO-G PARRY + PORTAL SLING 1.45x + BIO-GAS!', 96, 44);
   } else {
     // Acid/Wet surface puddles + Tesla Surface Circuit + Harmonic Chord
     c.fillStyle = 'rgba(163, 230, 53, 0.20)';

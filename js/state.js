@@ -702,6 +702,24 @@ function newGame(keepSpeed) {
       weatherRings: [],
       motifFreq: { weather: 0, pluck: 0, swap: 0, pheromone: 0 },
       aetherThreats: []
+    },
+    // 41.0 The Zero-G Fluid Alchemy, Portal Vector Sling & Parry Echo Engine
+    warden: {
+      cloudCatalysis: 0,
+      ionizedSteams: 0,
+      zeroGSuspensions: 0,
+      portalSlings: 0,
+      conduitSyncs: 0,
+      parryEchoes: 0,
+      discoveredHexadeca: {},
+      hexadecaMasterworkCount: 0,
+      echoOverdriveT: 0,
+      pendingEchoes: [],
+      portalBeams: [],
+      cloudLinks: [],
+      echoRings: [],
+      motifFreq: { cloud: 0, zerog: 0, fold: 0, parry: 0 },
+      wardenThreats: []
     }
   };
   initDoctrineSkills();
@@ -2059,9 +2077,10 @@ function dealDamage(e, amount, type, src, opts) {
   if ((type === 'energy' || type === 'tesla') && G && G.bioGasClouds && G.bioGasClouds.length > 0) {
     for (let i = G.bioGasClouds.length - 1; i >= 0; i--) {
       const g = G.bioGasClouds[i];
-      if (Math.hypot(e.x - g.x, e.y - g.y) <= (g.r || 70)) {
+      if (g && Math.hypot(e.x - g.x, e.y - g.y) <= (g.r || 70)) {
         if (typeof detonateThermobaricBioGas === 'function') detonateThermobaricBioGas(g);
-        G.bioGasClouds.splice(i, 1);
+        const stillIdx = G.bioGasClouds.indexOf(g);
+        if (stillIdx !== -1) G.bioGasClouds.splice(stillIdx, 1);
         break;
       }
     }
@@ -3043,6 +3062,10 @@ function dealDamage(e, amount, type, src, opts) {
   // 40.0 Aether Conductor: Weather/Soil Catalysis, Pheromone Flares, Orbital Precision & Aether AI Counters
   if (typeof processAetherHit === 'function' && !opts.isSupernova) {
     a = processAetherHit(e, src, a, type, opts);
+  }
+  // 41.0 Continuum Warden: Zero-G Ballistics, Cloud/Fold/Parry Synergy & Warden AI Counters
+  if (typeof processWardenHit === 'function' && !opts.isSupernova) {
+    a = processWardenHit(e, src, a, type, opts);
   }
   // 31.0 Aegis Barrier Crit Mitigation vs Tri-Lattice +18% Crit Amplification
   if (e.aegisBarrierT > 0 && opts.crit) {
@@ -5796,20 +5819,20 @@ function updateHyperEvolutionSystems(dt) {
     }
   }
 
-  // 4. Steam Clouds decay
+  // 4. Steam Clouds decay (Zero-G extends life by +50% and expands radius)
   if (G.steamClouds && G.steamClouds.length > 0) {
     for (let i = G.steamClouds.length - 1; i >= 0; i--) {
       const s = G.steamClouds[i];
-      s.life -= dt;
+      s.life -= (typeof applyZeroGravityCloudStep === 'function') ? applyZeroGravityCloudStep(s, dt) : dt;
       if (s.life <= 0) G.steamClouds.splice(i, 1);
     }
   }
 
-  // 5. Bio Gas Clouds decay
+  // 5. Bio Gas Clouds decay (Zero-G extends life by +50% and expands radius)
   if (G.bioGasClouds && G.bioGasClouds.length > 0) {
     for (let i = G.bioGasClouds.length - 1; i >= 0; i--) {
       const g = G.bioGasClouds[i];
-      g.life -= dt;
+      g.life -= (typeof applyZeroGravityCloudStep === 'function') ? applyZeroGravityCloudStep(g, dt) : dt;
       if (g.life <= 0) G.bioGasClouds.splice(i, 1);
     }
   }
@@ -6890,19 +6913,28 @@ function updateSingularityNexusSystems(dt) {
     G.timeDilation = Math.max(0, G.timeDilation - dt);
   }
 
-  // 2. Hostile Artillery Projectiles
+  // 2. Hostile Artillery Projectiles (with 41.0 Zero-G Suspension & Counter-Battery Parry Echo)
   if (G.hostileProjectiles && G.hostileProjectiles.length > 0) {
+    const zgMult = (typeof getWardenCfg === 'function') ? (getWardenCfg().cloudAlchemy.zeroGShellSpeedMult || 0.35) : 0.35;
+    const leechRad = (typeof getWardenCfg === 'function') ? (getWardenCfg().wardenAI.leechRadius || 120) : 120;
     for (let i = G.hostileProjectiles.length - 1; i >= 0; i--) {
       const proj = G.hostileProjectiles[i];
-      proj.progress += dt * proj.speed;
+      const inZeroG = !proj.deflected && G.zeroGravityFields && G.zeroGravityFields.some(zg => zg && Math.hypot(proj.x - zg.x, proj.y - zg.y) <= (zg.r || 75));
+      const leechNull = inZeroG && G.enemies && G.enemies.some(e => !e.dead && e.isGravityLeech && !e.leechCracked && Math.hypot(e.x - proj.x, e.y - proj.y) <= leechRad);
+      const effSpeedMult = (inZeroG && !leechNull) ? zgMult : 1.0;
+      if (inZeroG && !leechNull && !proj._zeroGSuspended) {
+        proj._zeroGSuspended = true;
+        if (G.warden) { G.warden.zeroGSuspensions++; G.warden.motifFreq.zerog++; }
+      }
+      proj.progress += dt * proj.speed * effSpeedMult;
 
       // Ballistic parabolic trajectory
       const t = clamp(proj.progress, 0, 1);
       proj.x = proj.sx + (proj.tx - proj.sx) * t;
       proj.y = proj.sy + (proj.ty - proj.sy) * t - Math.sin(t * Math.PI) * 65;
 
-      // Parry Window
-      proj.parryWindow = !proj.deflected && t >= 0.70 && t <= 0.98;
+      // Parry Window (extended while suspended in Zero-G)
+      proj.parryWindow = !proj.deflected && ((inZeroG && !leechNull) || (t >= 0.70 && t <= 0.98));
 
       if (t >= 1.0) {
         if (proj.deflected) {
@@ -6911,10 +6943,12 @@ function updateSingularityNexusSystems(dt) {
           if (G.enemies) {
             for (const foe of G.enemies) {
               if (!foe.dead && Math.hypot(foe.x - proj.tx, foe.y - proj.ty) <= 80) {
-                dealDamage(foe, critDmg, 'true', 'mech', { crit: true });
+                if (foe.isFoldAnchor && !foe.anchorCracked && typeof crackFoldAnchor === 'function') crackFoldAnchor(foe);
+                dealDamage(foe, critDmg, 'true', 'mech', { crit: true, isParryEcho: true, isReaction: true, chain: ['parry_echo'] });
               }
             }
           }
+          if (typeof processDeflectedImpact === 'function') processDeflectedImpact(proj, critDmg);
           if (typeof shake === 'function') shake(10.0);
           if (typeof Sfx !== 'undefined' && Sfx.play) Sfx.play('boom');
           if (typeof burst === 'function') burst(proj.tx, proj.ty, 25, '#38bdf8', 160, 0.6, 4, true);
@@ -7770,6 +7804,15 @@ function triggerAbyssalTear(fold) {
     burst(fold.ptB.x, fold.ptB.y, 25, '#c084fc', 140, 0.5, 3.5, true);
   }
   if (typeof addText === 'function') addText(fold.ptA.x, fold.ptA.y - 30, '★ ABYSSAL TEAR RIFT! ★', '#c084fc', 16);
+  if (G && G.enemies) {
+    for (const foe of G.enemies) {
+      if (!foe || foe.dead) continue;
+      if (Math.hypot(foe.x - fold.ptA.x, foe.y - fold.ptA.y) <= 120 || Math.hypot(foe.x - fold.ptB.x, foe.y - fold.ptB.y) <= 120) {
+        if (foe.isGravityLeech && !foe.leechCracked && typeof crackGravityLeech === 'function') crackGravityLeech(foe);
+        dealDamage(foe, 180, 'energy', null, { isReaction: true, noReaction: true, chain: ['portal_sling'] });
+      }
+    }
+  }
 
   if (typeof spawnEnemy === 'function') {
     const p1 = spawnEnemy('void_phantom', G.wave || 1);
@@ -8145,6 +8188,8 @@ function updateBastion20Systems(dt) {
   updateSovereignSystems(dt);
   // 40.0 The Atmospheric Catalysis, Lattice Choreographer & Pheromone Conduit Systems
   updateAetherSystems(dt);
+  // 41.0 The Zero-G Fluid Alchemy, Portal Vector Sling & Parry Echo Systems
+  updateWardenSystems(dt);
 }
 
 /* ============================================================
@@ -9588,6 +9633,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const tags38 = ['hazard_fusion', 'sympathetic_mine', 'track_lock', 'whip_snap', 'logistics_cadence'];
     const tags39 = ['seebeck_bridge', 'flash_vent', 'prism_cavity', 'anomaly_harvest', 'faraday_capture'];
     const tags40 = ['weather_catalysis', 'soil_alchemy', 'lattice_pluck', 'phase_swap', 'pheromone_flare', 'barricade_conduit', 'orbital_precision'];
+    const tags41 = ['cloud_catalysis', 'ionized_steam', 'zero_g_ballistics', 'portal_sling', 'conduit_sync', 'parry_echo', 'temporal_replay'];
     const has25 = clean.some(s => tags25.includes(s));
     const has26 = clean.some(s => tags26.includes(s));
     const has27 = clean.some(s => tags27.includes(s));
@@ -9603,6 +9649,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
     const has38 = clean.some(s => tags38.includes(s));
     const has39 = clean.some(s => tags39.includes(s));
     const has40 = clean.some(s => tags40.includes(s));
+    const has41 = clean.some(s => tags41.includes(s));
     if (clean.includes('crossfire_pin')) G.topology.motifFreq.crossfire = (G.topology.motifFreq.crossfire || 0) + 1;
     if (clean.includes('overkill_relay')) G.topology.motifFreq.overkill = (G.topology.motifFreq.overkill || 0) + 1;
     if (clean.includes('corpse_detonation') || clean.includes('ice_tomb') || clean.includes('voltaic_corpse') || clean.includes('barricade_nova')) {
@@ -9613,7 +9660,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (clean.includes('chord_volley')) G.harmonic.motifFreq.chord = (G.harmonic.motifFreq.chord || 0) + 1;
       if (clean.includes('debris_barrage') || clean.includes('crater_echo')) G.harmonic.motifFreq.debris = (G.harmonic.motifFreq.debris || 0) + 1;
     }
-    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0) + (has38 ? 1 : 0) + (has39 ? 1 : 0) + (has40 ? 1 : 0);
+    const eraCount = (has25 ? 1 : 0) + (has26 ? 1 : 0) + (has27 ? 1 : 0) + (has29 ? 1 : 0) + (has30 ? 1 : 0) + (has31 ? 1 : 0) + (has32 ? 1 : 0) + (has33 ? 1 : 0) + (has34 ? 1 : 0) + (has35 ? 1 : 0) + (has36 ? 1 : 0) + (has37 ? 1 : 0) + (has38 ? 1 : 0) + (has39 ? 1 : 0) + (has40 ? 1 : 0) + (has41 ? 1 : 0);
     if (typeof maybeSpawnPhaseRift === 'function') {
       const activeEras = [];
       if (has25) activeEras.push('25');
@@ -9631,6 +9678,7 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
       if (has38) activeEras.push('38');
       if (has39) activeEras.push('39');
       if (has40) activeEras.push('40');
+      if (has41) activeEras.push('41');
       maybeSpawnPhaseRift(activeEras, x, y);
     }
     if (has25 && has26) {
@@ -9912,6 +9960,43 @@ function evaluateEmergentNovelty(chainTrace, x, y) {
           if (typeof addText === 'function') addText(rx, ry - 98, '★ PENTADECA-ERA ZENITH CHOIR! +' + aGold + 'G +' + aCores + ' CORES ★', '#67e8f9', 20);
         } else {
           G.aether.discoveredPentadeca[mwSig]++;
+        }
+      }
+      if (eraCount >= 16 && G.warden) {
+        if (!G.warden.discoveredHexadeca[mwSig]) {
+          const wCfg = getWardenCfg().masterwork;
+          const wGold = wCfg.rewardGold || 1600;
+          const wCores = wCfg.rewardCores || 24;
+          G.warden.discoveredHexadeca[mwSig] = 1;
+          G.warden.hexadecaMasterworkCount = (G.warden.hexadecaMasterworkCount || 0) + 1;
+          G.gold = (G.gold || 0) + wGold;
+          em.totalBonusGold = (em.totalBonusGold || 0) + wGold;
+          bountyGold += wGold;
+          if (typeof addCores === 'function') addCores(wCores);
+          G.aegisOverchargeT = Math.max(G.aegisOverchargeT || 0, wCfg.overdriveDur || 5.0);
+          G.warden.echoOverdriveT = Math.max(G.warden.echoOverdriveT || 0, wCfg.overdriveDur || 5.0);
+          if (G.mech) G.mech.battery = wCfg.mechBatteryFull || 100;
+          if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(51.0, G.gridFreq + (wCfg.gridBoostHz || 0.8));
+
+          let cx = typeof x === 'number' ? x : 480, cy = typeof y === 'number' ? y : 300;
+          if (G.enemies && G.enemies.length > 0) {
+            let best = null, bestCnt = -1;
+            for (const cand of G.enemies) {
+              if (!cand || cand.dead) continue;
+              const cnt = G.enemies.filter(o => o && !o.dead && Math.hypot(o.x - cand.x, o.y - cand.y) <= 120).length;
+              if (cnt > bestCnt) { bestCnt = cnt; best = cand; }
+            }
+            if (best) { cx = best.x; cy = best.y; }
+          }
+          if (typeof deployZeroGravityField === 'function') deployZeroGravityField(cx, cy);
+          if (typeof spawnBioGasCloud === 'function') { spawnBioGasCloud(cx - 35, cy); spawnBioGasCloud(cx + 35, cy); }
+          if (typeof spawnSteamCloud === 'function') { spawnSteamCloud(cx, cy - 30); spawnSteamCloud(cx, cy + 30); }
+          G.reclaimedMinions = G.reclaimedMinions || [];
+          G.reclaimedMinions.push({ type: 'drone_hive', x: cx - 40, y: cy + 20, hp: 200, life: 18.0, droneCd: 0.4 });
+          G.reclaimedMinions.push({ type: 'shield_emitter', x: cx + 40, y: cy + 20, hp: 200, life: 18.0, pulseCd: 0.6 });
+          if (typeof addText === 'function') addText(cx, cy - 108, '★ HEXADECA-ERA CONTINUUM APEX! +' + wGold + 'G +' + wCores + ' CORES ★', '#a3e635', 20);
+        } else {
+          G.warden.discoveredHexadeca[mwSig]++;
         }
       }
     }
@@ -12653,133 +12738,95 @@ function ejectReloadCanister(t) {
       }
     }
   }
-  if (ignites > 0 && G.enemies) {
-    for (const e of G.enemies) {
-      if (!e.dead && Math.hypot(e.x - dx, e.y - dy) <= hitR + 18) {
-        if (e.armor > 0) e.shred = Math.min(e.armor, (e.shred || 0) + 0.15);
-        dealDamage(e, cfg.hazardBonusDmg || 65, 'plasma', t, { isReaction: true, noReaction: true });
-      }
-    }
-  }
-
-  if (G.enemies) {
-    for (const e of G.enemies) {
-      if (e.dead || Math.hypot(e.x - dx, e.y - dy) > hitR) continue;
-      e.thermiteT = Math.max(e.thermiteT || 0, cfg.thermiteDur || 2.0);
-      e.thermiteDps = Math.max(e.thermiteDps || 0, cfg.thermiteDps || 18);
-      if (!e.isAnchor) {
-        if (typeof e.d === 'number' && e.d > 0) e.d = Math.max(0, e.d - (cfg.pushPx || 18));
-        else e.x -= (cfg.pushPx || 18);
-      }
-    }
-  }
-
-  if (typeof burst === 'function') burst(dx, dy, 8, '#fb923c', 85, 0.3, 2.2, true);
-  if (typeof addText === 'function') addText(dx, dy - 18, ignites > 0 ? '🔥 SHELL HAZ-IGNITE!' : '◈ SHELL CASCADE!', '#fb923c', 12);
-  if (typeof evaluateEmergentNovelty === 'function') {
-    evaluateEmergentNovelty([t.type, 'shell_cascade'], dx, dy);
-  }
-  return { x: dx, y: dy, ignites };
+  propagateSurfaceCircuit(e.x, e.y, Math.round(a * 0.4), src, appendChainStep(opts && opts.chain || [], 'grid_overvolt'));
+}
+if (opts) opts.chain = (typeof appendChainStep === 'function') ? appendChainStep(opts.chain || [src.type || 'tower'], 'grid_overvolt') : ['grid_overvolt'];
+if (typeof addText === 'function') addText(e.x, e.y - 22, '⚡ OVERVOLT BOLT!', '#22d3ee', 12);
+if (typeof evaluateEmergentNovelty === 'function' && opts && opts.chain) evaluateEmergentNovelty(opts.chain, e.x, e.y);
+return a;
 }
 
-function resolveKineticBumperCollision(e, pushPx, chain, depth, visited) {
-  if (!G || !G.continuum || !G.enemies || !e || e.dead) return 0;
-  const cfg = getContinuumCfg().bumperDomino;
-  const dIdx = depth || 0;
-  if (dIdx >= (cfg.maxBounces || 4) || (pushPx || 0) < (cfg.minPushPx || 15)) return 0;
+function dropSalvageScrap(t) {
+  if (!G || !G.continuum || !t) return null;
+  const cfg = getContinuumCfg().salvageScrap;
+  if ((t.tier || 0) < 1 && (t.shotsFired || 0) < (cfg.minShotsFired || 5)) return null;
 
-  const seen = visited || new Set();
-  seen.add(e);
-  const hitR = cfg.collideRadiusPx || 28;
-  const con = G.continuum;
-  let hits = 0;
+  const scrap = {
+    x: t.x, y: t.y, c: t.c, r: t.r,
+    life: cfg.durationSec || 12.0,
+    maxLife: cfg.durationSec || 12.0,
+    type: t.type
+  };
+  G.continuum.salvageScraps.push(scrap);
+  if (G.continuum.salvageScraps.length > 12) G.continuum.salvageScraps.shift();
+  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+  if (typeof addText === 'function') addText(t.x, t.y - 22, '⚙ SALVAGE CAPACITOR', '#fbbf24', 11);
+  return scrap;
+}
 
-  for (const o of G.enemies) {
-    if (o.dead || seen.has(o)) continue;
-    if (Math.hypot((o.x || 0) - (e.x || 0), (o.y || 0) - (e.y || 0)) > hitR + (e.r || 12) + (o.r || 12)) continue;
+function inheritSalvageScrap(t) {
+  if (!G || !G.continuum || !t || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return false;
+  const cfg = getContinuumCfg().salvageScrap;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  const radPx = (cfg.inheritRadiusTiles || 2.0) * tileSz;
 
-    seen.add(o);
-    if (o.isDominoBulwark && !o.bulwarkCracked) {
-      if (G.hazards) {
-        for (const h of G.hazards) {
-          if (h.type === 'caltrops' && Math.hypot(h.x - o.x, h.y - o.y) <= (cfg.bulwarkPulseRadius || 75)) {
-            h.life = Math.max(0, h.life - 2.5);
+  const idx = G.continuum.salvageScraps.findIndex(s => Math.hypot((s.x || 0) - t.x, (s.y || 0) - t.y) <= radPx);
+  if (idx === -1) return false;
+
+  const scr = G.continuum.salvageScraps.splice(idx, 1)[0];
+  t.legacyTuningT = cfg.buffDur || 10.0;
+  G.continuum.salvageInheritCount = (G.continuum.salvageInheritCount || 0) + 1;
+  G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+
+  if (typeof addBolt === 'function') addBolt(scr.x, scr.y, t.x, t.y, '#fbbf24');
+  if (typeof addText === 'function') addText(t.x, t.y - 28, '★ LEGACY TUNING (+45% SPD)!', '#fbbf24', 13);
+  if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', t.type, 'salvage_inherit'], t.x, t.y);
+  return true;
+}
+
+function detonateSalvageScrapsAt(x, y, radiusPx) {
+  if (!G || !G.continuum || !G.continuum.salvageScraps || G.continuum.salvageScraps.length === 0) return 0;
+  const cfg = getContinuumCfg().salvageScrap;
+  const hitR = radiusPx || 70;
+  let detonated = 0;
+
+  for (let i = G.continuum.salvageScraps.length - 1; i >= 0; i--) {
+    const scr = G.continuum.salvageScraps[i];
+    if (Math.hypot((scr.x || 0) - x, (scr.y || 0) - y) <= hitR) {
+      G.continuum.salvageScraps.splice(i, 1);
+      detonated++;
+      G.continuum.salvageNovaCount = (G.continuum.salvageNovaCount || 0) + 1;
+      G.continuum.motifFreq.salvage = (G.continuum.motifFreq.salvage || 0) + 1;
+
+      const novaR = cfg.novaRadiusPx || 110;
+      if (typeof addRing === 'function') addRing(scr.x, scr.y, 10, novaR, 0.45, '#22d3ee', 3.5);
+      if (typeof addText === 'function') addText(scr.x, scr.y - 26, '💥 SALVAGE EMP NOVA!', '#22d3ee', 14);
+      if (G.enemies) {
+        for (const e of G.enemies) {
+          if (e.dead || Math.hypot(e.x - scr.x, e.y - scr.y) > novaR) continue;
+          if (e.type !== 'boss') e.stunT = Math.max(e.stunT || 0, cfg.novaEmpDur || 1.8);
+          e.shield = 0;
+          if (e.isMagScavenger && !e.scavengerCracked) {
+            e.scavengerCracked = true;
+            G.gold = (G.gold || 0) + (getContinuumCfg().shellCascade.scavengerBounty || 20);
           }
+          dealDamage(e, cfg.novaDmg || 120, 'energy', null, { isReaction: true, isSupernova: true, noReaction: true });
         }
       }
-      if (typeof addRing === 'function') addRing(o.x, o.y, 8, 65, 0.35, '#818cf8', 3);
-      if (typeof addText === 'function') addText(o.x, o.y - 24, '⛨ BULWARK ABSORB!', '#818cf8', 12);
-      continue;
-    }
-
-    hits++;
-    if (o.type !== 'boss') o.stunT = Math.max(o.stunT || 0, cfg.stunDur || 0.45);
-    const dmg = Math.round((cfg.baseDmg || 35) + (e.maxHp || 150) * 0.06);
-    if ((e.slowT > 0 || e.freezeT > 0 || o.slowT > 0 || o.freezeT > 0)) {
-      e.brittleT = Math.max(e.brittleT || 0, cfg.brittleDur || 3.0);
-      e.brittle = Math.max(e.brittle || 0, cfg.brittleAmp || 0.35);
-      o.brittleT = Math.max(o.brittleT || 0, cfg.brittleDur || 3.0);
-      o.brittle = Math.max(o.brittle || 0, cfg.brittleAmp || 0.35);
-    }
-
-    con.dominoCount = (con.dominoCount || 0) + 1;
-    con.motifFreq.domino = (con.motifFreq.domino || 0) + 1;
-    con.dominoArcs.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.40, maxLife: 0.40 });
-    if (con.dominoArcs.length > 20) con.dominoArcs.shift();
-
-    const nextPush = pushPx * 0.5;
-    if (!o.isAnchor) {
-      if (typeof o.d === 'number' && o.d > 0) o.d = Math.max(0, o.d - nextPush);
-      else o.x -= nextPush;
-    }
-    const nextCh = (typeof appendChainStep === 'function') ? appendChainStep(chain || ['kinetic'], 'bumper_domino') : ['bumper_domino'];
-    dealDamage(o, dmg, 'phys', null, { isReaction: true, isKineticBowling: true, chain: nextCh });
-    if (dIdx === 0 && typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty(nextCh, o.x, o.y);
-    if (dIdx === 0 && typeof addText === 'function') addText(o.x, o.y - 20, '⚡ BUMPER DOMINO!', '#38bdf8', 12);
-
-    if (nextPush >= (cfg.minPushPx || 15)) {
-      hits += resolveKineticBumperCollision(o, nextPush, nextCh, dIdx + 1, seen);
+      if (typeof evaluateEmergentNovelty === 'function') evaluateEmergentNovelty([scr.type || 'scrap', 'salvage_nova'], scr.x, scr.y);
     }
   }
-  return hits;
+  return detonated;
 }
 
-function applyGridOvervoltOnHit(e, src, a, type, opts) {
-  if (!G || !G.continuum || !e || !src) return a;
-  const cfg = getContinuumCfg().gridSurplus;
-  const con = G.continuum;
+function spawnTelemetrySurgeMark() {
+  if (!G || !G.enemies || G.enemies.length === 0) return null;
+  const cfg = getContinuumCfg().telemetryCall;
+  if ((G.callStreak || 0) < (cfg.minCallStreak || 2)) return null;
 
-  // Continuum Syndicate: Grid Parasite counter-backfeed when hit by Hot-Swap buff or Surface Circuit
-  if (e.isGridParasite && !e.dead && !e.parasiteBackfed && (src.legacyTuningT > 0 || (opts && opts.chain && opts.chain.includes('surface_circuit')))) {
-    e.parasiteBackfed = true;
-    a += 180;
-    e.empT = Math.max(e.empT || 0, 2.0);
-    G.gold = (G.gold || 0) + (cfg.parasiteBounty || 35);
-    if (typeof addText === 'function') addText(e.x, e.y - 28, '⚡ BACKFEED +35G!', '#22d3ee', 13);
-  }
-
-  if (!src.overvoltedReady) return a;
-  src.overvoltedReady = false;
-  a *= (cfg.dmgMult || 1.35);
-  e.shield = Math.max(0, (e.shield || 0) - (cfg.shieldDrain || 80));
-  if (typeof src.heat === 'number' && src.heat > 0) {
-    src.heat = Math.max(0, src.heat - (cfg.heatCool || 15));
-  }
-
-  if (e.isMagScavenger && !e.scavengerCracked) {
-    e.scavengerCracked = true;
-    e.shield = 0;
-    G.gold = (G.gold || 0) + (getContinuumCfg().shellCascade.scavengerBounty || 20);
-    if (typeof addText === 'function') addText(e.x, e.y - 28, '⚡ SCAVENGER CRACKED +20G!', '#fbbf24', 13);
-  }
-
-  con.surplusSurgeCount = (con.surplusSurgeCount || 0) + 1;
-  con.motifFreq.surplus = (con.motifFreq.surplus || 0) + 1;
-  con.surplusBolts.push({ x1: src.x, y1: src.y, x2: e.x, y2: e.y, life: 0.35, maxLife: 0.35 });
-  if (con.surplusBolts.length > 16) con.surplusBolts.shift();
-
-  if (typeof propagateSurfaceCircuit === 'function' && G.emergent && G.emergent.surfaceConductors) {
-    if (!e.dead && typeof e.x === "number" && typeof e.y === "number" && (!lead || (e.d || 0) > (lead.d || 0))) lead = e;
+  let lead = null;
+  for (const e of G.enemies) {
+    if (!e.dead && typeof e.x === 'number' && typeof e.y === 'number' && (!lead || (e.d || 0) > (lead.d || 0))) lead = e;
   }
   if (!lead) return null;
   lead.telemetryMarkT = cfg.markDur || 5.0;
@@ -15308,6 +15355,377 @@ function updateAetherSystems(dt) {
     for (const e of G.enemies) {
       if (!e || e.dead) continue;
       if (e.chordMarkedT > 0) e.chordMarkedT = Math.max(0, e.chordMarkedT - dt);
+    }
+  }
+}
+
+/* ============================================================
+   41.0 THE ZERO-G FLUID ALCHEMY, PORTAL VECTOR SLING & PARRY ECHO ENGINE
+   ============================================================ */
+
+function getWardenCfg() {
+  if (typeof CONTINUUM_WARDEN_CONFIG !== 'undefined') return CONTINUUM_WARDEN_CONFIG;
+  return {
+    cloudAlchemy: { bioGasChainRadius: 140, ionizedSteamDmg: 65, ionizedSteamShieldStrip: 30, ionizedSteamGridHz: 0.25, fissureCoolAmt: 18, zeroGShellSpeedMult: 0.35, zeroGCloudLifeDiv: 1.5, zeroGCloudRadiusMult: 1.5, zeroGBallisticMult: 1.30, zeroGArmorPen: 0.15 },
+    portalSling: { entryRadiusPx: 38, slingshotDmgMult: 1.45, stressPerShot: 8, conduitSyncRadiusPx: 125, minionRateBoost: 2.0, emitterBatteryHeal: 8, conduitSpeedBonus: 0.25, conduitHeatCool: 15 },
+    parryEcho: { echoDelaySec: 1.0, echoDmgRatio: 0.50, echoRadiusPx: 80 },
+    masterwork: { minEraCount: 16, rewardGold: 1600, rewardCores: 24, overdriveDur: 5.0, gridBoostHz: 0.8, mechBatteryFull: 100 },
+    wardenAI: { unlockWave: 5, earlyUnlockWave: 3, earlyUnlockMasterworks: 2, triggerCount: 2, scrubberRadius: 115, scrubberHealPerSec: 60, scrubberPlasmaMult: 0.65, scrubberBurstDmg: 190, scrubberBounty: 44, anchorRadius: 110, anchorLifeDrainPerSec: 4.0, anchorBounty: 46, anchorParadoxCharge: 10, leechRadius: 120, leechShieldPerSec: 45, leechBounty: 52, leechCores: 1 }
+  };
+}
+
+function rewardWardenCrack(e, text, col, goldAmt, coreAmt) {
+  if (!G || !e) return;
+  G.gold = (G.gold || 0) + (goldAmt || 0);
+  if (coreAmt > 0 && typeof addCores === 'function') addCores(coreAmt);
+  if (typeof burst === 'function') burst(e.x, e.y, 18, col || '#84cc16', 130, 0.45, 3, true);
+  if (typeof addText === 'function') addText(e.x, e.y - 28, text, col || '#84cc16', 13);
+}
+
+function crackGasScrubber(e) {
+  if (!G || !e || !e.isGasScrubber || e.scrubberCracked) return;
+  const ai = getWardenCfg().wardenAI;
+  e.scrubberCracked = true;
+  if (G.enemies) {
+    for (const foe of G.enemies) {
+      if (foe && !foe.dead && Math.hypot(foe.x - e.x, foe.y - e.y) <= 105) {
+        dealDamage(foe, ai.scrubberBurstDmg || 190, 'true', null, { isReaction: true, noReaction: true, chain: ['cloud_catalysis'] });
+      }
+    }
+  }
+  rewardWardenCrack(e, '+' + (ai.scrubberBounty || 44) + 'G SCRUBBER RUPTURED!', '#84cc16', ai.scrubberBounty || 44, 0);
+}
+
+function crackFoldAnchor(e) {
+  if (!G || !e || !e.isFoldAnchor || e.anchorCracked) return;
+  const ai = getWardenCfg().wardenAI;
+  e.anchorCracked = true;
+  if (G.paradox) G.paradox.charge = Math.min(100, (G.paradox.charge || 0) + (ai.anchorParadoxCharge || 10));
+  rewardWardenCrack(e, '+' + (ai.anchorBounty || 46) + 'G +' + (ai.anchorParadoxCharge || 10) + '% PRDX!', '#c084fc', ai.anchorBounty || 46, 0);
+}
+
+function crackGravityLeech(e) {
+  if (!G || !e || !e.isGravityLeech || e.leechCracked) return;
+  const ai = getWardenCfg().wardenAI;
+  e.leechCracked = true;
+  e.shield = 0;
+  rewardWardenCrack(e, '+' + (ai.leechBounty || 52) + 'G +' + (ai.leechCores || 1) + 'C LEECH CRUSHED!', '#38bdf8', ai.leechBounty || 52, ai.leechCores || 1);
+}
+
+function applyZeroGravityCloudStep(cloud, dt) {
+  if (!G || !cloud || !G.zeroGravityFields || G.zeroGravityFields.length === 0) return dt;
+  const cfg = getWardenCfg().cloudAlchemy;
+  const inside = G.zeroGravityFields.some(zg => zg && Math.hypot((cloud.x || 0) - zg.x, (cloud.y || 0) - zg.y) <= (zg.r || 75) + (cloud.r || 65) * 0.45);
+  if (!inside) return dt;
+  if (!cloud._zeroGBoosted) {
+    cloud._zeroGBoosted = true;
+    cloud._baseR = cloud.r || 65;
+    cloud.r = Math.round(cloud._baseR * (cfg.zeroGCloudRadiusMult || 1.5));
+  }
+  return dt / (cfg.zeroGCloudLifeDiv || 1.5);
+}
+
+function processCloudCatalysis(x, y, elemType, src, opts) {
+  if (!G || !G.warden || (opts && opts.isCloudProc)) return 0;
+  const cfg = getWardenCfg().cloudAlchemy;
+  const wd = G.warden;
+  let procs = 0;
+
+  // 1A-i: Bio-Gas Thermobaric Chain Ignition
+  if ((elemType === 'plasma' || elemType === 'rail' || elemType === 'hellfire' || elemType === 'energy' || elemType === 'tesla' || (opts && opts.isParryEcho)) && G.bioGasClouds && G.bioGasClouds.length > 0) {
+    const seed = G.bioGasClouds.find(g => g && Math.hypot((g.x || 0) - x, (g.y || 0) - y) <= (g.r || 70) + 28);
+    if (seed) {
+      const chainR = cfg.bioGasChainRadius || 140;
+      const toDetonate = [seed];
+      const seen = new Set([seed]);
+      const q = [seed];
+      while (q.length > 0 && toDetonate.length < 6) {
+        const cur = q.shift();
+        for (const other of G.bioGasClouds) {
+          if (!other || seen.has(other)) continue;
+          if (Math.hypot((other.x || 0) - cur.x, (other.y || 0) - cur.y) <= chainR) {
+            seen.add(other);
+            q.push(other);
+            toDetonate.push(other);
+            wd.cloudLinks.push({ x1: cur.x, y1: cur.y, x2: other.x, y2: other.y, color: '#a3e635', life: 0.45, maxLife: 0.45 });
+          }
+        }
+      }
+      for (const gas of toDetonate) {
+        if (G.enemies) {
+          for (const foe of G.enemies) {
+            if (!foe || foe.dead) continue;
+            if (Math.hypot(foe.x - gas.x, foe.y - gas.y) <= 115) {
+              foe.emergentTags = foe.emergentTags || [];
+              if (!foe.emergentTags.includes('cloud_catalysis')) foe.emergentTags.push('cloud_catalysis');
+              if (foe.isFoldAnchor && !foe.anchorCracked) crackFoldAnchor(foe);
+              if (foe.isGravityLeech && !foe.leechCracked) crackGravityLeech(foe);
+            }
+          }
+        }
+        if (typeof detonateThermobaricBioGas === 'function') detonateThermobaricBioGas(gas);
+        wd.cloudCatalysis++;
+        wd.motifFreq.cloud++;
+        procs++;
+      }
+    }
+  }
+
+  // 1A-ii: Ionized Steam Cloud (tesla / energy strikes steamCloud)
+  if ((elemType === 'energy' || elemType === 'tesla') && G.steamClouds && G.steamClouds.length > 0) {
+    for (const st of G.steamClouds) {
+      if (!st || (st._ionCd || 0) > 0) continue;
+      if (Math.hypot((st.x || 0) - x, (st.y || 0) - y) <= (st.r || 65) + 32) {
+        st._ionCd = 0.8;
+        wd.ionizedSteams++;
+        wd.motifFreq.cloud++;
+        if (typeof G.gridFreq === 'number') G.gridFreq = Math.min(51.0, G.gridFreq + (cfg.ionizedSteamGridHz || 0.25));
+        wd.echoRings.push({ x: st.x, y: st.y, r: st.r || 65, color: '#67e8f9', life: 0.45, maxLife: 0.45 });
+        if (typeof addText === 'function') addText(st.x, st.y - 22, '⚡ IONIZED STEAM VAPOR!', '#67e8f9', 12);
+        if (G.enemies) {
+          const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || ['tesla'], 'ionized_steam') : ['ionized_steam'];
+          for (const foe of G.enemies) {
+            if (!foe || foe.dead) continue;
+            if (Math.hypot(foe.x - st.x, foe.y - st.y) <= (st.r || 65) + (foe.r || 12)) {
+              if (foe.shield > 0) foe.shield = Math.max(0, foe.shield - (cfg.ionizedSteamShieldStrip || 30));
+              foe.emergentTags = foe.emergentTags || [];
+              if (!foe.emergentTags.includes('ionized_steam')) foe.emergentTags.push('ionized_steam');
+              if (foe.isGasScrubber && !foe.scrubberCracked) crackGasScrubber(foe);
+              dealDamage(foe, cfg.ionizedSteamDmg || 65, 'energy', src || null, { isReaction: true, isCloudProc: true, chain });
+            }
+          }
+        }
+        procs++;
+      }
+    }
+  }
+
+  // 1A-iii: Magma-Cryo Steam Vent (cryo hits geomorphicFissures)
+  if (elemType === 'cryo' && G.geomorphicFissures && G.geomorphicFissures.length > 0 && typeof distToSeg === 'function') {
+    for (const fis of G.geomorphicFissures) {
+      if (!fis || (fis._cryoVentCd || 0) > 0) continue;
+      if (distToSeg(x, y, fis.x1, fis.y1, fis.x2, fis.y2) <= 95) {
+        fis._cryoVentCd = 1.5;
+        if (typeof spawnSteamCloud === 'function') spawnSteamCloud(x, y);
+        if (G.towers) {
+          for (const tw of G.towers) {
+            if (tw && typeof tw.heat === 'number' && Math.hypot(tw.x - x, tw.y - y) <= 130) {
+              tw.heat = Math.max(0, tw.heat - (cfg.fissureCoolAmt || 18));
+            }
+          }
+        }
+        wd.cloudCatalysis++;
+        wd.motifFreq.cloud++;
+        procs++;
+      }
+    }
+  }
+  return procs;
+}
+
+function pulseConduitsAt(x, y, src) {
+  if (!G || !G.warden || !G.logisticsConduits || G.logisticsConduits.length === 0) return 0;
+  const cfg = getWardenCfg().portalSling;
+  const rad = cfg.conduitSyncRadiusPx || 125;
+  const tileSz = typeof TILE !== 'undefined' ? TILE : 56;
+  let count = 0;
+  for (const con of G.logisticsConduits) {
+    if (!con) continue;
+    const x1 = con.c1 * tileSz + tileSz * 0.5, y1 = con.r1 * tileSz + tileSz * 0.5;
+    const x2 = con.c2 * tileSz + tileSz * 0.5, y2 = con.r2 * tileSz + tileSz * 0.5;
+    if (Math.hypot(x - x1, y - y1) <= rad || Math.hypot(x - x2, y - y2) <= rad ||
+      (typeof distToSeg === 'function' && distToSeg(x, y, x1, y1, x2, y2) <= 45)) {
+      const t1 = G.grid && G.grid[con.r1] && G.grid[con.r1][con.c1];
+      const t2 = G.grid && G.grid[con.r2] && G.grid[con.r2][con.c2];
+      [t1, t2].forEach(tw => {
+        if (tw && tw.type) {
+          tw.conduitRushT = Math.max(tw.conduitRushT || 0, 3.5);
+          if (typeof tw.heat === 'number') tw.heat = Math.max(0, tw.heat - (cfg.conduitHeatCool || 15));
+        }
+      });
+      G.warden.conduitSyncs++;
+      count++;
+    }
+  }
+  return count;
+}
+
+function slingShotThroughFolds(x1, y1, x2, y2, baseDmg, elemType, src, opts) {
+  if (!G || !G.warden || !G.spatialFolds || G.spatialFolds.length === 0 || (opts && opts.isPortalSling)) return 0;
+  const cfg = getWardenCfg().portalSling;
+  const entryR = cfg.entryRadiusPx || 38;
+  const mult = cfg.slingshotDmgMult || 1.45;
+  const stressAdd = cfg.stressPerShot || 8;
+  let procs = 0;
+
+  for (const fold of G.spatialFolds) {
+    if (!fold || !fold.active || !fold.ptA || !fold.ptB) continue;
+    const nearA = (typeof distToSeg === 'function')
+      ? distToSeg(fold.ptA.x, fold.ptA.y, x1, y1, x2, y2) <= entryR
+      : Math.hypot(x2 - fold.ptA.x, y2 - fold.ptA.y) <= entryR;
+    if (!nearA) continue;
+
+    procs++;
+    G.warden.portalSlings++;
+    G.warden.motifFreq.fold++;
+    const anchored = G.enemies && G.enemies.some(e => !e.dead && e.isFoldAnchor && !e.anchorCracked && Math.hypot(e.x - fold.ptA.x, e.y - fold.ptA.y) <= (getWardenCfg().wardenAI.anchorRadius || 110));
+    if (!anchored) {
+      fold.stress = (fold.stress || 0) + stressAdd;
+    }
+
+    const dmg = Math.round((baseDmg || 60) * mult);
+    const outX = fold.ptB.x, outY = fold.ptB.y;
+    G.warden.portalBeams.push({ x1: fold.ptA.x, y1: fold.ptA.y, x2: outX, y2: outY, life: 0.45, maxLife: 0.45 });
+    if (typeof burst === 'function') burst(outX, outY, 12, '#c084fc', 120, 0.35, 2.5, true);
+    if (typeof addText === 'function') addText(outX, outY - 22, '🌀 PORTAL SLING x' + mult.toFixed(2) + '!', '#c084fc', 12);
+
+    const chain = (typeof appendChainStep === 'function') ? appendChainStep((opts && opts.chain) || [elemType || 'rail'], 'portal_sling') : ['portal_sling'];
+    if (G.enemies) {
+      for (const foe of G.enemies) {
+        if (!foe || foe.dead) continue;
+        if (Math.hypot(foe.x - outX, foe.y - outY) <= 105 + (foe.r || 12)) {
+          foe.emergentTags = foe.emergentTags || [];
+          if (!foe.emergentTags.includes('portal_sling')) foe.emergentTags.push('portal_sling');
+          if (foe.isGasScrubber && !foe.scrubberCracked) crackGasScrubber(foe);
+          dealDamage(foe, dmg, elemType || 'energy', src || null, { isReaction: true, isPortalSling: true, chain });
+        }
+      }
+    }
+    processCloudCatalysis(outX, outY, elemType || 'plasma', src, { isPortalSling: true, chain });
+    if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(outX - 18, outY, outX + 18, outY, src);
+    pulseConduitsAt(outX, outY, src);
+    if (fold.stress >= (fold.maxStress || 100) && typeof triggerAbyssalTear === 'function') triggerAbyssalTear(fold);
+  }
+  return procs;
+}
+
+function processDeflectedImpact(proj, critDmg) {
+  if (!G || !G.warden || !proj) return false;
+  const cfg = getWardenCfg().parryEcho;
+  const wd = G.warden;
+  wd.parryEchoes++;
+  wd.motifFreq.parry++;
+  wd.echoRings.push({ x: proj.tx, y: proj.ty, r: cfg.echoRadiusPx || 80, color: '#38bdf8', life: 0.5, maxLife: 0.5 });
+
+  processCloudCatalysis(proj.tx, proj.ty, 'plasma', null, { isParryEcho: true, chain: ['parry_echo'] });
+  if (typeof pluckHarmonicLattice === 'function') pluckHarmonicLattice(proj.sx, proj.sy, proj.tx, proj.ty, null);
+
+  wd.pendingEchoes.push({
+    x: proj.tx, y: proj.ty,
+    dmg: Math.round((critDmg || 300) * (cfg.echoDmgRatio || 0.50)),
+    radius: cfg.echoRadiusPx || 80,
+    delay: cfg.echoDelaySec || 1.0
+  });
+  G.temporalEchoes = G.temporalEchoes || [];
+  G.temporalEchoes.push({ x: proj.sx, y: proj.sy, tx: proj.tx, ty: proj.ty, dmg: Math.round((critDmg || 300) * 0.5), life: 1.1, maxLife: 1.1 });
+  return true;
+}
+
+function processWardenHit(e, src, a, type, opts) {
+  if (!G || !e || !G.warden) return a;
+  const cfg = getWardenCfg();
+
+  // 1B: Hyper-Velocity Ballistics when projectile passes through a Zero-G field
+  if (src && typeof src.x === 'number' && G.zeroGravityFields && G.zeroGravityFields.length > 0 && typeof distToSeg === 'function') {
+    const throughZG = G.zeroGravityFields.some(zg => zg && distToSeg(zg.x, zg.y, src.x, src.y, e.x, e.y) <= (zg.r || 75));
+    if (throughZG && !(opts && opts.isReaction)) {
+      a *= (cfg.cloudAlchemy.zeroGBallisticMult || 1.30);
+      if (e.armor > 0) e.shred = Math.min(e.armor, (e.shred || 0) + (cfg.cloudAlchemy.zeroGArmorPen || 0.15));
+      e.emergentTags = e.emergentTags || [];
+      if (!e.emergentTags.includes('zero_g_ballistics')) e.emergentTags.push('zero_g_ballistics');
+      if (e.isGasScrubber && !e.scrubberCracked) crackGasScrubber(e);
+    }
+  }
+
+  // Warden AI: gas_scrubber damps Plasma by -35% until cracked
+  if (e.isGasScrubber && !e.scrubberCracked) {
+    if (type === 'plasma' && !(opts && opts.isCloudProc)) {
+      a *= (cfg.wardenAI.scrubberPlasmaMult || 0.65);
+    }
+  }
+
+  // Warden AI: fold_anchor cracked by Lattice Pluck or Parry Echo
+  if (e.isFoldAnchor && !e.anchorCracked) {
+    if (opts && (opts.isPluck || opts.isParryEcho)) crackFoldAnchor(e);
+  }
+
+  // Warden AI: gravity_leech cracked by Temporal Echo Replay
+  if (e.isGravityLeech && !e.leechCracked) {
+    if (opts && opts.isTemporalReplay) crackGravityLeech(e);
+  }
+  return a;
+}
+
+function analyzeContinuumWarden(waveNum) {
+  if (!G || !G.warden || !G.warden.motifFreq) return [];
+  const cfg = getWardenCfg().wardenAI;
+  const mwCount = (G.topology && G.topology.masterworkCount) || 0;
+  const unlocked = waveNum >= (cfg.unlockWave || 5) || (waveNum >= (cfg.earlyUnlockWave || 3) && mwCount >= (cfg.earlyUnlockMasterworks || 2));
+  if (!unlocked) {
+    G.warden.wardenThreats = [];
+    return [];
+  }
+  const mf = G.warden.motifFreq;
+  const trig = cfg.triggerCount || 2;
+  const picks = [];
+  if ((mf.cloud || 0) >= trig) picks.push('gas_scrubber');
+  if ((mf.fold || 0) >= trig) picks.push('fold_anchor');
+  if ((mf.zerog || 0) >= trig || (mf.parry || 0) >= trig) picks.push('gravity_leech');
+  G.warden.wardenThreats = picks.slice();
+  if (picks.length === 0) return [];
+  const cap = Math.min(3, Math.max(1, picks.length));
+  const out = [];
+  for (let i = 0; i < cap; i++) out.push(picks[i % picks.length]);
+  return out;
+}
+
+function updateWardenSystems(dt) {
+  if (!G || !G.warden) return;
+  const wd = G.warden;
+  if (wd.echoOverdriveT > 0) wd.echoOverdriveT = Math.max(0, wd.echoOverdriveT - dt);
+
+  const decay = (arr) => {
+    if (!arr || arr.length === 0) return;
+    for (let i = arr.length - 1; i >= 0; i--) {
+      arr[i].life -= dt;
+      if (arr[i].life <= 0) arr.splice(i, 1);
+    }
+  };
+  decay(wd.portalBeams);
+  decay(wd.cloudLinks);
+  decay(wd.echoRings);
+
+  if (G.steamClouds) {
+    for (const s of G.steamClouds) if (s && s._ionCd > 0) s._ionCd = Math.max(0, s._ionCd - dt);
+  }
+  if (G.geomorphicFissures) {
+    for (const f of G.geomorphicFissures) if (f && f._cryoVentCd > 0) f._cryoVentCd = Math.max(0, f._cryoVentCd - dt);
+  }
+  if (G.towers) {
+    for (const tw of G.towers) if (tw && tw.conduitRushT > 0) tw.conduitRushT = Math.max(0, tw.conduitRushT - dt);
+  }
+
+  // Process pending Temporal Echo Replay shots (from Counter-Battery Parry)
+  if (wd.pendingEchoes && wd.pendingEchoes.length > 0) {
+    for (let i = wd.pendingEchoes.length - 1; i >= 0; i--) {
+      const pe = wd.pendingEchoes[i];
+      pe.delay -= dt;
+      if (pe.delay <= 0) {
+        wd.pendingEchoes.splice(i, 1);
+        wd.echoRings.push({ x: pe.x, y: pe.y, r: pe.radius || 80, color: '#a855f7', life: 0.45, maxLife: 0.45 });
+        if (typeof addText === 'function') addText(pe.x, pe.y - 26, '↺ TEMPORAL ECHO REPLAY!', '#a855f7', 13);
+        if (G.enemies) {
+          for (const foe of G.enemies) {
+            if (!foe || foe.dead) continue;
+            if (Math.hypot(foe.x - pe.x, foe.y - pe.y) <= (pe.radius || 80) + (foe.r || 12)) {
+              foe.emergentTags = foe.emergentTags || [];
+              if (!foe.emergentTags.includes('temporal_replay')) foe.emergentTags.push('temporal_replay');
+              if (foe.isGravityLeech && !foe.leechCracked) crackGravityLeech(foe);
+              dealDamage(foe, pe.dmg, 'energy', null, { isReaction: true, isTemporalReplay: true, chain: ['parry_echo', 'temporal_replay'] });
+            }
+          }
+        }
+      }
     }
   }
 }

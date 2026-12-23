@@ -591,6 +591,8 @@ function render() {
   if (typeof drawSovereignFieldVfx === 'function') drawSovereignFieldVfx(c, time);
   // 40.0 Aether Conductor Field VFX (Lattice Plucks, Phase-Swap Wakes & Pheromone Flares)
   if (typeof drawAetherFieldVfx === 'function') drawAetherFieldVfx(c, time);
+  // 41.0 Continuum Warden Field VFX (Portal Slings, Cloud Chain Links & Temporal Echo Rings)
+  if (typeof drawWardenFieldVfx === 'function') drawWardenFieldVfx(c, time);
 
   // placement / hover / selection / casting
   if (G.casting) {
@@ -813,6 +815,8 @@ function render() {
   if (typeof drawSovereignHUD === 'function') drawSovereignHUD(c);
   // 40.0 Aether Conductor Diegetic HUD
   if (typeof drawAetherHUD === 'function') drawAetherHUD(c);
+  // 41.0 Continuum Warden Diegetic HUD
+  if (typeof drawWardenHUD === 'function') drawWardenHUD(c);
 
   if (G.banner) {
     const b = G.banner, a = clamp(Math.min(b.t, b.max - b.t) * 3, 0, 1), by = H * 0.3, bh = b.sub ? 92 : 66;
@@ -5888,6 +5892,78 @@ function drawAetherHUD(c) {
   } else {
     c.fillStyle = '#fb923c';
     c.fillText('PF:' + ((ac.pheromoneFlares || 0) + (ac.barricadeConduits || 0)) + ((ac.pentadecaMasterworkCount || 0) > 0 ? ' 15E:' + ac.pentadecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
+  }
+  c.restore();
+}
+
+// ============================================================
+// BASTION TD 41.0: CONTINUUM WARDEN FIELD VFX & HUD
+// ============================================================
+function drawWardenFieldVfx(c, time) {
+  if (!G || !G.warden) return;
+  const wd = G.warden;
+  if (wd.echoRings && wd.echoRings.length > 0) {
+    for (const er of wd.echoRings) {
+      const p = 1 - clamp((er.life || 0) / (er.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = clamp(1 - p, 0, 1) * 0.78;
+      c.strokeStyle = er.color || '#38bdf8';
+      c.lineWidth = 2.6;
+      c.beginPath(); c.arc(er.x, er.y, Math.max(8, (er.r || 80) * (0.4 + p * 0.6)), 0, TAU); c.stroke();
+      c.restore();
+    }
+  }
+  if (wd.portalBeams && wd.portalBeams.length > 0) {
+    for (const pb of wd.portalBeams) {
+      const alpha = clamp((pb.life || 0) / (pb.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.9;
+      c.strokeStyle = '#c084fc';
+      c.lineWidth = 3.2;
+      c.setLineDash([7, 4]);
+      c.beginPath(); c.moveTo(pb.x1, pb.y1); c.lineTo(pb.x2, pb.y2); c.stroke();
+      c.setLineDash([]);
+      c.restore();
+    }
+  }
+  if (wd.cloudLinks && wd.cloudLinks.length > 0) {
+    for (const cl of wd.cloudLinks) {
+      const alpha = clamp((cl.life || 0) / (cl.maxLife || 0.45), 0, 1);
+      c.save();
+      c.globalAlpha = alpha * 0.88;
+      c.strokeStyle = cl.color || '#a3e635';
+      c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(cl.x1, cl.y1); c.lineTo(cl.x2, cl.y2); c.stroke();
+      c.restore();
+    }
+  }
+}
+
+function drawWardenHUD(c) {
+  if (!G || !G.warden || G.state === 'menu' || G.state === 'landing') return;
+  const wd = G.warden;
+  const hasAny = (wd.cloudCatalysis || 0) > 0 || (wd.ionizedSteams || 0) > 0 || (wd.zeroGSuspensions || 0) > 0 ||
+    (wd.portalSlings || 0) > 0 || (wd.conduitSyncs || 0) > 0 || (wd.parryEchoes || 0) > 0 ||
+    (wd.wardenThreats && wd.wardenThreats.length > 0);
+  if (!hasAny && G.wave < 3) return;
+  const bx = 197, by = 356, bw = 168, bh = 22;
+  c.save();
+  c.fillStyle = 'rgba(12,18,28,0.86)';
+  c.fillRect(bx, by, bw, bh);
+  c.strokeStyle = (wd.wardenThreats && wd.wardenThreats.length > 0) ? 'rgba(132,204,22,0.78)' : 'rgba(192,132,252,0.65)';
+  c.lineWidth = 1;
+  c.strokeRect(bx, by, bw, bh);
+  c.font = '700 9.5px ' + FONT;
+  c.textAlign = 'left';
+  c.fillStyle = '#a3e635';
+  c.fillText('CL:' + ((wd.cloudCatalysis || 0) + (wd.ionizedSteams || 0)) + ' PT:' + ((wd.portalSlings || 0) + (wd.conduitSyncs || 0)), bx + 6, by + 14.5);
+  c.textAlign = 'right';
+  if (wd.wardenThreats && wd.wardenThreats.length > 0) {
+    c.fillStyle = '#a3e635';
+    c.fillText('WRD:' + wd.wardenThreats[0].slice(0, 6).toUpperCase(), bx + bw - 6, by + 14.5);
+  } else {
+    c.fillStyle = '#c084fc';
+    c.fillText('PE:' + ((wd.parryEchoes || 0) + (wd.zeroGSuspensions || 0)) + ((wd.hexadecaMasterworkCount || 0) > 0 ? ' 16E:' + wd.hexadecaMasterworkCount : ''), bx + bw - 6, by + 14.5);
   }
   c.restore();
 }
